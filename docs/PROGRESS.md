@@ -4,7 +4,7 @@ Atualizado pelo Claude ao final de cada fase ou sessão.
 
 ## Fase atual
 
-**Fase 8 em andamento** (desde 23/10/2026; escopo aprovado na SPEC §21, com IMA/IDkA e vacância/emissões de FII como "indisponível" e o lançamento dos proventos pagos). Partes 1 (Rentabilidade), 2 (Benchmarks) e 3 (Risco) concluídas; próximas: 4 (Renda passiva), 5 (visões por classe) e 6 (Painel e acabamento), depois a versão 1.3.0. A 1.2.0 (M-06 a M-09) e a 1.1.0 (M-01 a M-05) terminaram em 23/10/2026, sem tag nem Release. Pendência sua antiga: Windows Hello (F5B).
+**Fase 8 em andamento** (desde 23/10/2026; escopo aprovado na SPEC §21, com IMA/IDkA e vacância/emissões de FII como "indisponível" e o lançamento dos proventos pagos). Partes 1 (Rentabilidade), 2 (Benchmarks), 3 (Risco) e 4 (Renda passiva) concluídas; próximas: 5 (visões por classe) e 6 (Painel e acabamento), depois a versão 1.3.0. A 1.2.0 (M-06 a M-09) e a 1.1.0 (M-01 a M-05) terminaram em 23/10/2026, sem tag nem Release. Pendência sua antiga: Windows Hello (F5B).
 
 ## Concluído
 
@@ -43,6 +43,14 @@ Cada parte tem um commit; o relatório completo sai no fim (com a 1.3.0).
 - Arquivos: `domain/finance/risk.dart` (novo), `application/portfolio/risk_service.dart` (novo), `wealth_service.dart` (valores atuais em reais e preço ajustado de cada ativo), `application/settings/portfolio_preferences.dart` (alvos), `portfolio_query.dart` e `data/repositories/portfolio_repositories.dart` (recalcular só com o caixa), `presentation/screens/performance/risk_tab.dart` (novo), `performance_screen.dart`, `providers.dart` (`riskReportProvider`, `allocationTargetsProvider`), `format/formatters.dart` (`fixed2`).
 - Testes: `risk_test.dart` (volatilidade de ±1% = 19,61% a.a.; queda de 25% com recuperação; correlação 1 e −1; beta 1,5; Sharpe 1,9088; HHI 0,38; janela; mínimos), `performance_screen_test.dart` (volatilidade, sem queda, Sharpe com CDI, beta indisponível sem Ibovespa, concentração total num ativo, câmbio e liquidez 100%, alvos 80/20 com +20 p.p., −R$ 1.320,00 e +R$ 1.320,00, soma 110% recusada e 90/10 gravado). Suíte inteira: 560 passando.
 - **Conferência visual (1280 × 800, dados reais, 1A):** volatilidade, maior queda (início, fundo e recuperação), Sharpe e beta da carteira; volatilidade e queda não recuperada por ativo; correlação entre dois ativos; concentração no maior ativo e HHI com o número efetivo de posições. Corrigido depois da conferência: coeficientes com 2 casas fixas ("0,10", não "0,1") e a liquidez "Não informada" das ações do cadastro rápido.
+
+**Parte 4 — Renda passiva (concluída)** (DECISIONS D-56; SPEC §12.7; FORMULAS §12)
+
+- Tela **Renda passiva** no menu: recebido em 12 meses (líquido e bruto), média mensal, renda sobre o patrimônio e sobre o custo; **recebido, anunciado e projetado** separados (o projetado rotulado como hipotético); proventos por mês (24 meses); **próximos pagamentos** (data-com, pagamento, valor por cota com todas as casas da B3, quantidade e total estimado); por ano (por tipo) e por ativo.
+- **Lançar proventos pagos**: o cartão no topo diz quantos proventos pagos pela B3 faltam registrar (e o total bruto); "Revisar e lançar" abre a prévia, um item por conta, com a quantidade na data-com pelas operações, para marcar ou desmarcar, e a alíquota do IR do JCP (padrão 15%). Grava numa transação, com a nota da data-com. **Saldo inicial depois da data-com:** não sugere e explica por ativo, como você pediu.
+- Arquivos: `domain/portfolio/passive_income.dart` (novo), `application/portfolio/passive_income_service.dart` (novo), `presentation/screens/income/income_screen.dart` (novo), `router/app_router.dart` (`/renda` e o item do menu), `providers.dart`.
+- Testes: `passive_income_test.dart` (quantidade na data-com por conta; comprado depois da data-com fora; já registrado pela data ou pela nota; outra conta ainda falta; vendido antes; saldo inicial depois da data-com não sugerido e o seguinte sugerido; anunciado com a quantidade de hoje; amortização fora; totais por tipo, ano, ativo e 12 meses), `income_screen_test.dart` (1 provento pendente de R$ 30,00, anunciado R$ 80,00 no calendário, prévia com 100 × R$ 0,3 e 15%, lançamento grava bruto R$ 30,00, IR R$ 4,50 e a nota, e o cartão some; saldo inicial explicado), `app_test.dart` (menu). Suíte inteira: 568 passando.
+- **Conferência visual (1280 × 800, banco de teste com os proventos reais da B3):** N proventos pagos não registrados (com o total bruto), com a quebra Corretora A com N cotas / Corretora B com M cotas do BBAS3 na prévia; anunciados de dois ativos para os meses seguintes; recebido em 12 meses R$ Y. Corrigido depois da conferência: o valor por cota com 2 casas (agora as da B3) e o campo do IR esticado na prévia.
 
 ### Ajustes M-06 a M-09 (desde 23/10/2026)
 
