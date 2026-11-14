@@ -16,6 +16,7 @@ import '../application/market/market_ports.dart';
 import '../application/settings/market_preferences.dart';
 import '../application/settings/portfolio_preferences.dart';
 import '../application/settings/portfolio_view_preferences.dart';
+import '../application/imports/b3_import_service.dart';
 import '../application/portfolio/operation_service.dart';
 import '../application/portfolio/portfolio_query.dart';
 import '../application/portfolio/quick_add_service.dart';
@@ -44,8 +45,11 @@ import '../data/repositories/sync_peers_repository.dart';
 import '../data/sync/market_save_gateway.dart';
 import '../data/sync/sync_context.dart';
 import '../data/sync/sync_tables_gateway.dart';
+import '../domain/backup/backup_metadata.dart';
+import '../domain/imports/b3_import_plan.dart';
 import '../domain/security/key_file.dart';
 import '../infrastructure/backup/local_backup_file_system.dart';
+import '../infrastructure/imports/xlsx_reader.dart';
 import '../infrastructure/market/market_http.dart';
 import '../infrastructure/market/market_setup.dart';
 import '../infrastructure/market/providers/b3_cotahist_provider.dart';
@@ -136,6 +140,37 @@ final quickAddServiceProvider = Provider<QuickAddService>(
     ref.watch(operationServiceProvider),
   ),
 );
+
+/// Importação dos extratos da B3 (SPEC §17.1; DECISIONS D-65). Os tickers
+/// novos são consultados como no cadastro rápido (só o código sai do app).
+final b3ImportServiceProvider = Provider<B3ImportService>((ref) {
+  final market = ref.watch(marketDataServiceProvider);
+  final backups = ref.watch(backupServiceProvider);
+  return B3ImportService(
+    ref.watch(portfolioRepositoriesProvider),
+    ref.watch(registryServiceProvider),
+    readSheets: XlsxReader.read,
+    resolveTicker: (symbol) async {
+      final info = (await market.lookupTicker(symbol)).info;
+      if (info == null) return null;
+      final cls = info.assetClass;
+      return cls == null
+          ? null
+          : B3AssetInfo(
+              symbol: symbol,
+              name: info.name ?? symbol,
+              assetClass: byCode(AssetClass.values, cls),
+              isin: info.isin,
+              sector: info.sector,
+              segment: info.segment,
+            );
+    },
+    backupBeforeImport: () async {
+      await backups.createAutomatic(BackupReason.preStatementImport);
+    },
+    wallClock: ref.watch(wallClockProvider),
+  );
+});
 
 /// Preferências da carteira que vão no save (controle de caixa, M-03).
 final portfolioPreferencesProvider = Provider<PortfolioPreferences>(

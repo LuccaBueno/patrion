@@ -20,6 +20,12 @@ abstract interface class FileDialogs {
     required List<String> extensions,
   });
 
+  /// Pede um ou mais arquivos com uma das [extensions]. Vazia se cancelar.
+  Future<List<String>> pickFiles({
+    required String dialogTitle,
+    required List<String> extensions,
+  });
+
   /// Pede uma pasta. `null` se cancelar.
   Future<String?> pickDirectory({required String dialogTitle});
 }
@@ -56,6 +62,19 @@ class PlatformFileDialogs implements FileDialogs {
       allowedExtensions: extensions,
     );
     return files.isEmpty ? null : files.single.path;
+  }
+
+  @override
+  Future<List<String>> pickFiles({
+    required String dialogTitle,
+    required List<String> extensions,
+  }) async {
+    final files = await FilePicker.pickFiles(
+      dialogTitle: dialogTitle,
+      type: FileType.custom,
+      allowedExtensions: extensions,
+    );
+    return [for (final f in files) ?f.path];
   }
 
   @override

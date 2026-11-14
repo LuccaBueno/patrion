@@ -45,6 +45,12 @@ class _FakeDialogs implements FileDialogs {
   }) async => fileToPick;
 
   @override
+  Future<List<String>> pickFiles({
+    required String dialogTitle,
+    required List<String> extensions,
+  }) async => [?fileToPick];
+
+  @override
   Future<String?> pickDirectory({required String dialogTitle}) async => dir;
 }
 

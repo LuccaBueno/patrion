@@ -1,6 +1,7 @@
 import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../application/portfolio/portfolio_query.dart';
 import '../../../domain/portfolio/entities.dart';
@@ -9,6 +10,7 @@ import '../../format/formatters.dart';
 import '../../../domain/portfolio/codes.dart';
 import '../../format/labels.dart';
 import '../../providers.dart';
+import '../../router/app_router.dart';
 import '../../widgets/common.dart';
 import 'operation_dialogs.dart';
 
@@ -26,6 +28,12 @@ class OperationsScreen extends ConsumerWidget {
         title: 'Operações',
         subtitle: 'Toda alteração recalcula as posições a partir dela',
         actions: [
+          OutlinedButton.icon(
+            key: const Key('b3-import'),
+            onPressed: () => context.go(Routes.b3Import),
+            icon: const Icon(Icons.upload_file),
+            label: const Text('Importar da B3'),
+          ),
           OutlinedButton.icon(
             onPressed: snap.accounts.length < 2
                 ? null

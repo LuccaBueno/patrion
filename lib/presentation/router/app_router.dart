@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../screens/dashboard/dashboard_screen.dart';
+import '../screens/imports/b3_import_screen.dart';
 import '../screens/income/income_screen.dart';
 import '../screens/operations/operations_screen.dart';
 import '../screens/portfolio/asset_detail_screen.dart';
@@ -19,6 +20,7 @@ abstract final class Routes {
   static String dashboardTab(String tab) => '/painel/$tab';
   static const income = '/renda';
   static const operations = '/operacoes';
+  static const b3Import = '/operacoes/importar-b3';
   static const registry = '/configuracoes/corretoras';
   static const settings = '/configuracoes';
   static const security = '/configuracoes/seguranca';
@@ -144,6 +146,12 @@ GoRouter createRouter({String initialLocation = Routes.dashboard}) {
           GoRoute(
             path: Routes.operations,
             pageBuilder: (context, state) => _page(const OperationsScreen()),
+            routes: [
+              GoRoute(
+                path: 'importar-b3',
+                pageBuilder: (context, state) => _page(const B3ImportScreen()),
+              ),
+            ],
           ),
           GoRoute(
             path: Routes.settings,
