@@ -4,9 +4,15 @@ Atualizado pelo Claude ao final de cada fase ou sessão.
 
 ## Fase atual
 
-**Ajuste M-13 concluído** em 04/11/2026, como versão 1.4.1 (tag `v1.4.1` e Release em rascunho em 04/11/2026, aguardando sua publicação). **Ajustes M-10 a M-12 concluídos** em 24/10/2026, como versão 1.4.0 (tag `v1.4.0` e Release publicada em 04/11/2026). **Fase 8 concluída** em 23/10/2026, como versão 1.3.0 (sem tag nem Release; só quando você pedir). Escopo aprovado na SPEC §21, com IMA/IDkA e vacância/emissões de FII como "indisponível" e o lançamento dos proventos pagos. Próximo: Fase 9 (carteiras hipotéticas e backtest), quando você pedir. A 1.2.0 (M-06 a M-09) e a 1.1.0 (M-01 a M-05) terminaram em 23/10/2026, sem tag nem Release. Pendência sua antiga: Windows Hello (F5B).
+**Versão 1.4.2 publicada** (Release `v1.4.2` publicada em 11/11/2026; conferida em 14/11/2026). Em andamento: importação dos extratos da B3 (parte da Fase 11), para a 1.5.0. **Ajuste M-13 concluído** em 04/11/2026, como versão 1.4.1 (Release publicada). **Ajustes M-10 a M-12 concluídos** em 24/10/2026, como versão 1.4.0 (Release publicada em 04/11/2026). **Fase 8 concluída** em 23/10/2026, como versão 1.3.0 (sem tag nem Release). Escopo aprovado na SPEC §21, com IMA/IDkA e vacância/emissões de FII como "indisponível" e o lançamento dos proventos pagos. Próximo depois da importação: Fase 9 (carteiras hipotéticas e backtest), quando você pedir. A 1.2.0 (M-06 a M-09) e a 1.1.0 (M-01 a M-05) terminaram em 23/10/2026, sem tag nem Release. Pendência sua antiga: Windows Hello (F5B).
 
 ## Concluído
+
+### Conferência da 1.4.2 (14/11/2026)
+
+- Release `v1.4.2` **publicada** em 11/11/2026 (não é rascunho nem pré-lançamento; marcada como "Latest"), com `Patrion-1.4.2-instalador.exe`, `Patrion-1.4.2-portatil.zip`, `Patrion-instalador.exe` e `SHA256SUMS.txt`. As Releases 1.4.0 e 1.4.1 também estão publicadas.
+- O link `releases/latest/download/Patrion-instalador.exe` redireciona para `releases/download/v1.4.2/Patrion-instalador.exe` e entrega 14.433.667 bytes, com o mesmo tamanho e o mesmo SHA-256 (`df10a418…`) do `Patrion-1.4.2-instalador.exe`. O M-15 está cumprido.
+- O README tem a seção "Baixar" no topo. A linha "Situação" ainda falava da 1.0.0 e foi atualizada.
 
 ### M-14 cancelado, correção do TWR e M-15 (10/11/2026; sem versão lançada)
 
@@ -17,7 +23,7 @@ Atualizado pelo Claude ao final de cada fase ou sessão.
 2. **Arquivos:** `.github/workflows/release.yml`, `README.md`, `CHANGELOG.md` (em "Não lançado"), `DECISIONS.md`, `DISTRIBUICAO.md`, `MUDANCAS.md`.
 3. **Testes:** `dart format` sem mudanças; `flutter analyze` sem problemas; `flutter test` com 614 passando (8 capturas manuais puladas); `flutter build windows --release` compilou. O workflow de Release com a cópia ainda não rodou.
 4. **Limitações:** o link do README só funciona depois da próxima Release **estável publicada**. Hoje a última publicada é a 1.4.1, que não tem a cópia, então o link dá 404.
-5. **Pendências:** decidir a versão (1.4.2 ou 1.5.0) e quando publicar; push dos commits locais; Fase 9.
+5. **Pendências:** ~~decidir a versão e publicar~~ (saiu como 1.4.2, publicada em 11/11/2026); Fase 9.
 6. **Como testar:** depois da próxima Release publicada, abra o link do README numa janela anônima e confira que ele baixa o instalador dessa versão.
 
 ### Ajuste M-13 — versão 1.4.1 (04/11/2026)
