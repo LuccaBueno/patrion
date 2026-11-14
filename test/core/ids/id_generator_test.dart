@@ -16,6 +16,13 @@ void main() {
     expect(set.length, 10000);
   });
 
+  test('ids gerados em sequência ordenam na ordem de criação', () {
+    // Muitos no mesmo milissegundo (a importação da B3 grava em lote).
+    final list = [for (var i = 0; i < 2000; i++) ids.newId()];
+    final sorted = [...list]..sort();
+    expect(sorted, list);
+  });
+
   test('isValid recusa outros formatos', () {
     expect(IdGenerator.isValid('7d444840-9dc0-11d1-b245-5ffdce74fad2'), false);
     expect(IdGenerator.isValid('0192A2B3-0000-7000-8000-000000000000'), false);
