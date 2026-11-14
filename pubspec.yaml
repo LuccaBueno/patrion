@@ -38,6 +38,7 @@ dependencies:
   url_launcher: ^6.3.3
   uuid: ^4.6.0
   window_manager: ^0.5.2
+  xml: 7.1.0
 
 dev_dependencies:
   flutter_test:

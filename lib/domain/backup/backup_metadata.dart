@@ -8,7 +8,8 @@ enum BackupReason {
   preImport('pre-importacao', 'Antes de importar um save'),
   preRestore('pre-restauracao', 'Antes de restaurar um backup'),
   preLock('pre-bloqueio', 'Antes de ativar o bloqueio'),
-  preUnlock('pre-desbloqueio', 'Antes de desativar o bloqueio');
+  preUnlock('pre-desbloqueio', 'Antes de desativar o bloqueio'),
+  preStatementImport('pre-importacao-b3', 'Antes de importar extratos da B3');
 
   const BackupReason(this.code, this.label);
 
