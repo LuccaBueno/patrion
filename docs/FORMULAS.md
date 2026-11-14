@@ -358,3 +358,14 @@ Na compra ou venda de cripto, o usuário pode informar o valor total em vez do p
 - `V` precisa ser maior que zero.
 - Exemplo: 0,01234567 BTC por R$ 6.789,00, sem custos: `V = 6.789,00`; preço unitário ≈ R$ 549.909,40.
 - Quantidades de cripto têm até 8 casas, gravadas e mostradas sem arredondar.
+
+## 15. Eventos importados da B3 (`B3ImportPlanner`, `lib/domain/imports/b3_import_plan.dart`; D-65)
+
+A Movimentação da B3 traz a **quantidade creditada ou debitada** no evento, não a proporção. A proporção vem da posição `P` do ativo no custodiante, logo antes do evento (operações já registradas e lançamentos importados até ali, na ordem de gravação):
+
+- **Desdobro** (crédito de `q`): de `P` para `P + q`. Exemplo: 100 cotas e crédito de 100 dão a proporção 100 → 200 (1 para 2).
+- **Grupamento** (débito de `q`): de `P` para `P − q`. Exige `q < P`.
+- **Bonificação** (crédito de `q`): `Q += q`, com o custo atribuído `q × preço unitário` quando o extrato traz o preço (§1.3).
+- Se `P ≤ 0`, a posição antes do evento é desconhecida e o evento não é importado. Com o extrato de Posição, se a quantidade final do ativo não bater com a Posição, o histórico está incompleto e os eventos do ativo também ficam de fora.
+
+**Saldo inicial proposto:** `diferença = quantidade na Posição − quantidade depois da importação` (sem os eventos excluídos). Se `diferença > 0`, a prévia propõe uma compra marcada como saldo inicial, com essa quantidade e o preço médio informado pelo usuário, na data do primeiro lançamento importado do ativo (gravada antes dos lançamentos do dia).

@@ -4,6 +4,24 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 
 ## [Não lançado]
 
+## [1.5.0] - 2026-11-14
+
+Importação dos extratos da B3 (parte da Fase 11).
+
+### Adicionado
+
+- **Importar da B3** (em Operações): lê os extratos de Negociação, Movimentação e Posição da Área do Investidor (`.xlsx`) e mostra uma prévia antes de gravar, com compras, vendas, proventos, desdobramentos, grupamentos, bonificações e transferências de custódia. Lançamentos já registrados aparecem como "já registrado" e não são gravados de novo.
+- Custodiantes e ativos que faltam são criados na importação. O custodiante é casado pelo nome da instituição, e você pode associá-lo a um já cadastrado.
+- Com o extrato de Posição, o app confere a quantidade de cada ativo e propõe um saldo inicial onde faltam compras anteriores ao extrato. Você informa o preço médio.
+- Os saldos iniciais do cadastro rápido podem ser substituídos pelo histórico importado.
+- Os lançamentos que o app não sabe classificar aparecem como "não importados", com o motivo.
+- Backup automático antes de gravar. A importação é tudo ou nada: se alguma posição ficasse negativa, nada é gravado.
+
+### Observações
+
+- O extrato da B3 não traz corretagem nem emolumentos, então as compras entram sem custos e o preço médio pode ficar um pouco abaixo do da corretora.
+- Tesouro Direto, renda fixa, opções, direitos de subscrição e aluguel de ações não são importados.
+
 ## [1.4.2] - 2026-11-10
 
 Correção do TWR e link fixo para baixar a versão mais recente (ajuste M-15).

@@ -708,6 +708,40 @@ Situação na 1.4.0 (F8 e ajustes M-10 a M-12): existem Painel (§8, com as abas
 
 CSV com prévia, validação, detecção de duplicatas e confirmação antes de gravar.
 
+### 17.1 Extratos da B3 (versão 1.5.0; DECISIONS D-65)
+
+Em Operações → **Importar da B3**, o usuário escolhe um ou mais arquivos `.xlsx` baixados da Área do Investidor. O tipo de cada arquivo é reconhecido pelo cabeçalho:
+
+| Extrato | Colunas usadas |
+|---|---|
+| Negociação | Data do Negócio · Tipo de Movimentação · Mercado · Instituição · Código de Negociação · Quantidade · Preço · Valor |
+| Movimentação | Entrada/Saída · Data · Movimentação · Produto · Instituição · Quantidade · Preço unitário · Valor da Operação |
+| Posição | Produto · Instituição · Código de Negociação · Quantidade (todas as abas) |
+
+Mapeamento:
+
+| Lançamento | No app |
+|---|---|
+| Compra/Venda no mercado à vista ou fracionário | Compra/Venda, sem o "F" do código, sem custos |
+| Dividendo · Juros Sobre Capital Próprio · Rendimento · Amortização (crédito) | Dividendo · JCP (valor líquido) · Rendimento de FII (ou dividendo, se não for FII) · Amortização |
+| Desdobro · Grupamento · Bonificação em Ativos | Desdobramento · Grupamento · Bonificação, com a proporção pela posição antes do evento (FORMULAS §15); sem posição conhecida, não entra |
+| Transferência (débito numa instituição e crédito na outra) | Transferência de custódia, mantendo o preço médio |
+| Transferência - Liquidação | Não importada: a operação vem da Negociação |
+| Opções e outros mercados, Tesouro e renda fixa, frações, direitos e subscrições, aluguel, incorporação, cisão, tipos desconhecidos | "Não importados", com o motivo |
+
+A prévia mostra:
+
+- os arquivos reconhecidos e os que não são extratos;
+- o aviso de que as compras vêm sem custos (o preço médio pode ficar um pouco abaixo do da corretora);
+- os custodiantes, casados pelo nome da instituição ou a criar, com a opção de associar a um já cadastrado;
+- os ativos que serão cadastrados;
+- os saldos iniciais já registrados que o histórico pode substituir;
+- os saldos iniciais propostos onde a Posição tem mais cotas do que os lançamentos explicam, com o preço médio a informar;
+- a conferência com a Posição;
+- os lançamentos (novos e já registrados) e os não importados, com o motivo.
+
+Só grava depois da confirmação, com backup automático antes, numa transação só. Duplicatas não são gravadas, e importar o mesmo arquivo de novo não muda nada. As operações gravadas têm a origem `csv_import`.
+
 **Exportação**
 
 - Formatos: CSV, XLSX e PDF.
@@ -1018,7 +1052,7 @@ Pronto quando:
 
 **F11. Melhorias do save e importação CSV**
 
-§10.6 e a importação CSV de §17.
+§10.6 e a importação CSV de §17. A importação dos extratos da B3 (§17.1) foi antecipada na 1.5.0.
 
 ### v2
 
