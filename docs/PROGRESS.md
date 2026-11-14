@@ -4,9 +4,38 @@ Atualizado pelo Claude ao final de cada fase ou sessão.
 
 ## Fase atual
 
-**Versão 1.4.2 publicada** (Release `v1.4.2` publicada em 11/11/2026; conferida em 14/11/2026). Em andamento: importação dos extratos da B3 (parte da Fase 11), para a 1.5.0. **Ajuste M-13 concluído** em 04/11/2026, como versão 1.4.1 (Release publicada). **Ajustes M-10 a M-12 concluídos** em 24/10/2026, como versão 1.4.0 (Release publicada em 04/11/2026). **Fase 8 concluída** em 23/10/2026, como versão 1.3.0 (sem tag nem Release). Escopo aprovado na SPEC §21, com IMA/IDkA e vacância/emissões de FII como "indisponível" e o lançamento dos proventos pagos. Próximo depois da importação: Fase 9 (carteiras hipotéticas e backtest), quando você pedir. A 1.2.0 (M-06 a M-09) e a 1.1.0 (M-01 a M-05) terminaram em 23/10/2026, sem tag nem Release. Pendência sua antiga: Windows Hello (F5B).
+**Importação dos extratos da B3 concluída** em 14/11/2026, como versão 1.5.0 (sem tag nem Release; só quando você pedir). Falta conferir o formato com os seus arquivos reais (`C:\dev\patrion-dados-b3\` ainda não existia). **Versão 1.4.2 publicada** (Release `v1.4.2` publicada em 11/11/2026; conferida em 14/11/2026). **Ajuste M-13 concluído** em 04/11/2026, como versão 1.4.1 (Release publicada). **Ajustes M-10 a M-12 concluídos** em 24/10/2026, como versão 1.4.0 (Release publicada em 04/11/2026). **Fase 8 concluída** em 23/10/2026, como versão 1.3.0 (sem tag nem Release). Escopo aprovado na SPEC §21, com IMA/IDkA e vacância/emissões de FII como "indisponível" e o lançamento dos proventos pagos. Próximo depois da importação: Fase 9 (carteiras hipotéticas e backtest), quando você pedir. A 1.2.0 (M-06 a M-09) e a 1.1.0 (M-01 a M-05) terminaram em 23/10/2026, sem tag nem Release. Pendência sua antiga: Windows Hello (F5B).
 
 ## Concluído
+
+### Importação dos extratos da B3 — versão 1.5.0 (14/11/2026)
+
+1. **Implementado** (SPEC §17.1; DECISIONS D-65; FORMULAS §15):
+   - Operações → **Importar da B3**: escolha de vários `.xlsx` de uma vez. O tipo de cada arquivo (Negociação, Movimentação ou Posição) é reconhecido pelo cabeçalho.
+   - A prévia mostra os arquivos, o aviso de compras sem custos, os custodiantes (casados pelo nome ou a criar, com troca por um já cadastrado), os ativos novos, os saldos iniciais a substituir e os propostos, a conferência com a Posição, os lançamentos (novos e já registrados) e os não importados com o motivo. Nada é gravado antes de "Importar" e da confirmação.
+   - Mapeamento aprovado, com os seus três ajustes:
+     - Posição: saldo inicial com a diferença, na data do primeiro lançamento importado, com o preço a informar.
+     - Eventos sem posição conhecida antes não entram.
+     - Aviso de compras sem custos.
+   - Duplicatas por contagem; linhas repetidas entre arquivos do mesmo tipo contam uma vez. Importar o mesmo arquivo de novo não grava nada.
+   - Gravação: backup automático (`pre-importacao-b3`), uma transação, origem `csv_import` e conferência final da carteira (posição negativa cancela tudo).
+   - IDs UUID v7 monotônicos, para a ordem do mesmo dia seguir a ordem gravada.
+2. **Arquivos:**
+   - Novos: `lib/domain/imports/` (`b3_statements.dart`, `b3_import_plan.dart`), `lib/infrastructure/imports/xlsx_reader.dart`, `lib/application/imports/b3_import_service.dart`, `lib/presentation/screens/imports/b3_import_screen.dart`.
+   - Alterados: `core/ids/id_generator.dart`, `domain/backup/backup_metadata.dart`, `presentation/providers.dart`, `router/app_router.dart`, `operations_screen.dart`, `services/file_dialogs.dart` (`pickFiles`), `pubspec.yaml` (`xml` 7.1.0 direto; versão 1.5.0+8), `app_info.dart`.
+   - Testes: `test/domain/imports/` (parser e prévia), `test/infrastructure/imports/xlsx_reader_test.dart`, `test/application/imports/b3_import_service_test.dart`, `test/presentation/b3_import_screen_test.dart`, `test/helpers/xlsx_builder.dart` (planilhas fictícias), `id_generator_test.dart`.
+   - Docs: `SPEC.md`, `DECISIONS.md`, `FORMULAS.md`, `MUDANCAS.md`, `CHANGELOG.md`.
+3. **Testes (resultados reais):** `dart format` aplicado; `flutter analyze` sem problemas; `flutter test` com **653 testes passando** (8 capturas manuais puladas); `flutter build windows --release` compilou, com o `patrion.exe` na versão 1.5.0+8. Novos: 12 do leitor e parser, 18 da prévia, 6 do serviço com banco, 2 da tela e 1 dos ids.
+4. **Problemas e limitações:**
+   - **Formato não conferido com arquivos reais:** `C:\dev\patrion-dados-b3\` não existia durante a sessão. Os nomes de colunas e tipos são os do leiaute público da Área do Investidor. Se algo divergir, o arquivo aparece como "não reconhecido" ou o lançamento cai em "não importado", sem gravar errado.
+   - O grupamento é esperado como **débito** da quantidade retirada; outro formato vai para "não importados".
+   - Sem o extrato de Posição, não dá para saber se o histórico está completo: eventos usam a posição calculada e há um aviso na prévia.
+   - O JCP entra pelo valor líquido (o extrato não traz o bruto).
+   - Quando um evento fica de fora por histórico incompleto, o saldo inicial proposto (na data do primeiro lançamento) já está na quantidade de depois do evento.
+   - Tesouro Direto, renda fixa, opções, subscrições, aluguel, frações, incorporação e cisão não são importados.
+   - Não conferi a tela no app real, por captura.
+5. **Pendências:** conferir com os seus arquivos reais; tag e Release da 1.5.0 quando você pedir; Fase 9; importação CSV genérica (resto da F11); Windows Hello (F5B).
+6. **Como testar:** roteiro na resposta desta sessão.
 
 ### Conferência da 1.4.2 (14/11/2026)
 
