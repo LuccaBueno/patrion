@@ -7,6 +7,8 @@ import 'generated/schema.dart';
 import 'generated/schema_v1.dart' as v1;
 import 'generated/schema_v2.dart' as v2;
 import 'generated/schema_v3.dart' as v3;
+import 'generated/schema_v4.dart' as v4;
+import 'generated/schema_v5.dart' as v5;
 
 /// Migrações do schema (`docs/BANCO.md` §9).
 ///
@@ -183,6 +185,43 @@ void main() {
         expect(await newDb.select(newDb.assetAliases).get(), isEmpty);
         expect(await newDb.select(newDb.hypoPortfolios).get(), isEmpty);
         expect(await newDb.select(newDb.devBackups).get(), isEmpty);
+      },
+    );
+  });
+
+  test('v4 para v5 preserva as carteiras hipotéticas', () async {
+    const deviceId = '0199f2a0-0000-7000-8000-000000000001';
+    const hlc = '001760702400000-00003-$deviceId';
+    const at = '2026-10-17T12:00:00.000Z';
+    const portfolio = v4.HypoPortfoliosData(
+      id: '0199f2a0-0000-7000-8000-0000000000dd',
+      createdAt: at,
+      updatedAt: at,
+      hlc: hlc,
+      deviceId: deviceId,
+      name: 'Teste',
+      startDate: '2020-01-02',
+      baseCurrency: 'BRL',
+      initialCapital: '10000',
+      compositionMode: 'weight',
+      rebalanceJson: '{"kind":"none"}',
+      assumptionsJson: '{}',
+    );
+
+    await verifier.testWithDataIntegrity(
+      oldVersion: 4,
+      newVersion: 5,
+      createOld: v4.DatabaseAtV4.new,
+      createNew: v5.DatabaseAtV5.new,
+      openTestedDatabase: AppDatabase.new,
+      createItems: (batch, oldDb) {
+        batch.insertAll(oldDb.hypoPortfolios, [portfolio]);
+      },
+      validateItems: (newDb) async {
+        final rows = await newDb.select(newDb.hypoPortfolios).get();
+        expect(rows.single.id, portfolio.id);
+        expect(rows.single.initialCapital, '10000');
+        expect(await newDb.select(newDb.hypoRuns).get(), isEmpty);
       },
     );
   });

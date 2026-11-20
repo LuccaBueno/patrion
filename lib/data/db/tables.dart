@@ -288,6 +288,28 @@ class HypoScenarios extends Table with SyncColumns {
   TextColumn get assumptionsJson => text()();
 }
 
+/// Execuções de backtest (schema 5, F9; SPEC §13.10): parâmetros completos,
+/// identificação dos dados usados e o resumo. A série diária não é guardada:
+/// é recalculada dos parâmetros e dos dados `mkt_` (DECISIONS D-66).
+@DataClassName('HypoRunRow')
+@TableIndex(name: 'hypo_runs_hlc', columns: {#hlc})
+@TableIndex(name: 'hypo_runs_portfolio', columns: {#portfolioId})
+class HypoRuns extends Table with SyncColumns {
+  /// Nulo para simuladores avulsos (F10).
+  TextColumn get portfolioId =>
+      text().nullable().references(HypoPortfolios, #id)();
+
+  /// `backtest` (F9); `projection` e simuladores na F10.
+  TextColumn get kind => text()();
+  TextColumn get label => text().nullable()();
+  TextColumn get paramsJson => text()();
+  TextColumn get dataFingerprintJson => text()();
+  TextColumn get appVersion => text()();
+  TextColumn get engineVersion => text()();
+  TextColumn get summaryJson => text()();
+  TextColumn get warningsJson => text()();
+}
+
 // ---------------------------------------------------------------------------
 // Dispositivo: sincronização e backups (nunca vão no save).
 // ---------------------------------------------------------------------------

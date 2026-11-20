@@ -10521,6 +10521,903 @@ class HypoScenariosCompanion extends UpdateCompanion<HypoScenarioRow> {
   }
 }
 
+class $HypoRunsTable extends HypoRuns
+    with TableInfo<$HypoRunsTable, HypoRunRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $HypoRunsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<String> createdAt = GeneratedColumn<String>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<String> updatedAt = GeneratedColumn<String>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _hlcMeta = const VerificationMeta('hlc');
+  @override
+  late final GeneratedColumn<String> hlc = GeneratedColumn<String>(
+    'hlc',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deviceIdMeta = const VerificationMeta(
+    'deviceId',
+  );
+  @override
+  late final GeneratedColumn<String> deviceId = GeneratedColumn<String>(
+    'device_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<String> deletedAt = GeneratedColumn<String>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _portfolioIdMeta = const VerificationMeta(
+    'portfolioId',
+  );
+  @override
+  late final GeneratedColumn<String> portfolioId = GeneratedColumn<String>(
+    'portfolio_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES hypo_portfolios (id)',
+    ),
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _labelMeta = const VerificationMeta('label');
+  @override
+  late final GeneratedColumn<String> label = GeneratedColumn<String>(
+    'label',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _paramsJsonMeta = const VerificationMeta(
+    'paramsJson',
+  );
+  @override
+  late final GeneratedColumn<String> paramsJson = GeneratedColumn<String>(
+    'params_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dataFingerprintJsonMeta =
+      const VerificationMeta('dataFingerprintJson');
+  @override
+  late final GeneratedColumn<String> dataFingerprintJson =
+      GeneratedColumn<String>(
+        'data_fingerprint_json',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _appVersionMeta = const VerificationMeta(
+    'appVersion',
+  );
+  @override
+  late final GeneratedColumn<String> appVersion = GeneratedColumn<String>(
+    'app_version',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _engineVersionMeta = const VerificationMeta(
+    'engineVersion',
+  );
+  @override
+  late final GeneratedColumn<String> engineVersion = GeneratedColumn<String>(
+    'engine_version',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _summaryJsonMeta = const VerificationMeta(
+    'summaryJson',
+  );
+  @override
+  late final GeneratedColumn<String> summaryJson = GeneratedColumn<String>(
+    'summary_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _warningsJsonMeta = const VerificationMeta(
+    'warningsJson',
+  );
+  @override
+  late final GeneratedColumn<String> warningsJson = GeneratedColumn<String>(
+    'warnings_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    createdAt,
+    updatedAt,
+    hlc,
+    deviceId,
+    deletedAt,
+    portfolioId,
+    kind,
+    label,
+    paramsJson,
+    dataFingerprintJson,
+    appVersion,
+    engineVersion,
+    summaryJson,
+    warningsJson,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'hypo_runs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<HypoRunRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('hlc')) {
+      context.handle(
+        _hlcMeta,
+        hlc.isAcceptableOrUnknown(data['hlc']!, _hlcMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_hlcMeta);
+    }
+    if (data.containsKey('device_id')) {
+      context.handle(
+        _deviceIdMeta,
+        deviceId.isAcceptableOrUnknown(data['device_id']!, _deviceIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_deviceIdMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('portfolio_id')) {
+      context.handle(
+        _portfolioIdMeta,
+        portfolioId.isAcceptableOrUnknown(
+          data['portfolio_id']!,
+          _portfolioIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('label')) {
+      context.handle(
+        _labelMeta,
+        label.isAcceptableOrUnknown(data['label']!, _labelMeta),
+      );
+    }
+    if (data.containsKey('params_json')) {
+      context.handle(
+        _paramsJsonMeta,
+        paramsJson.isAcceptableOrUnknown(data['params_json']!, _paramsJsonMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_paramsJsonMeta);
+    }
+    if (data.containsKey('data_fingerprint_json')) {
+      context.handle(
+        _dataFingerprintJsonMeta,
+        dataFingerprintJson.isAcceptableOrUnknown(
+          data['data_fingerprint_json']!,
+          _dataFingerprintJsonMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_dataFingerprintJsonMeta);
+    }
+    if (data.containsKey('app_version')) {
+      context.handle(
+        _appVersionMeta,
+        appVersion.isAcceptableOrUnknown(data['app_version']!, _appVersionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_appVersionMeta);
+    }
+    if (data.containsKey('engine_version')) {
+      context.handle(
+        _engineVersionMeta,
+        engineVersion.isAcceptableOrUnknown(
+          data['engine_version']!,
+          _engineVersionMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_engineVersionMeta);
+    }
+    if (data.containsKey('summary_json')) {
+      context.handle(
+        _summaryJsonMeta,
+        summaryJson.isAcceptableOrUnknown(
+          data['summary_json']!,
+          _summaryJsonMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_summaryJsonMeta);
+    }
+    if (data.containsKey('warnings_json')) {
+      context.handle(
+        _warningsJsonMeta,
+        warningsJson.isAcceptableOrUnknown(
+          data['warnings_json']!,
+          _warningsJsonMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_warningsJsonMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  HypoRunRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return HypoRunRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      hlc: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}hlc'],
+      )!,
+      deviceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}device_id'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      portfolioId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}portfolio_id'],
+      ),
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      label: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}label'],
+      ),
+      paramsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}params_json'],
+      )!,
+      dataFingerprintJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}data_fingerprint_json'],
+      )!,
+      appVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}app_version'],
+      )!,
+      engineVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}engine_version'],
+      )!,
+      summaryJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}summary_json'],
+      )!,
+      warningsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}warnings_json'],
+      )!,
+    );
+  }
+
+  @override
+  $HypoRunsTable createAlias(String alias) {
+    return $HypoRunsTable(attachedDatabase, alias);
+  }
+}
+
+class HypoRunRow extends DataClass implements Insertable<HypoRunRow> {
+  /// UUID v7 gerado no app.
+  final String id;
+
+  /// Instante UTC da criação (ISO-8601 com ms).
+  final String createdAt;
+
+  /// Instante UTC da última escrita.
+  final String updatedAt;
+
+  /// HLC da última alteração.
+  final String hlc;
+
+  /// Dispositivo que fez a última alteração.
+  final String deviceId;
+
+  /// Tombstone: preenchido na exclusão lógica.
+  final String? deletedAt;
+
+  /// Nulo para simuladores avulsos (F10).
+  final String? portfolioId;
+
+  /// `backtest` (F9); `projection` e simuladores na F10.
+  final String kind;
+  final String? label;
+  final String paramsJson;
+  final String dataFingerprintJson;
+  final String appVersion;
+  final String engineVersion;
+  final String summaryJson;
+  final String warningsJson;
+  const HypoRunRow({
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    required this.hlc,
+    required this.deviceId,
+    this.deletedAt,
+    this.portfolioId,
+    required this.kind,
+    this.label,
+    required this.paramsJson,
+    required this.dataFingerprintJson,
+    required this.appVersion,
+    required this.engineVersion,
+    required this.summaryJson,
+    required this.warningsJson,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['created_at'] = Variable<String>(createdAt);
+    map['updated_at'] = Variable<String>(updatedAt);
+    map['hlc'] = Variable<String>(hlc);
+    map['device_id'] = Variable<String>(deviceId);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<String>(deletedAt);
+    }
+    if (!nullToAbsent || portfolioId != null) {
+      map['portfolio_id'] = Variable<String>(portfolioId);
+    }
+    map['kind'] = Variable<String>(kind);
+    if (!nullToAbsent || label != null) {
+      map['label'] = Variable<String>(label);
+    }
+    map['params_json'] = Variable<String>(paramsJson);
+    map['data_fingerprint_json'] = Variable<String>(dataFingerprintJson);
+    map['app_version'] = Variable<String>(appVersion);
+    map['engine_version'] = Variable<String>(engineVersion);
+    map['summary_json'] = Variable<String>(summaryJson);
+    map['warnings_json'] = Variable<String>(warningsJson);
+    return map;
+  }
+
+  HypoRunsCompanion toCompanion(bool nullToAbsent) {
+    return HypoRunsCompanion(
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      hlc: Value(hlc),
+      deviceId: Value(deviceId),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      portfolioId: portfolioId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(portfolioId),
+      kind: Value(kind),
+      label: label == null && nullToAbsent
+          ? const Value.absent()
+          : Value(label),
+      paramsJson: Value(paramsJson),
+      dataFingerprintJson: Value(dataFingerprintJson),
+      appVersion: Value(appVersion),
+      engineVersion: Value(engineVersion),
+      summaryJson: Value(summaryJson),
+      warningsJson: Value(warningsJson),
+    );
+  }
+
+  factory HypoRunRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return HypoRunRow(
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<String>(json['createdAt']),
+      updatedAt: serializer.fromJson<String>(json['updatedAt']),
+      hlc: serializer.fromJson<String>(json['hlc']),
+      deviceId: serializer.fromJson<String>(json['deviceId']),
+      deletedAt: serializer.fromJson<String?>(json['deletedAt']),
+      portfolioId: serializer.fromJson<String?>(json['portfolioId']),
+      kind: serializer.fromJson<String>(json['kind']),
+      label: serializer.fromJson<String?>(json['label']),
+      paramsJson: serializer.fromJson<String>(json['paramsJson']),
+      dataFingerprintJson: serializer.fromJson<String>(
+        json['dataFingerprintJson'],
+      ),
+      appVersion: serializer.fromJson<String>(json['appVersion']),
+      engineVersion: serializer.fromJson<String>(json['engineVersion']),
+      summaryJson: serializer.fromJson<String>(json['summaryJson']),
+      warningsJson: serializer.fromJson<String>(json['warningsJson']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<String>(createdAt),
+      'updatedAt': serializer.toJson<String>(updatedAt),
+      'hlc': serializer.toJson<String>(hlc),
+      'deviceId': serializer.toJson<String>(deviceId),
+      'deletedAt': serializer.toJson<String?>(deletedAt),
+      'portfolioId': serializer.toJson<String?>(portfolioId),
+      'kind': serializer.toJson<String>(kind),
+      'label': serializer.toJson<String?>(label),
+      'paramsJson': serializer.toJson<String>(paramsJson),
+      'dataFingerprintJson': serializer.toJson<String>(dataFingerprintJson),
+      'appVersion': serializer.toJson<String>(appVersion),
+      'engineVersion': serializer.toJson<String>(engineVersion),
+      'summaryJson': serializer.toJson<String>(summaryJson),
+      'warningsJson': serializer.toJson<String>(warningsJson),
+    };
+  }
+
+  HypoRunRow copyWith({
+    String? id,
+    String? createdAt,
+    String? updatedAt,
+    String? hlc,
+    String? deviceId,
+    Value<String?> deletedAt = const Value.absent(),
+    Value<String?> portfolioId = const Value.absent(),
+    String? kind,
+    Value<String?> label = const Value.absent(),
+    String? paramsJson,
+    String? dataFingerprintJson,
+    String? appVersion,
+    String? engineVersion,
+    String? summaryJson,
+    String? warningsJson,
+  }) => HypoRunRow(
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    hlc: hlc ?? this.hlc,
+    deviceId: deviceId ?? this.deviceId,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    portfolioId: portfolioId.present ? portfolioId.value : this.portfolioId,
+    kind: kind ?? this.kind,
+    label: label.present ? label.value : this.label,
+    paramsJson: paramsJson ?? this.paramsJson,
+    dataFingerprintJson: dataFingerprintJson ?? this.dataFingerprintJson,
+    appVersion: appVersion ?? this.appVersion,
+    engineVersion: engineVersion ?? this.engineVersion,
+    summaryJson: summaryJson ?? this.summaryJson,
+    warningsJson: warningsJson ?? this.warningsJson,
+  );
+  HypoRunRow copyWithCompanion(HypoRunsCompanion data) {
+    return HypoRunRow(
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      hlc: data.hlc.present ? data.hlc.value : this.hlc,
+      deviceId: data.deviceId.present ? data.deviceId.value : this.deviceId,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      portfolioId: data.portfolioId.present
+          ? data.portfolioId.value
+          : this.portfolioId,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      label: data.label.present ? data.label.value : this.label,
+      paramsJson: data.paramsJson.present
+          ? data.paramsJson.value
+          : this.paramsJson,
+      dataFingerprintJson: data.dataFingerprintJson.present
+          ? data.dataFingerprintJson.value
+          : this.dataFingerprintJson,
+      appVersion: data.appVersion.present
+          ? data.appVersion.value
+          : this.appVersion,
+      engineVersion: data.engineVersion.present
+          ? data.engineVersion.value
+          : this.engineVersion,
+      summaryJson: data.summaryJson.present
+          ? data.summaryJson.value
+          : this.summaryJson,
+      warningsJson: data.warningsJson.present
+          ? data.warningsJson.value
+          : this.warningsJson,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HypoRunRow(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('hlc: $hlc, ')
+          ..write('deviceId: $deviceId, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('portfolioId: $portfolioId, ')
+          ..write('kind: $kind, ')
+          ..write('label: $label, ')
+          ..write('paramsJson: $paramsJson, ')
+          ..write('dataFingerprintJson: $dataFingerprintJson, ')
+          ..write('appVersion: $appVersion, ')
+          ..write('engineVersion: $engineVersion, ')
+          ..write('summaryJson: $summaryJson, ')
+          ..write('warningsJson: $warningsJson')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    createdAt,
+    updatedAt,
+    hlc,
+    deviceId,
+    deletedAt,
+    portfolioId,
+    kind,
+    label,
+    paramsJson,
+    dataFingerprintJson,
+    appVersion,
+    engineVersion,
+    summaryJson,
+    warningsJson,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is HypoRunRow &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.hlc == this.hlc &&
+          other.deviceId == this.deviceId &&
+          other.deletedAt == this.deletedAt &&
+          other.portfolioId == this.portfolioId &&
+          other.kind == this.kind &&
+          other.label == this.label &&
+          other.paramsJson == this.paramsJson &&
+          other.dataFingerprintJson == this.dataFingerprintJson &&
+          other.appVersion == this.appVersion &&
+          other.engineVersion == this.engineVersion &&
+          other.summaryJson == this.summaryJson &&
+          other.warningsJson == this.warningsJson);
+}
+
+class HypoRunsCompanion extends UpdateCompanion<HypoRunRow> {
+  final Value<String> id;
+  final Value<String> createdAt;
+  final Value<String> updatedAt;
+  final Value<String> hlc;
+  final Value<String> deviceId;
+  final Value<String?> deletedAt;
+  final Value<String?> portfolioId;
+  final Value<String> kind;
+  final Value<String?> label;
+  final Value<String> paramsJson;
+  final Value<String> dataFingerprintJson;
+  final Value<String> appVersion;
+  final Value<String> engineVersion;
+  final Value<String> summaryJson;
+  final Value<String> warningsJson;
+  final Value<int> rowid;
+  const HypoRunsCompanion({
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.hlc = const Value.absent(),
+    this.deviceId = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.portfolioId = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.label = const Value.absent(),
+    this.paramsJson = const Value.absent(),
+    this.dataFingerprintJson = const Value.absent(),
+    this.appVersion = const Value.absent(),
+    this.engineVersion = const Value.absent(),
+    this.summaryJson = const Value.absent(),
+    this.warningsJson = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  HypoRunsCompanion.insert({
+    required String id,
+    required String createdAt,
+    required String updatedAt,
+    required String hlc,
+    required String deviceId,
+    this.deletedAt = const Value.absent(),
+    this.portfolioId = const Value.absent(),
+    required String kind,
+    this.label = const Value.absent(),
+    required String paramsJson,
+    required String dataFingerprintJson,
+    required String appVersion,
+    required String engineVersion,
+    required String summaryJson,
+    required String warningsJson,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       hlc = Value(hlc),
+       deviceId = Value(deviceId),
+       kind = Value(kind),
+       paramsJson = Value(paramsJson),
+       dataFingerprintJson = Value(dataFingerprintJson),
+       appVersion = Value(appVersion),
+       engineVersion = Value(engineVersion),
+       summaryJson = Value(summaryJson),
+       warningsJson = Value(warningsJson);
+  static Insertable<HypoRunRow> custom({
+    Expression<String>? id,
+    Expression<String>? createdAt,
+    Expression<String>? updatedAt,
+    Expression<String>? hlc,
+    Expression<String>? deviceId,
+    Expression<String>? deletedAt,
+    Expression<String>? portfolioId,
+    Expression<String>? kind,
+    Expression<String>? label,
+    Expression<String>? paramsJson,
+    Expression<String>? dataFingerprintJson,
+    Expression<String>? appVersion,
+    Expression<String>? engineVersion,
+    Expression<String>? summaryJson,
+    Expression<String>? warningsJson,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (hlc != null) 'hlc': hlc,
+      if (deviceId != null) 'device_id': deviceId,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (portfolioId != null) 'portfolio_id': portfolioId,
+      if (kind != null) 'kind': kind,
+      if (label != null) 'label': label,
+      if (paramsJson != null) 'params_json': paramsJson,
+      if (dataFingerprintJson != null)
+        'data_fingerprint_json': dataFingerprintJson,
+      if (appVersion != null) 'app_version': appVersion,
+      if (engineVersion != null) 'engine_version': engineVersion,
+      if (summaryJson != null) 'summary_json': summaryJson,
+      if (warningsJson != null) 'warnings_json': warningsJson,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  HypoRunsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? createdAt,
+    Value<String>? updatedAt,
+    Value<String>? hlc,
+    Value<String>? deviceId,
+    Value<String?>? deletedAt,
+    Value<String?>? portfolioId,
+    Value<String>? kind,
+    Value<String?>? label,
+    Value<String>? paramsJson,
+    Value<String>? dataFingerprintJson,
+    Value<String>? appVersion,
+    Value<String>? engineVersion,
+    Value<String>? summaryJson,
+    Value<String>? warningsJson,
+    Value<int>? rowid,
+  }) {
+    return HypoRunsCompanion(
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      hlc: hlc ?? this.hlc,
+      deviceId: deviceId ?? this.deviceId,
+      deletedAt: deletedAt ?? this.deletedAt,
+      portfolioId: portfolioId ?? this.portfolioId,
+      kind: kind ?? this.kind,
+      label: label ?? this.label,
+      paramsJson: paramsJson ?? this.paramsJson,
+      dataFingerprintJson: dataFingerprintJson ?? this.dataFingerprintJson,
+      appVersion: appVersion ?? this.appVersion,
+      engineVersion: engineVersion ?? this.engineVersion,
+      summaryJson: summaryJson ?? this.summaryJson,
+      warningsJson: warningsJson ?? this.warningsJson,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<String>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<String>(updatedAt.value);
+    }
+    if (hlc.present) {
+      map['hlc'] = Variable<String>(hlc.value);
+    }
+    if (deviceId.present) {
+      map['device_id'] = Variable<String>(deviceId.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<String>(deletedAt.value);
+    }
+    if (portfolioId.present) {
+      map['portfolio_id'] = Variable<String>(portfolioId.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (label.present) {
+      map['label'] = Variable<String>(label.value);
+    }
+    if (paramsJson.present) {
+      map['params_json'] = Variable<String>(paramsJson.value);
+    }
+    if (dataFingerprintJson.present) {
+      map['data_fingerprint_json'] = Variable<String>(
+        dataFingerprintJson.value,
+      );
+    }
+    if (appVersion.present) {
+      map['app_version'] = Variable<String>(appVersion.value);
+    }
+    if (engineVersion.present) {
+      map['engine_version'] = Variable<String>(engineVersion.value);
+    }
+    if (summaryJson.present) {
+      map['summary_json'] = Variable<String>(summaryJson.value);
+    }
+    if (warningsJson.present) {
+      map['warnings_json'] = Variable<String>(warningsJson.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HypoRunsCompanion(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('hlc: $hlc, ')
+          ..write('deviceId: $deviceId, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('portfolioId: $portfolioId, ')
+          ..write('kind: $kind, ')
+          ..write('label: $label, ')
+          ..write('paramsJson: $paramsJson, ')
+          ..write('dataFingerprintJson: $dataFingerprintJson, ')
+          ..write('appVersion: $appVersion, ')
+          ..write('engineVersion: $engineVersion, ')
+          ..write('summaryJson: $summaryJson, ')
+          ..write('warningsJson: $warningsJson, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $DevSyncPeersTable extends DevSyncPeers
     with TableInfo<$DevSyncPeersTable, DevSyncPeerRow> {
   @override
@@ -17474,6 +18371,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $HypoCashflowRulesTable hypoCashflowRules =
       $HypoCashflowRulesTable(this);
   late final $HypoScenariosTable hypoScenarios = $HypoScenariosTable(this);
+  late final $HypoRunsTable hypoRuns = $HypoRunsTable(this);
   late final $DevSyncPeersTable devSyncPeers = $DevSyncPeersTable(this);
   late final $DevSyncHistoryTable devSyncHistory = $DevSyncHistoryTable(this);
   late final $DevBackupsTable devBackups = $DevBackupsTable(this);
@@ -17582,6 +18480,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'hypo_scenarios_hlc',
     'CREATE INDEX hypo_scenarios_hlc ON hypo_scenarios (hlc)',
   );
+  late final Index hypoRunsHlc = Index(
+    'hypo_runs_hlc',
+    'CREATE INDEX hypo_runs_hlc ON hypo_runs (hlc)',
+  );
+  late final Index hypoRunsPortfolio = Index(
+    'hypo_runs_portfolio',
+    'CREATE INDEX hypo_runs_portfolio ON hypo_runs (portfolio_id)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -17601,6 +18507,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     hypoHoldings,
     hypoCashflowRules,
     hypoScenarios,
+    hypoRuns,
     devSyncPeers,
     devSyncHistory,
     devBackups,
@@ -17636,6 +18543,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     hypoHoldingsPortfolio,
     hypoCashflowRulesHlc,
     hypoScenariosHlc,
+    hypoRunsHlc,
+    hypoRunsPortfolio,
   ];
 }
 
@@ -22619,6 +23528,24 @@ final class $$HypoPortfoliosTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$HypoRunsTable, List<HypoRunRow>>
+  _hypoRunsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.hypoRuns,
+    aliasName: 'hypo_portfolios__id__hypo_runs__portfolio_id',
+  );
+
+  $$HypoRunsTableProcessedTableManager get hypoRunsRefs {
+    final manager = $$HypoRunsTableTableManager(
+      $_db,
+      $_db.hypoRuns,
+    ).filter((f) => f.portfolioId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_hypoRunsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$HypoPortfoliosTableFilterComposer
@@ -22792,6 +23719,31 @@ class $$HypoPortfoliosTableFilterComposer
           }) => $$HypoScenariosTableFilterComposer(
             $db: $db,
             $table: $db.hypoScenarios,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> hypoRunsRefs(
+    Expression<bool> Function($$HypoRunsTableFilterComposer f) f,
+  ) {
+    final $$HypoRunsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.hypoRuns,
+      getReferencedColumn: (t) => t.portfolioId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$HypoRunsTableFilterComposer(
+            $db: $db,
+            $table: $db.hypoRuns,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -23069,6 +24021,31 @@ class $$HypoPortfoliosTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> hypoRunsRefs<T extends Object>(
+    Expression<T> Function($$HypoRunsTableAnnotationComposer a) f,
+  ) {
+    final $$HypoRunsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.hypoRuns,
+      getReferencedColumn: (t) => t.portfolioId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$HypoRunsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.hypoRuns,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$HypoPortfoliosTableTableManager
@@ -23088,6 +24065,7 @@ class $$HypoPortfoliosTableTableManager
             bool hypoHoldingsRefs,
             bool hypoCashflowRulesRefs,
             bool hypoScenariosRefs,
+            bool hypoRunsRefs,
           })
         > {
   $$HypoPortfoliosTableTableManager(
@@ -23204,6 +24182,7 @@ class $$HypoPortfoliosTableTableManager
                 hypoHoldingsRefs = false,
                 hypoCashflowRulesRefs = false,
                 hypoScenariosRefs = false,
+                hypoRunsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -23211,6 +24190,7 @@ class $$HypoPortfoliosTableTableManager
                     if (hypoHoldingsRefs) db.hypoHoldings,
                     if (hypoCashflowRulesRefs) db.hypoCashflowRules,
                     if (hypoScenariosRefs) db.hypoScenarios,
+                    if (hypoRunsRefs) db.hypoRuns,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -23278,6 +24258,27 @@ class $$HypoPortfoliosTableTableManager
                               ),
                           typedResults: items,
                         ),
+                      if (hypoRunsRefs)
+                        await $_getPrefetchedData<
+                          HypoPortfolioRow,
+                          $HypoPortfoliosTable,
+                          HypoRunRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$HypoPortfoliosTableReferences
+                              ._hypoRunsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$HypoPortfoliosTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).hypoRunsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.portfolioId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -23302,6 +24303,7 @@ typedef $$HypoPortfoliosTableProcessedTableManager =
         bool hypoHoldingsRefs,
         bool hypoCashflowRulesRefs,
         bool hypoScenariosRefs,
+        bool hypoRunsRefs,
       })
     >;
 typedef $$HypoHoldingsTableCreateCompanionBuilder =
@@ -24744,6 +25746,522 @@ typedef $$HypoScenariosTableProcessedTableManager =
       $$HypoScenariosTableUpdateCompanionBuilder,
       (HypoScenarioRow, $$HypoScenariosTableReferences),
       HypoScenarioRow,
+      PrefetchHooks Function({bool portfolioId})
+    >;
+typedef $$HypoRunsTableCreateCompanionBuilder = HypoRunsCompanion Function({
+  required String id,
+  required String createdAt,
+  required String updatedAt,
+  required String hlc,
+  required String deviceId,
+  Value<String?> deletedAt,
+  Value<String?> portfolioId,
+  required String kind,
+  Value<String?> label,
+  required String paramsJson,
+  required String dataFingerprintJson,
+  required String appVersion,
+  required String engineVersion,
+  required String summaryJson,
+  required String warningsJson,
+  Value<int> rowid,
+});
+typedef $$HypoRunsTableUpdateCompanionBuilder = HypoRunsCompanion Function({
+  Value<String> id,
+  Value<String> createdAt,
+  Value<String> updatedAt,
+  Value<String> hlc,
+  Value<String> deviceId,
+  Value<String?> deletedAt,
+  Value<String?> portfolioId,
+  Value<String> kind,
+  Value<String?> label,
+  Value<String> paramsJson,
+  Value<String> dataFingerprintJson,
+  Value<String> appVersion,
+  Value<String> engineVersion,
+  Value<String> summaryJson,
+  Value<String> warningsJson,
+  Value<int> rowid,
+});
+
+final class $$HypoRunsTableReferences
+    extends BaseReferences<_$AppDatabase, $HypoRunsTable, HypoRunRow> {
+  $$HypoRunsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $HypoPortfoliosTable _portfolioIdTable(_$AppDatabase db) => db
+      .hypoPortfolios
+      .createAlias('hypo_runs__portfolio_id__hypo_portfolios__id');
+
+  $$HypoPortfoliosTableProcessedTableManager? get portfolioId {
+    final $_column = $_itemColumn<String>('portfolio_id');
+    if ($_column == null) return null;
+    final manager = $$HypoPortfoliosTableTableManager(
+      $_db,
+      $_db.hypoPortfolios,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_portfolioIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$HypoRunsTableFilterComposer
+    extends Composer<_$AppDatabase, $HypoRunsTable> {
+  $$HypoRunsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get hlc => $composableBuilder(
+    column: $table.hlc,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get deviceId => $composableBuilder(
+    column: $table.deviceId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get paramsJson => $composableBuilder(
+    column: $table.paramsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dataFingerprintJson => $composableBuilder(
+    column: $table.dataFingerprintJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get appVersion => $composableBuilder(
+    column: $table.appVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get engineVersion => $composableBuilder(
+    column: $table.engineVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get summaryJson => $composableBuilder(
+    column: $table.summaryJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get warningsJson => $composableBuilder(
+    column: $table.warningsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$HypoPortfoliosTableFilterComposer get portfolioId {
+    final $$HypoPortfoliosTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.portfolioId,
+      referencedTable: $db.hypoPortfolios,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$HypoPortfoliosTableFilterComposer(
+            $db: $db,
+            $table: $db.hypoPortfolios,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$HypoRunsTableOrderingComposer
+    extends Composer<_$AppDatabase, $HypoRunsTable> {
+  $$HypoRunsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get hlc => $composableBuilder(
+    column: $table.hlc,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get deviceId => $composableBuilder(
+    column: $table.deviceId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get paramsJson => $composableBuilder(
+    column: $table.paramsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dataFingerprintJson => $composableBuilder(
+    column: $table.dataFingerprintJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get appVersion => $composableBuilder(
+    column: $table.appVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get engineVersion => $composableBuilder(
+    column: $table.engineVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get summaryJson => $composableBuilder(
+    column: $table.summaryJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get warningsJson => $composableBuilder(
+    column: $table.warningsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$HypoPortfoliosTableOrderingComposer get portfolioId {
+    final $$HypoPortfoliosTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.portfolioId,
+      referencedTable: $db.hypoPortfolios,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$HypoPortfoliosTableOrderingComposer(
+            $db: $db,
+            $table: $db.hypoPortfolios,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$HypoRunsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $HypoRunsTable> {
+  $$HypoRunsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get hlc =>
+      $composableBuilder(column: $table.hlc, builder: (column) => column);
+
+  GeneratedColumn<String> get deviceId =>
+      $composableBuilder(column: $table.deviceId, builder: (column) => column);
+
+  GeneratedColumn<String> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get label =>
+      $composableBuilder(column: $table.label, builder: (column) => column);
+
+  GeneratedColumn<String> get paramsJson => $composableBuilder(
+    column: $table.paramsJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get dataFingerprintJson => $composableBuilder(
+    column: $table.dataFingerprintJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get appVersion => $composableBuilder(
+    column: $table.appVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get engineVersion => $composableBuilder(
+    column: $table.engineVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get summaryJson => $composableBuilder(
+    column: $table.summaryJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get warningsJson => $composableBuilder(
+    column: $table.warningsJson,
+    builder: (column) => column,
+  );
+
+  $$HypoPortfoliosTableAnnotationComposer get portfolioId {
+    final $$HypoPortfoliosTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.portfolioId,
+      referencedTable: $db.hypoPortfolios,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$HypoPortfoliosTableAnnotationComposer(
+            $db: $db,
+            $table: $db.hypoPortfolios,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$HypoRunsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $HypoRunsTable,
+          HypoRunRow,
+          $$HypoRunsTableFilterComposer,
+          $$HypoRunsTableOrderingComposer,
+          $$HypoRunsTableAnnotationComposer,
+          $$HypoRunsTableCreateCompanionBuilder,
+          $$HypoRunsTableUpdateCompanionBuilder,
+          (HypoRunRow, $$HypoRunsTableReferences),
+          HypoRunRow,
+          PrefetchHooks Function({bool portfolioId})
+        > {
+  $$HypoRunsTableTableManager(_$AppDatabase db, $HypoRunsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$HypoRunsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$HypoRunsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$HypoRunsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> createdAt = const Value.absent(),
+                Value<String> updatedAt = const Value.absent(),
+                Value<String> hlc = const Value.absent(),
+                Value<String> deviceId = const Value.absent(),
+                Value<String?> deletedAt = const Value.absent(),
+                Value<String?> portfolioId = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String?> label = const Value.absent(),
+                Value<String> paramsJson = const Value.absent(),
+                Value<String> dataFingerprintJson = const Value.absent(),
+                Value<String> appVersion = const Value.absent(),
+                Value<String> engineVersion = const Value.absent(),
+                Value<String> summaryJson = const Value.absent(),
+                Value<String> warningsJson = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => HypoRunsCompanion(
+                id: id,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                hlc: hlc,
+                deviceId: deviceId,
+                deletedAt: deletedAt,
+                portfolioId: portfolioId,
+                kind: kind,
+                label: label,
+                paramsJson: paramsJson,
+                dataFingerprintJson: dataFingerprintJson,
+                appVersion: appVersion,
+                engineVersion: engineVersion,
+                summaryJson: summaryJson,
+                warningsJson: warningsJson,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String createdAt,
+                required String updatedAt,
+                required String hlc,
+                required String deviceId,
+                Value<String?> deletedAt = const Value.absent(),
+                Value<String?> portfolioId = const Value.absent(),
+                required String kind,
+                Value<String?> label = const Value.absent(),
+                required String paramsJson,
+                required String dataFingerprintJson,
+                required String appVersion,
+                required String engineVersion,
+                required String summaryJson,
+                required String warningsJson,
+                Value<int> rowid = const Value.absent(),
+              }) => HypoRunsCompanion.insert(
+                id: id,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                hlc: hlc,
+                deviceId: deviceId,
+                deletedAt: deletedAt,
+                portfolioId: portfolioId,
+                kind: kind,
+                label: label,
+                paramsJson: paramsJson,
+                dataFingerprintJson: dataFingerprintJson,
+                appVersion: appVersion,
+                engineVersion: engineVersion,
+                summaryJson: summaryJson,
+                warningsJson: warningsJson,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$HypoRunsTable, HypoRunRow>(table),
+                  $$HypoRunsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({portfolioId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (portfolioId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.portfolioId,
+                        referencedTable: $$HypoRunsTableReferences
+                            ._portfolioIdTable(db),
+                        referencedColumn: $$HypoRunsTableReferences
+                            ._portfolioIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$HypoRunsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $HypoRunsTable,
+      HypoRunRow,
+      $$HypoRunsTableFilterComposer,
+      $$HypoRunsTableOrderingComposer,
+      $$HypoRunsTableAnnotationComposer,
+      $$HypoRunsTableCreateCompanionBuilder,
+      $$HypoRunsTableUpdateCompanionBuilder,
+      (HypoRunRow, $$HypoRunsTableReferences),
+      HypoRunRow,
       PrefetchHooks Function({bool portfolioId})
     >;
 typedef $$DevSyncPeersTableCreateCompanionBuilder =
@@ -28330,6 +29848,8 @@ class $AppDatabaseManager {
       $$HypoCashflowRulesTableTableManager(_db, _db.hypoCashflowRules);
   $$HypoScenariosTableTableManager get hypoScenarios =>
       $$HypoScenariosTableTableManager(_db, _db.hypoScenarios);
+  $$HypoRunsTableTableManager get hypoRuns =>
+      $$HypoRunsTableTableManager(_db, _db.hypoRuns);
   $$DevSyncPeersTableTableManager get devSyncPeers =>
       $$DevSyncPeersTableTableManager(_db, _db.devSyncPeers);
   $$DevSyncHistoryTableTableManager get devSyncHistory =>

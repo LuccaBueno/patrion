@@ -32,6 +32,7 @@ part 'app_database.g.dart';
     HypoHoldings,
     HypoCashflowRules,
     HypoScenarios,
+    HypoRuns,
     DevSyncPeers,
     DevSyncHistory,
     DevBackups,
@@ -68,7 +69,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Versão atual do schema. Também é lida antes de abrir o banco, para
   /// decidir se é preciso o backup anterior à migração (SPEC §11).
-  static const latestSchemaVersion = 4;
+  static const latestSchemaVersion = 5;
 
   @override
   int get schemaVersion => latestSchemaVersion;
@@ -152,6 +153,12 @@ class AppDatabase extends _$AppDatabase {
         ]) {
           await m.createTable(table);
         }
+      },
+      // F9: execuções de backtest (`hypo_runs`). Só cria.
+      from4To5: (m, schema) async {
+        await m.createTable(schema.hypoRuns);
+        await m.createIndex(schema.hypoRunsHlc);
+        await m.createIndex(schema.hypoRunsPortfolio);
       },
     ),
     beforeOpen: (details) async {

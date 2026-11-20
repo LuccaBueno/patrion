@@ -21,6 +21,8 @@ abstract final class SaveContents {
     2: (tables) => tables,
     // v3 → v4: só tabelas de mercado (`mkt_`), que não são sincronizáveis.
     3: (tables) => tables,
+    // v4 → v5: só a tabela nova das execuções de backtest (`hypo_runs`).
+    4: (tables) => tables,
   };
 
   /// Converte [tables] do schema [from] para o [to].
