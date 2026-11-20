@@ -16,7 +16,12 @@ import '../application/market/market_ports.dart';
 import '../application/settings/market_preferences.dart';
 import '../application/settings/portfolio_preferences.dart';
 import '../application/settings/portfolio_view_preferences.dart';
+import '../application/hypothetical/backtest_service.dart';
+import '../application/hypothetical/hypo_portfolio_service.dart';
 import '../application/imports/b3_import_service.dart';
+import '../data/repositories/hypo_repositories.dart';
+import '../domain/hypothetical/hypo_portfolio.dart';
+import '../domain/hypothetical/hypo_run.dart';
 import '../application/portfolio/operation_service.dart';
 import '../application/portfolio/portfolio_query.dart';
 import '../application/portfolio/quick_add_service.dart';
@@ -515,6 +520,50 @@ final riskReportProvider =
         useIsolate: ref.watch(wealthServiceProvider).useIsolate,
       ).compute(overview, from: range.$1, to: range.$2);
     });
+
+// -- Carteiras hipotéticas e backtest (F9) -----------------------------------
+
+final hypoRepositoriesProvider = Provider<HypoRepositories>(
+  (ref) => HypoRepositories(
+    ref.watch(databaseProvider),
+    ref.watch(syncContextProvider),
+  ),
+);
+
+final hypoPortfolioServiceProvider = Provider<HypoPortfolioService>(
+  (ref) => HypoPortfolioService(
+    ref.watch(hypoRepositoriesProvider),
+    wallClock: ref.watch(wallClockProvider),
+  ),
+);
+
+final backtestServiceProvider = Provider<BacktestService>(
+  (ref) => BacktestService(
+    ref.watch(hypoRepositoriesProvider),
+    ref.watch(portfolioRepositoriesProvider).assets,
+    ref.watch(marketRepositoryProvider),
+    appVersion: ref.watch(appEnvironmentProvider).appVersion,
+    useIsolate: ref.watch(wealthServiceProvider).useIsolate,
+  ),
+);
+
+/// Carteiras hipotéticas (com as arquivadas), a cada alteração.
+final hypoPortfoliosProvider = StreamProvider<List<HypoPortfolio>>(
+  (ref) => ref.watch(hypoPortfolioServiceProvider).watchAll(),
+);
+
+/// Execuções guardadas de uma carteira hipotética, a cada alteração.
+final hypoRunsProvider = StreamProvider.family<List<HypoRun>, String>((
+  ref,
+  portfolioId,
+) async* {
+  final service = ref.watch(backtestServiceProvider);
+  final repos = ref.watch(hypoRepositoriesProvider);
+  yield await service.runs(portfolioId);
+  await for (final _ in repos.watchChanges()) {
+    yield await service.runs(portfolioId);
+  }
+});
 
 // -- Vista da Carteira (M-06) -------------------------------------------------
 

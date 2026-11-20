@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../screens/dashboard/dashboard_screen.dart';
+import '../screens/hypothetical/hypo_compare_screen.dart';
+import '../screens/hypothetical/hypo_detail_screen.dart';
+import '../screens/hypothetical/hypo_editor_screen.dart';
+import '../screens/hypothetical/hypo_list_screen.dart';
 import '../screens/imports/b3_import_screen.dart';
 import '../screens/income/income_screen.dart';
 import '../screens/operations/operations_screen.dart';
@@ -19,6 +23,13 @@ abstract final class Routes {
   /// `/painel/comparacao` e `/painel/risco`.
   static String dashboardTab(String tab) => '/painel/$tab';
   static const income = '/renda';
+
+  /// Carteiras hipotéticas e backtest (F9).
+  static const hypos = '/simulacoes';
+  static const hypoNew = '/simulacoes/nova';
+  static const hypoCompare = '/simulacoes/comparar';
+  static String hypo(String id) => '/simulacoes/carteira/$id';
+  static String hypoEdit(String id) => '/simulacoes/carteira/$id/editar';
   static const operations = '/operacoes';
   static const b3Import = '/operacoes/importar-b3';
   static const registry = '/configuracoes/corretoras';
@@ -48,7 +59,7 @@ class NavDestination {
 }
 
 /// Telas de uso diário, na parte de cima do menu (M-02). As das próximas
-/// fases (hipotéticas, simuladores) entram aqui, antes de Operações.
+/// fases (simuladores) entram aqui, antes de Operações.
 const navDestinations = [
   NavDestination(
     path: Routes.dashboard,
@@ -67,6 +78,12 @@ const navDestinations = [
     label: 'Renda passiva',
     icon: Icons.payments_outlined,
     selectedIcon: Icons.payments,
+  ),
+  NavDestination(
+    path: Routes.hypos,
+    label: 'Simulações',
+    icon: Icons.science_outlined,
+    selectedIcon: Icons.science,
   ),
   NavDestination(
     path: Routes.operations,
@@ -142,6 +159,36 @@ GoRouter createRouter({String initialLocation = Routes.dashboard}) {
           GoRoute(
             path: Routes.income,
             pageBuilder: (context, state) => _page(const IncomeScreen()),
+          ),
+          GoRoute(
+            path: Routes.hypos,
+            pageBuilder: (context, state) => _page(const HypoListScreen()),
+            routes: [
+              GoRoute(
+                path: 'nova',
+                pageBuilder: (context, state) =>
+                    _page(const HypoEditorScreen()),
+              ),
+              GoRoute(
+                path: 'comparar',
+                pageBuilder: (context, state) =>
+                    _page(const HypoCompareScreen()),
+              ),
+              GoRoute(
+                path: 'carteira/:id',
+                pageBuilder: (context, state) => _page(
+                  HypoDetailScreen(portfolioId: state.pathParameters['id']!),
+                ),
+                routes: [
+                  GoRoute(
+                    path: 'editar',
+                    pageBuilder: (context, state) => _page(
+                      HypoEditorScreen(portfolioId: state.pathParameters['id']),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
           GoRoute(
             path: Routes.operations,

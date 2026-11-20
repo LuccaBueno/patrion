@@ -218,6 +218,38 @@ void main() {
       expect(r.points.last.invested, d('1000'));
     });
 
+    test('sem frações, a sobra do provento espera o próximo do ativo', () {
+      final r = Backtest.run(
+        BacktestInput(
+          from: day(t0),
+          to: day('2024-02-05'),
+          capital: d('3000'),
+          holdings: [HypoHolding(assetId: 'X', weightPct: d('100'))],
+          assets: {
+            'X': asset(
+              'X',
+              {t0: '30', t1: '30', t2: '30', '2024-02-05': '30'},
+              events: [
+                event('X', CorporateEventKind.fiiIncome, t1, amount: '0.2'),
+                event(
+                  'X',
+                  CorporateEventKind.fiiIncome,
+                  '2024-02-05',
+                  amount: '0.2',
+                ),
+              ],
+            ),
+          },
+        ),
+      );
+      // 100 cotas × 0,20 = 20 por provento: o primeiro não compra uma cota
+      // de 30; com o segundo (40), compra uma.
+      final buys = r.trades.where((t) => t.reason == TradeReason.reinvestment);
+      expect(buys.single.date, day('2024-02-05'));
+      expect(buys.single.quantity, d('1'));
+      expect(r.points.last.cash, d('10'));
+    });
+
     test('JCP com IR de 15%', () {
       final r = Backtest.run(
         BacktestInput(
@@ -460,6 +492,34 @@ void main() {
     expect(kinds, contains(WarningKind.gap));
     expect(kinds, contains(WarningKind.stale));
     expect(r.summary.finalValue, d('1000'));
+  });
+
+  test('FII com rendimentos guardados só no fim do período: aviso', () {
+    final r = Backtest.run(
+      BacktestInput(
+        from: day('2024-01-02'),
+        to: day('2024-06-03'),
+        capital: d('1000'),
+        holdings: [HypoHolding(assetId: 'F', weightPct: d('100'))],
+        assets: {
+          'F': asset(
+            'F',
+            {'2024-01-02': '100', '2024-06-03': '100'},
+            cls: AssetClass.fii,
+            events: [
+              event(
+                'F',
+                CorporateEventKind.fiiIncome,
+                '2024-05-02',
+                amount: '1',
+              ),
+            ],
+          ),
+        },
+      ),
+    );
+    final w = r.warnings.singleWhere((w) => w.kind == WarningKind.incomeGap);
+    expect(w.message, contains('02/05/2024'));
   });
 
   test('início depois do pedido quando um ativo começa mais tarde', () {

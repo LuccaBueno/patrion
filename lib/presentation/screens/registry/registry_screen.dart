@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../application/portfolio/portfolio_query.dart';
+import '../../../core/errors/app_error.dart';
 import '../../../domain/portfolio/entities.dart';
 import '../../format/formatters.dart';
 import '../../format/labels.dart';
@@ -239,6 +240,7 @@ class _AssetsTabState extends ConsumerState<_AssetsTab> {
             .toList()
           ..sort((a, b) => a.symbol.compareTo(b.symbol));
     final service = ref.read(registryServiceProvider);
+    final hypo = ref.read(hypoPortfolioServiceProvider);
     return ListView(
       padding: const EdgeInsets.symmetric(vertical: 16),
       children: [
@@ -337,10 +339,17 @@ class _AssetsTabState extends ConsumerState<_AssetsTab> {
                                       'também são excluídos.',
                                 );
                                 if (ok && context.mounted) {
-                                  await _guard(
-                                    context,
-                                    () => service.deleteAsset(a.id),
-                                  );
+                                  await _guard(context, () async {
+                                    // O catálogo é compartilhado com as
+                                    // carteiras hipotéticas (F9).
+                                    if (await hypo.usesAsset(a.id)) {
+                                      throw const DataError(
+                                        'Uma carteira hipotética usa este '
+                                        'ativo. Tire-o da composição antes.',
+                                      );
+                                    }
+                                    await service.deleteAsset(a.id);
+                                  });
                                 }
                               },
                             ),

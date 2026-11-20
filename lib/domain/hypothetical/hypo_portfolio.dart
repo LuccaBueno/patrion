@@ -399,6 +399,7 @@ class HypoPortfolio {
     String? duplicatedFromId,
     List<HypoHolding>? holdings,
     List<CashflowRule>? cashflows,
+    List<BenchmarkIndex>? benchmarks,
   }) => HypoPortfolio(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -408,7 +409,7 @@ class HypoPortfolio {
     baseCurrency: baseCurrency,
     initialCapital: initialCapital,
     mode: mode,
-    benchmarks: benchmarks,
+    benchmarks: benchmarks ?? this.benchmarks,
     rebalance: rebalance,
     assumptions: assumptions,
     methodology: methodology,

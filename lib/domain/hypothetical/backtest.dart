@@ -168,6 +168,7 @@ enum WarningKind {
   startMoved,
   gap,
   stale,
+  incomeGap,
   suspectEvent,
   suspectJump,
   missingFx,
@@ -522,7 +523,11 @@ class _Engine {
           case DividendPolicy.reinvest:
             cash += x.net;
             final s = input.assets[x.assetId]!;
-            _buy(s, x.net, TradeReason.reinvestment);
+            // Sem frações, o que não comprou uma unidade inteira espera o
+            // próximo provento do mesmo ativo (em caixa até lá).
+            final budget = (_toReinvest[x.assetId] ?? Decimal.zero) + x.net;
+            final spent = _buy(s, budget, TradeReason.reinvestment);
+            _toReinvest[x.assetId] = budget - spent;
           case DividendPolicy.withdraw:
             dayDistributed += x.net;
             distributions += x.net;
@@ -557,7 +562,7 @@ class _Engine {
             warnings.add(
               BacktestWarning(
                 WarningKind.withdrawalLimited,
-                'O saque de $date foi limitado ao patrimônio disponível.',
+                'O saque de ${_br(date)} foi limitado ao patrimônio disponível.',
                 date: today,
               ),
             );
@@ -674,6 +679,10 @@ class _Engine {
   // Quantidade no fim do pregão anterior, antes dos eventos de hoje.
   final _yesterdayQty = <String, Decimal>{};
 
+  // Proventos de cada ativo ainda não reinvestidos (sobra de unidades
+  // inteiras).
+  final _toReinvest = <String, Decimal>{};
+
   // -- Calendário e dados ----------------------------------------------------
 
   /// Pregões do período em que todos os ativos (e o câmbio de cada moeda)
@@ -713,8 +722,8 @@ class _Engine {
       warnings.add(
         BacktestWarning(
           WarningKind.startMoved,
-          'O início pedido foi ${input.from}; a simulação começa em '
-          '${result.first}, primeiro dia com dados de $limiting.',
+          'O início pedido foi ${_br(input.from)}; a simulação começa em '
+          '${_br(result.first)}, primeiro dia com dados de $limiting.',
           date: result.first,
         ),
       );
@@ -739,7 +748,7 @@ class _Engine {
         final d = inRange[i].date.daysSince(inRange[i - 1].date);
         if (d > Backtest.gapDays) {
           gaps++;
-          firstGap ??= '${inRange[i - 1].date} a ${inRange[i].date}';
+          firstGap ??= '${_br(inRange[i - 1].date)} a ${_br(inRange[i].date)}';
         }
       }
       if (gaps > 0) {
@@ -758,11 +767,35 @@ class _Engine {
         warnings.add(
           BacktestWarning(
             WarningKind.stale,
-            '${s.symbol}: sem fechamento desde $last; até o fim vale o último '
+            '${s.symbol}: sem fechamento desde ${_br(last)}; até o fim vale o último '
             'fechamento. Pode ter sido deslistado ou faltar dado (viés de '
             'sobrevivência).',
             assetId: s.id,
             date: last,
+          ),
+        );
+      }
+      // Proventos que só começam bem depois do início: a fonte pode trazer
+      // só um trecho (a da B3 traz 12 meses de FII). Nada é estimado.
+      LocalDate? firstCash;
+      for (final e in s.events) {
+        if (e.status == CorporateEventStatus.suspect) continue;
+        if (!PriceSeries.cashKinds.contains(e.kind)) continue;
+        if (firstCash == null || e.exDate.isBefore(firstCash)) {
+          firstCash = e.exDate;
+        }
+      }
+      final monthly = s.assetClass == AssetClass.fii;
+      if (firstCash != null &&
+          firstCash.daysSince(start) > (monthly ? 45 : 400)) {
+        warnings.add(
+          BacktestWarning(
+            WarningKind.incomeGap,
+            '${s.symbol}: proventos guardados só desde ${_br(firstCash)}. Antes '
+            'disso a simulação não tem proventos desse ativo, e o retorno '
+            'total fica subestimado.',
+            assetId: s.id,
+            date: firstCash,
           ),
         );
       }
@@ -772,7 +805,7 @@ class _Engine {
         warnings.add(
           BacktestWarning(
             WarningKind.suspectEvent,
-            '${s.symbol}: evento suspeito em ${e.exDate} '
+            '${s.symbol}: evento suspeito em ${_br(e.exDate)} '
             '(${e.rawLabel ?? e.kind.code}) não foi aplicado. Confira na '
             'fonte; o resultado pode estar distorcido.',
             assetId: s.id,
@@ -784,8 +817,8 @@ class _Engine {
         warnings.add(
           BacktestWarning(
             WarningKind.suspectJump,
-            '${s.symbol}: salto de preço sem evento entre ${j.from.date} e '
-            '${j.to.date}. Pode ser um desdobramento ou grupamento que a '
+            '${s.symbol}: salto de preço sem evento entre ${_br(j.from.date)} e '
+            '${_br(j.to.date)}. Pode ser um desdobramento ou grupamento que a '
             'fonte não listou; nada foi corrigido.',
             assetId: s.id,
             date: j.to.date,
@@ -819,7 +852,7 @@ class _Engine {
         warnings.add(
           BacktestWarning(
             WarningKind.missingFx,
-            'Sem câmbio de $currency em $today: o ativo fica sem valor até o '
+            'Sem câmbio de $currency em ${_br(today)}: o ativo fica sem valor até o '
             'primeiro câmbio guardado.',
             date: today,
           ),
@@ -1119,7 +1152,7 @@ class _Engine {
           BacktestWarning(
             WarningKind.missingIpca,
             'IPCA de ${m.month.toString().padLeft(2, '0')}/${m.year} não está '
-            'guardado: o reajuste do aporte de $scheduled parou antes dele.',
+            'guardado: o reajuste do aporte de ${_br(scheduled)} parou antes dele.',
             date: today,
           ),
         );
@@ -1132,3 +1165,8 @@ class _Engine {
     return factor;
   }
 }
+
+/// Data das mensagens: `dd/mm/aaaa`.
+String _br(LocalDate d) =>
+    '${d.day.toString().padLeft(2, '0')}/'
+    '${d.month.toString().padLeft(2, '0')}/${d.year}';

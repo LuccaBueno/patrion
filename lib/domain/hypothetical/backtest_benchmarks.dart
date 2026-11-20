@@ -68,8 +68,8 @@ abstract final class BacktestBenchmarks {
         index: index,
         unavailable: first == null
             ? 'Sem dados guardados do índice.'
-            : 'O índice só tem dados desde $first, depois do início do '
-                  'backtest ($start).',
+            : 'O índice só tem dados desde ${_br(first)}, depois do início do '
+                  'backtest (${_br(start)}).',
       );
     }
     final to = last.isBefore(end) ? last : end;
@@ -78,7 +78,7 @@ abstract final class BacktestBenchmarks {
     if (value == null || series.isEmpty) {
       return BacktestBenchmark(
         index: index,
-        unavailable: 'Sem dados do índice depois de $start.',
+        unavailable: 'Sem dados do índice depois de ${_br(start)}.',
       );
     }
     return BacktestBenchmark(
@@ -227,3 +227,7 @@ class CompositionPreview {
     return null;
   }
 }
+
+String _br(LocalDate d) =>
+    '${d.day.toString().padLeft(2, '0')}/'
+    '${d.month.toString().padLeft(2, '0')}/${d.year}';
