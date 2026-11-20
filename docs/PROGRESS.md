@@ -4,9 +4,16 @@ Atualizado pelo Claude ao final de cada fase ou sessão.
 
 ## Fase atual
 
-**Importação dos extratos da B3 concluída** em 14/11/2026, como versão 1.5.0 (sem tag nem Release; só quando você pedir). Falta conferir o formato com os seus arquivos reais (`C:\dev\patrion-dados-b3\` ainda não existia). **Versão 1.4.2 publicada** (Release `v1.4.2` publicada em 11/11/2026; conferida em 14/11/2026). **Ajuste M-13 concluído** em 04/11/2026, como versão 1.4.1 (Release publicada). **Ajustes M-10 a M-12 concluídos** em 24/10/2026, como versão 1.4.0 (Release publicada em 04/11/2026). **Fase 8 concluída** em 23/10/2026, como versão 1.3.0 (sem tag nem Release). Escopo aprovado na SPEC §21, com IMA/IDkA e vacância/emissões de FII como "indisponível" e o lançamento dos proventos pagos. Próximo depois da importação: Fase 9 (carteiras hipotéticas e backtest), quando você pedir. A 1.2.0 (M-06 a M-09) e a 1.1.0 (M-01 a M-05) terminaram em 23/10/2026, sem tag nem Release. Pendência sua antiga: Windows Hello (F5B).
+**Fase 9 (carteiras hipotéticas e backtest) em andamento** desde 20/11/2026, como versão 1.6.0. **Release 1.5.0 em rascunho** em 20/11/2026 (tag `v1.5.0`; falta você publicar). **Importação dos extratos da B3 concluída** em 14/11/2026, como versão 1.5.0. Falta conferir o formato com os seus arquivos reais (`C:\dev\patrion-dados-b3\` ainda não existia em 20/11/2026). **Versão 1.4.2 publicada** (Release `v1.4.2` publicada em 11/11/2026; conferida em 14/11/2026). **Ajuste M-13 concluído** em 04/11/2026, como versão 1.4.1 (Release publicada). **Ajustes M-10 a M-12 concluídos** em 24/10/2026, como versão 1.4.0 (Release publicada em 04/11/2026). **Fase 8 concluída** em 23/10/2026, como versão 1.3.0 (sem tag nem Release). Escopo aprovado na SPEC §21, com IMA/IDkA e vacância/emissões de FII como "indisponível" e o lançamento dos proventos pagos. Próximo depois da importação: Fase 9 (carteiras hipotéticas e backtest), quando você pedir. A 1.2.0 (M-06 a M-09) e a 1.1.0 (M-01 a M-05) terminaram em 23/10/2026, sem tag nem Release. Pendência sua antiga: Windows Hello (F5B).
 
 ## Concluído
+
+### Release v1.5.0 em rascunho (20/11/2026)
+
+- Estado no início da sessão: `main` igual a `origin/main` (`8fa56f7`), sem nada para enviar; CI verde ([run 43632086824](https://github.com/LuccaBueno/patrion/actions/runs/43632086824)).
+- **Extratos reais da B3:** `C:\dev\patrion-dados-b3\` continua não existindo; a conferência do formato fica como pendência sua.
+- `dist\` regenerado numa cópia limpa do `8fa56f7` (`C:\temp\p150`): `patrion.exe` 1.5.0+8, ZIP só com `Patrion\patrion.exe`, somas SHA-256 conferidas (instalador `48fc58f6…`, ZIP `1ee6a652…`). A remoção dos arquivos da 1.4.1 do `dist\` foi bloqueada de novo; eles continuam lá ao lado dos da 1.5.0.
+- Tag anotada `v1.5.0` em `8fa56f7`, enviada com sua autorização. Workflow `Release` com sucesso ([run 44819317908](https://github.com/LuccaBueno/patrion/actions/runs/44819317908)) e **Release em rascunho** criada com `Patrion-1.5.0-instalador.exe`, `Patrion-1.5.0-portatil.zip`, `Patrion-instalador.exe` e `SHA256SUMS.txt`: <https://github.com/LuccaBueno/patrion/releases/tag/untagged-44ddf6501660294696b1>. Falta sua revisão e publicação.
 
 ### Importação dos extratos da B3 — versão 1.5.0 (14/11/2026)
 
