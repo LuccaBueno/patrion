@@ -87,11 +87,11 @@ class HypoPortfolioService {
     }
   });
 
-  /// Cópia com outro nome, sem as execuções.
+  /// Cópia com outro nome e os cenários de projeção, sem as execuções.
   Future<String> duplicate(String id, {String? name}) async {
     final p = await load(id);
     if (p == null) throw const DataError('A carteira não existe mais.');
-    return create(
+    final copy = await create(
       p.copyWith(
         name: name ?? '${p.name} (cópia)',
         archivedAt: (null,),
@@ -100,6 +100,17 @@ class HypoPortfolioService {
         cashflows: [for (final c in p.cashflows) c.withId(null)],
       ),
     );
+    for (final s in await _repos.scenarios.forPortfolio(id)) {
+      await _repos.scenarios.create(
+        StoredScenario(
+          portfolioId: copy,
+          name: s.name,
+          kind: s.kind,
+          assumptionsJson: s.assumptionsJson,
+        ),
+      );
+    }
+    return copy;
   }
 
   Future<void> rename(String id, String name) => _repos.transaction(() async {
@@ -120,7 +131,8 @@ class HypoPortfolioService {
         );
       });
 
-  /// Exclui (tombstone) a carteira, a composição, os aportes e as execuções.
+  /// Exclui (tombstone) a carteira, a composição, os aportes, as execuções
+  /// e os cenários de projeção.
   Future<void> delete(String id) => _repos.transaction(() async {
     for (final h in await _repos.holdings.forPortfolio(id)) {
       await _repos.holdings.remove(h.id!);
@@ -130,6 +142,9 @@ class HypoPortfolioService {
     }
     for (final r in await _repos.runs.forPortfolio(id)) {
       await _repos.runs.remove(r.id!);
+    }
+    for (final s in await _repos.scenarios.forPortfolio(id)) {
+      await _repos.scenarios.remove(s.id!);
     }
     await _repos.portfolios.remove(id);
   });

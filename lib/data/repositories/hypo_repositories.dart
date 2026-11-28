@@ -224,6 +224,70 @@ class HypoRunRepository extends SyncRepository<$HypoRunsTable, HypoRunRow> {
   );
 }
 
+/// Cenários de projeção e premissas guardadas dos simuladores
+/// (`hypo_scenarios`, F10). O JSON fica como está: quem lê é o serviço.
+class HypoScenarioRepository
+    extends SyncRepository<$HypoScenariosTable, HypoScenarioRow> {
+  HypoScenarioRepository(super.db, super.sync);
+
+  @override
+  $HypoScenariosTable get table => db.hypoScenarios;
+
+  Future<String> create(StoredScenario v) => insertRow(_companion(v));
+
+  Future<void> save(StoredScenario v) => updateRow(v.id!, _companion(v));
+
+  Future<void> remove(String id) => softDelete(id);
+
+  /// Os da carteira [portfolioId] (nulo: os dos simuladores), na ordem em
+  /// que foram criados.
+  Future<List<StoredScenario>> forPortfolio(String? portfolioId) async {
+    final q = selectAlive()
+      ..where(
+        (t) => portfolioId == null
+            ? t.portfolioId.isNull()
+            : t.portfolioId.equals(portfolioId),
+      )
+      ..orderBy([(t) => OrderingTerm.asc(t.id)]);
+    return (await q.get()).map(_toEntity).toList();
+  }
+
+  static HypoScenariosCompanion _companion(StoredScenario v) =>
+      HypoScenariosCompanion(
+        portfolioId: Value(v.portfolioId),
+        name: Value(v.name.trim()),
+        kind: Value(v.kind),
+        assumptionsJson: Value(v.assumptionsJson),
+      );
+
+  static StoredScenario _toEntity(HypoScenarioRow r) => StoredScenario(
+    id: r.id,
+    portfolioId: r.portfolioId,
+    name: r.name,
+    kind: r.kind,
+    assumptionsJson: r.assumptionsJson,
+  );
+}
+
+/// Uma linha de `hypo_scenarios`.
+class StoredScenario {
+  const StoredScenario({
+    this.id,
+    this.portfolioId,
+    required this.name,
+    required this.kind,
+    required this.assumptionsJson,
+  });
+
+  final String? id;
+  final String? portfolioId;
+  final String name;
+
+  /// `pessimistic`, `base`, `optimistic` ou `custom`.
+  final String kind;
+  final String assumptionsJson;
+}
+
 /// Repositórios das carteiras hipotéticas, criados juntos sobre o mesmo
 /// banco.
 class HypoRepositories {
@@ -231,13 +295,15 @@ class HypoRepositories {
     : portfolios = HypoPortfolioRepository(db, sync),
       holdings = HypoHoldingRepository(db, sync),
       cashflows = HypoCashflowRuleRepository(db, sync),
-      runs = HypoRunRepository(db, sync);
+      runs = HypoRunRepository(db, sync),
+      scenarios = HypoScenarioRepository(db, sync);
 
   final AppDatabase db;
   final HypoPortfolioRepository portfolios;
   final HypoHoldingRepository holdings;
   final HypoCashflowRuleRepository cashflows;
   final HypoRunRepository runs;
+  final HypoScenarioRepository scenarios;
 
   Future<T> transaction<T>(Future<T> Function() action) =>
       db.transaction(action);
@@ -250,6 +316,7 @@ class HypoRepositories {
       db.hypoHoldings,
       db.hypoCashflowRules,
       db.hypoRuns,
+      db.hypoScenarios,
       db.assets,
     ]),
   );
