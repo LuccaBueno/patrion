@@ -91,8 +91,9 @@ class ProjectionService {
     };
     ProjectionSleeve sleeve(String id, Decimal weight) {
       final a = assets[id];
-      if (a == null)
+      if (a == null) {
         throw const DataError('Um ativo da carteira não existe mais.');
+      }
       return ProjectionSleeve(
         assetId: id,
         symbol: a.symbol,

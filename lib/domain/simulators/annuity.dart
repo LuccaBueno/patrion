@@ -24,8 +24,9 @@ abstract final class Annuity {
   static Decimal paymentFor(Decimal fv, Decimal pv, Decimal i, int n) {
     final missing = i == Decimal.zero ? fv - pv : fv - pv * factor(i, n);
     if (missing <= Decimal.zero) return Decimal.zero;
-    if (i == Decimal.zero)
+    if (i == Decimal.zero) {
       return DecimalMath.divide(missing, Decimal.fromInt(n));
+    }
     return DecimalMath.divide(missing * i, factor(i, n) - Decimal.one);
   }
 
