@@ -147,10 +147,17 @@ abstract final class MarketPricing {
   /// mesmo ativo, preço bruto): o último antes da data do preço e o último
   /// do mês anterior. Sem fechamento guardado, a referência fica nula
   /// (regra 1: a variação aparece como indisponível).
+  ///
+  /// O fechamento anterior só vale se for o do pregão imediatamente antes da
+  /// data do preço ([isPreviousSession]): com o histórico atrasado (o app
+  /// ficou dias fechado e os fechamentos ainda estão chegando), a
+  /// "variação do dia" seria a de vários dias e fica indisponível.
   static MarketPrice withReferences(
     MarketPrice price,
-    Iterable<PriceBar> closes,
-  ) {
+    Iterable<PriceBar> closes, {
+    String? market,
+    BusinessCalendar? calendar,
+  }) {
     final monthEnd = LocalDate(
       price.refDate.year,
       price.refDate.month,
@@ -175,10 +182,42 @@ abstract final class MarketPricing {
             refDate: b.refDate,
             source: b.source,
           );
+    if (previous != null &&
+        !isPreviousSession(
+          previous.refDate,
+          price.refDate,
+          market: market,
+          calendar: calendar,
+        )) {
+      previous = null;
+    }
     return price.withReferences(
       previousClose: ref(previous),
       previousMonthClose: ref(month),
     );
+  }
+
+  /// [close] é o pregão imediatamente anterior a [date]: em cripto, o dia
+  /// anterior; na B3 (e nos mercados sem calendário próprio), o dia útil
+  /// anterior pelo calendário brasileiro; na NYSE e na Nasdaq, até 4 dias
+  /// corridos antes (fim de semana mais um feriado de lá).
+  static bool isPreviousSession(
+    LocalDate close,
+    LocalDate date, {
+    String? market,
+    BusinessCalendar? calendar,
+  }) {
+    if (!close.isBefore(date)) return false;
+    if (market == Market.crypto.code) return close == date.addDays(-1);
+    if (market == Market.nyse.code || market == Market.nasdaq.code) {
+      return !close.isBefore(date.addDays(-4));
+    }
+    final cal = calendar ?? BusinessCalendar.brazil;
+    var expected = date.addDays(-1);
+    while (!cal.isBusinessDay(expected)) {
+      expected = expected.addDays(-1);
+    }
+    return !close.isBefore(expected);
   }
 
   /// Preço unitário de um fechamento do COTAHIST: o preço é por lote de

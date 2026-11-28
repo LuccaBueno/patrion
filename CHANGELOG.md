@@ -4,6 +4,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 
 ## [Não lançado]
 
+### Corrigido
+
+- "Hoje" do Painel (e a variação do dia na Carteira, na página do ativo e em Maiores altas e baixas) comparava a cotação nova com um fechamento de dias atrás quando o app ficava dias fechado e os fechamentos ainda estavam chegando (ex.: −X% e, minutos depois, +Y%). Agora a variação do dia só usa o fechamento do pregão anterior; sem ele, o ativo fica sem a variação e o "Hoje" aparece como parcial.
+
 ## [1.7.0] - 2026-11-28
 
 Projeções e simuladores (Fase 10).

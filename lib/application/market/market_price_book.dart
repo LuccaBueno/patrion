@@ -95,6 +95,7 @@ abstract final class MarketPriceBook {
         result[a.id] = MarketPricing.withReferences(
           best,
           recentByKey[key] ?? const [],
+          market: a.market.code,
         );
       }
     }
