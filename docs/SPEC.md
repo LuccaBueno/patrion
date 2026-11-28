@@ -457,7 +457,7 @@ Retorno na moeda original e em BRL, separando o efeito cambial.
 
 ## 13. Carteiras hipotéticas
 
-**Situação:** §13.1 a §13.6 e §13.9 a §13.11 foram entregues na F9 (versão 1.6.0, DECISIONS D-66, `FORMULAS.md` §16). As regras de execução, eventos, proventos, câmbio e reprodutibilidade estão na D-66. A projeção (§13.7) fica na F10 e o avançado (§13.8), na F14.
+**Situação:** §13.1 a §13.6 e §13.9 a §13.11 foram entregues na F9 (versão 1.6.0, DECISIONS D-66, `FORMULAS.md` §16). As regras de execução, eventos, proventos, câmbio e reprodutibilidade estão na D-66. A projeção (§13.7) foi entregue na F10 (versão 1.7.0, DECISIONS D-67, `FORMULAS.md` §17). O avançado (§13.8) fica na F14.
 
 ### 13.1 Gestão
 
@@ -568,6 +568,8 @@ Sem dados confiáveis para o backtest, o app informa a limitação e oferece uma
 - Pessimista, base e otimista, todos editáveis.
 - Sempre rotulados como hipotéticos.
 
+**Como ficou (F10, 1.7.0):** aba **Projeção** da carteira hipotética. Prazo de 1, 3, 5, 10, 20 ou 30 anos ou outro (em anos, até 100), capital inicial (o da carteira por padrão) e valores nominais ou em dinheiro de hoje. Composição, aportes e saques, rebalanceamento e proventos vêm da carteira (os aportes contam a partir de hoje). Cada cenário tem retorno total por classe (e, opcionalmente, por ativo), inflação, rendimento do caixa, variação cambial (se há ativo em outra moeda), proventos pagos (se a carteira retira os proventos), taxa de administração, custo por operação e IR estimado no resgate. Pessimista, base e otimista começam com premissas de exemplo, marcadas como tal; cenários personalizados podem ser criados (até 5 no total). As premissas ficam em `hypo_scenarios`. Resultado: gráfico por cenário com o dinheiro aplicado e a tabela de patrimônio final, em dinheiro de hoje, aplicado, ganho, custos, IR estimado e líquido. O CDI e o IPCA guardados aparecem como referência, com data e fonte, e só entram quando o usuário clica em "Usar".
+
 ### 13.8 Avançado (v2)
 
 **Ferramentas**
@@ -620,6 +622,15 @@ Sem dados confiáveis para o backtest, o app informa a limitação e oferece uma
 
 Todos usam premissas explícitas e nunca alteram dados reais.
 
+**Como ficou (F10, 1.7.0; DECISIONS D-67; `FORMULAS.md` §18):** aba **Simuladores** da tela Simulações (`/simulacoes/simuladores`), cada um na sua página:
+
+- **Juros compostos:** valor inicial, aporte mensal (opcionalmente reajustado pela inflação), juros ao ano, prazo em anos ou meses e inflação. Mostra saldo, aplicado, juros e o valor em dinheiro de hoje, com gráfico e tabela ano a ano.
+- **Aposentadoria e independência financeira:** em dinheiro de hoje, com retornos reais antes e depois de aposentar. Idades, patrimônio, aporte, renda desejada, outras rendas e idade final (vazia = renda perpétua). Mostra o patrimônio projetado e o necessário, a falta ou sobra, o aporte necessário, a renda que o projetado sustenta e até quando o dinheiro dura.
+- **Metas:** objetivo (em dinheiro de hoje ou nominal), o que já está guardado, prazo, rentabilidade e inflação. Mostra o aporte mensal necessário e, com um aporte pretendido, em quanto tempo chega lá.
+- **Comparador de investimentos:** valor, prazo e premissas de CDI e IPCA comuns. Para cada investimento (até 6; modelos CDB, LCI/LCA, Tesouro Selic, Tesouro IPCA+, Ações ou ETF e Outro): taxa fixa, % do CDI ou IPCA + taxa, regra de IR (regressivo, isento, 15%, 20% ou outra), custo anual, custo de entrada, liquidez e risco. Mostra bruto, custos, IR estimado, líquido, líquido ao ano e real ao ano, com o maior líquido em destaque.
+
+As premissas de cada simulador podem ser guardadas com um nome (em `hypo_scenarios`, sem carteira) e abertas depois, inclusive no outro computador pelo save. O CDI e o IPCA guardados aparecem como referência, com data e fonte.
+
 ## 15. Análise fundamentalista (v2)
 
 **Indicadores**
@@ -670,7 +681,7 @@ Cada indicador traz fórmula, unidade, período, fonte e limitações.
 
 - Em português brasileiro, pensada para desktop, com navegação lateral.
 - As telas aparecem conforme as fases forem implementadas.
-- **Menu lateral (ajuste M-02, DECISIONS D-43):** em cima, só as telas de uso diário. Na 1.2.0: Painel, Carteira e Operações (Cadastros saiu do menu no ajuste M-06 e virou Configurações → Corretoras e ativos). A F8 (1.3.0) acrescentou **Desempenho** e **Renda passiva**; no ajuste M-11 (1.4.0, DECISIONS D-60) o Desempenho saiu do menu e virou abas do Painel. Menu na 1.4.0: **Painel, Carteira, Renda passiva, Operações**. A F9 (1.6.0) acrescentou **Simulações**, antes de Operações. Os Simuladores (F10) entram nessa tela. No rodapé, depois de um divisor: **Sincronizar** (leva direto à exportação e importação do save, com uma marca quando a última sincronização com outro computador tem 7 dias ou mais) e **Configurações**, sempre por último.
+- **Menu lateral (ajuste M-02, DECISIONS D-43):** em cima, só as telas de uso diário. Na 1.2.0: Painel, Carteira e Operações (Cadastros saiu do menu no ajuste M-06 e virou Configurações → Corretoras e ativos). A F8 (1.3.0) acrescentou **Desempenho** e **Renda passiva**; no ajuste M-11 (1.4.0, DECISIONS D-60) o Desempenho saiu do menu e virou abas do Painel. Menu na 1.4.0: **Painel, Carteira, Renda passiva, Operações**. A F9 (1.6.0) acrescentou **Simulações**, antes de Operações. A F10 (1.7.0) pôs os Simuladores numa aba dessa tela, sem item novo no menu. No rodapé, depois de um divisor: **Sincronizar** (leva direto à exportação e importação do save, com uma marca quando a última sincronização com outro computador tem 7 dias ou mais) e **Configurações**, sempre por último.
 - **Configurações** tem seções: Geral (tema e preferências), Segurança (senha, Windows Hello, inatividade, chave de recuperação), Fontes de dados (chaves, cota da brapi, intervalo), Backup (manual, restauração, lista), Sincronização (save, computadores, histórico) e Sobre (versão, atualizações, licenças e pastas). Avisos que levavam a Backup ou Fontes de dados abrem a seção correspondente.
 
 **Telas**
@@ -691,7 +702,7 @@ Situação na 1.4.0 (F8 e ajustes M-10 a M-12): existem Painel (§8, com as abas
 - **Renda passiva (F8, §12.7, DECISIONS D-56):** totais, meses, calendário e lançamento dos proventos pagos.
 - Operações (lista com busca e filtros, edição e exclusão).
 - **Simulações (F9, §13, DECISIONS D-66):** lista das carteiras hipotéticas (`/simulacoes`, com as arquivadas à parte), editor (`/simulacoes/nova` e `/simulacoes/carteira/:id/editar`), página da carteira com as abas **Composição** (prévia da compra numa data: quantidades teóricas, sobra, custos, distribuição por classe, país e moeda, concentração), **Backtest** (período, números, patrimônio × aplicado, base 100 × índices, decomposição, por ativo, alocação por ano, negociações teóricas, avisos e dados usados) e **Execuções** (guardadas, com "Refazer e conferir"), e **Comparar** (`/simulacoes/comparar`). Toda tela tem a faixa "Simulação hipotética", o selo "HIPOTÉTICO" nos resultados e a cor das simulações nos gráficos.
-- Simuladores (F10), com identificação visual própria.
+- **Projeção e Simuladores (F10, §13.7 e §14, DECISIONS D-67):** aba Projeção na página da carteira hipotética; aba Simuladores em Simulações, com Juros compostos, Aposentadoria e independência financeira, Metas e Comparador de investimentos (`/simulacoes/simuladores/<simulador>`). A faixa de simulação, o selo "HIPOTÉTICO" e a cor das simulações valem para todas essas telas.
 - Relatórios e Alertas (F13).
 - Configurações, com Geral, Segurança, Fontes de dados, Corretoras e ativos, Backup, Sincronização e Sobre como seções.
 
@@ -1068,9 +1079,23 @@ Pronto quando (cumprido):
 - a mesma execução refeita com os mesmos dados dá o mesmo resultado;
 - as telas cabem em 1280 px e o CI está verde.
 
-**F10. Projeções e simuladores**
+**F10. Projeções e simuladores** — concluída na versão 1.7.0 (28/11/2026; DECISIONS D-67)
 
-§13.7 e §14.
+§13.7 e §14, sem redução de escopo.
+
+Entregue:
+
+- [x] Projeção (§13.7): capital, composição, aportes e saques da carteira hipotética; prazos de 1, 3, 5, 10, 20 e 30 anos ou personalizado; retornos hipotéticos por classe ou por ativo; inflação e câmbio; custos (administração e operações) e IR estimado; reinvestimento ou retirada de proventos e o rebalanceamento da carteira.
+- [x] Cenários pessimista, base e otimista editáveis, mais personalizados, guardados em `hypo_scenarios` e rotulados como hipotéticos.
+- [x] Simuladores (§14): juros compostos, aposentadoria e independência financeira, metas e comparador de investimentos (retorno, risco, liquidez, custos e tributação estimada), com premissas explícitas e guardáveis.
+- [x] Nada altera dados reais: só escrevem em `hypo_scenarios` (teste de serviço confere as tabelas reais). Sem mudança de schema.
+- [x] Testes: `test/domain/projection/projection_test.dart`, `test/domain/simulators/simulators_test.dart`, `test/application/projection/projection_service_test.dart` e `test/presentation/projection_simulators_test.dart`.
+
+Pronto quando (cumprido):
+
+- as fórmulas estão em `FORMULAS.md` §17 e §18 e cobertas por testes com valores conferidos à mão;
+- projeções e simuladores aparecem sempre como hipotéticos e nunca usam dado de mercado sem o usuário escolher;
+- as telas cabem em 1280 px (conferido no app em 1280 × 800) e o CI está verde.
 
 **F11. Melhorias do save e importação CSV**
 

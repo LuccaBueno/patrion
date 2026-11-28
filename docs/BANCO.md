@@ -8,7 +8,7 @@
 - Schema versão 2 (Fase 3, 17/10/2026): `institutions`, `accounts`, `assets`, `fixed_income_terms`, `operations` e `manual_valuations`, com os campos e índices descritos em §3, mais índice em `hlc` em todas. As colunas que referenciam outras tabelas são chaves estrangeiras (`PRAGMA foreign_keys = ON`). Migração 1 → 2 só cria tabelas e índices; o backup automático antes dela está em §9.
 - Schema versão 3 (Fase 5, 17/10/2026): `asset_aliases`, `hypo_portfolios`, `hypo_holdings`, `hypo_cashflow_rules`, `hypo_scenarios` (só as tabelas, para o save já levá-las; telas e cálculos na F9, DECISIONS D-29), `dev_sync_peers`, `dev_sync_history` e `dev_backups`. Migração 2 → 3 só cria tabelas e índices.
 - Schema versão 4 (Fase 6): tabelas de mercado (`mkt_`) e `dev_provider_state`. Migração 3 → 4 só cria tabelas.
-- Schema versão 5 (Fase 9, 20/11/2026): `hypo_runs`, sem a coluna `series_json` (§5; DECISIONS D-66). Migração 4 → 5 só cria a tabela e os índices (`hypo_runs_hlc`, `hypo_runs_portfolio`). As tabelas `hypo_portfolios`, `hypo_holdings` e `hypo_cashflow_rules` passaram a ser usadas pelas telas da F9; `hypo_scenarios` fica para a F10.
+- Schema versão 5 (Fase 9, 20/11/2026): `hypo_runs`, sem a coluna `series_json` (§5; DECISIONS D-66). Migração 4 → 5 só cria a tabela e os índices (`hypo_runs_hlc`, `hypo_runs_portfolio`). As tabelas `hypo_portfolios`, `hypo_holdings` e `hypo_cashflow_rules` passaram a ser usadas pelas telas da F9; `hypo_scenarios` passou a ser usada na F10 (1.7.0), sem mudança de schema: cenários de projeção e premissas guardadas dos simuladores (§5; DECISIONS D-67).
 
 As demais tabelas descritas abaixo ainda são planejadas, cada uma com nova versão de schema e migração. Posições e totais ainda não usam as tabelas `drv_` (§7): são recalculados em memória (DECISIONS D-20).
 
@@ -264,7 +264,7 @@ Ficam em tabelas próprias com prefixo `hypo_`. **Nenhuma consulta da carteira r
 
 ### `hypo_scenarios`
 
-Cenários de projeção (pessimista, base, otimista e personalizados).
+Cenários de projeção (pessimista, base, otimista e personalizados) e, com `portfolio_id` nulo, as premissas guardadas dos simuladores (F10, DECISIONS D-67): `kind` `custom` e `assumptions_json` = `{"simulator": "compound_interest|retirement|goal|comparator", "values": {...}}`. Nos cenários, `assumptions_json` tem `class_return_pct`, `asset_return_pct`, `inflation_pct`, `cash_return_pct`, `fx_change_pct`, `admin_fee_pct`, `trade_cost_pct`, `tax_pct` e `income_yield_pct`.
 
 | Campo | Tipo | Observação |
 |---|---|---|
@@ -276,13 +276,13 @@ Cenários de projeção (pessimista, base, otimista e personalizados).
 
 ### `hypo_runs`
 
-Cada execução de backtest, projeção ou simulador, com tudo o que é preciso para reproduzi-la (SPEC §13.10). Criada no schema 5 (F9). A série diária **não é guardada**: é recalculada a partir de `params_json` e dos dados `mkt_`, offline (DECISIONS D-66).
+Cada execução de backtest, com tudo o que é preciso para reproduzi-la (SPEC §13.10). Criada no schema 5 (F9). A série diária **não é guardada**: é recalculada a partir de `params_json` e dos dados `mkt_`, offline (DECISIONS D-66).
 
 | Campo | Tipo | Observação |
 |---|---|---|
 | [sync] | | |
 | `portfolio_id` | TEXT FK NULL | Nulo para simuladores avulsos |
-| `kind` | TEXT | `backtest`, `projection`, `compound_interest`, `retirement`, `goal`, `comparator` |
+| `kind` | TEXT | `backtest` (projeções e simuladores não gravam execuções: DECISIONS D-67) |
 | `label` | TEXT NULL | |
 | `params_json` | TEXT | Parâmetros completos, incluindo a regra de execução |
 | `data_fingerprint_json` | TEXT | Fontes, datas de referência e de coleta dos dados usados |

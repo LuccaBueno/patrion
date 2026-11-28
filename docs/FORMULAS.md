@@ -420,3 +420,57 @@ Tudo é calculado com `Decimal` (20 casas, `DecimalMath`) e exibido com 2 casas.
 - Identidade: `V(fim) − capital = (aportes − saques − retirados) + Σ valorização + Σ câmbio + proventos líquidos − custos`.
 - Índices: níveis de §3.3 convertidos para a moeda-base pela PTAX; base 100 no primeiro pregão e retorno até o último dado do índice (nunca depois do fim). A carteira é comparada pelo TWR até a mesma data.
 - Prévia da composição: o mesmo motor num pregão só (o último até a data pedida), sem fluxos nem rebalanceamento.
+
+## 17. Projeção das carteiras hipotéticas (`Projection`, `lib/domain/projection/projection.dart`; F10, D-67)
+
+Tudo em `Decimal` (20 casas), hipotético (regra 3). Percentuais ao ano.
+
+- **Taxa mensal:** `iₘ = (1 + a)^(1/12) − 1`, com `a > −100%`.
+- **Fator de cada ativo:** `gᵢ = 1 + iₘ(retornoᵢ)`, com `retornoᵢ` o do ativo ou, sem ele, o da classe. Ativo em moeda diferente da base: `gᵢ × (1 + iₘ(câmbio))`. Caixa: `1 + iₘ(caixa)`. Deflator: `Dₘ = Π(1 + iₘ(inflação))`.
+- **Compra inicial:** `vᵢ = capital × wᵢ ÷ (1 + custo%)`; caixa = `capital × c`. A diferença é custo.
+- **A cada mês `m`, nesta ordem:**
+  1. `vᵢ ← vᵢ × gᵢ`. Com proventos retirados, sai `vᵢ(início do mês) × iₘ(proventos)`. Taxa de administração: `vᵢ ← vᵢ × (1 − f)`, com `f = 1 − (1 − adm)^(1/12)`.
+  2. Aportes e saques do mês (mensal: todo mês; trimestral: meses 3, 6…; anual: 12, 24…; uma vez: mês 1). Valor fixo reajustado: `valor × Dₘ`. Percentual: `V × pct`. Aporte: a parte `c` vai para o caixa e cada ativo recebe `aporte × wᵢ ÷ (1 + custo%)`. Saque: sai do caixa e, se faltar `F`, vende `F ÷ (1 − custo%)` na proporção do valor de cada ativo; fica limitado ao patrimônio (aviso).
+  3. Rebalanceamento (periódico: nos meses múltiplos do período; banda: quando algum `|vᵢ ÷ V − wᵢ| > banda`): `custo = custo% × Σ|V × wᵢ − vᵢ|`; depois `vᵢ = (V − custo) × wᵢ` e caixa = `(V − custo) × c`.
+- **Valor real:** `V ÷ Dₘ`. **Aplicado:** capital + aportes − saques.
+- **Custo de aquisição:** começa no capital, soma os aportes e, num saque, vira `custo × V(depois) ÷ V(antes)`.
+- **IR estimado:** `IR% × máx(0, V(fim) − custo de aquisição)`, arredondado a 2 casas. **Líquido:** `V(fim) − IR`; em dinheiro de hoje, `líquido × V(fim, real) ÷ V(fim)`.
+- **Ganho:** `V(fim) − capital − aportes + saques + proventos retirados`.
+- Testes: 12% a.a. por 12 meses dá 11.200 e IR de 180 com 15%; 50/50 com 0% e 21% a.a. em 24 meses dá 12.320,50 sem rebalancear e 12.210,25 com rebalanceamento anual; custo de 1% na compra deixa 9.900,99; 1% a.a. de administração sem rendimento dá 9.900.
+
+## 18. Simuladores (`lib/domain/simulators/`; F10, D-67)
+
+Séries uniformes (`Annuity`), com pagamentos no fim de cada mês e taxa mensal `i` (§17):
+
+- Valor futuro: `VF = VP × (1+i)ⁿ + PMT × ((1+i)ⁿ − 1) ÷ i` (com `i = 0`: `VP + PMT × n`).
+- Pagamento para chegar a `VF`: `PMT = (VF − VP × (1+i)ⁿ) × i ÷ ((1+i)ⁿ − 1)`, zero se o resultado for negativo.
+- Valor presente de `n` pagamentos: `VP = PMT × ((1+i)ⁿ − 1) ÷ (i × (1+i)ⁿ)`. Pagamento sustentável: o inverso.
+
+### 18.1 Juros compostos
+
+Saldo: `Sₘ = Sₘ₋₁ × (1 + i) + aporteₘ`, com `aporteₘ = aporte × Dₘ` se reajustado. Real: `Sₘ ÷ Dₘ`. Juros: saldo − aplicado.
+
+### 18.2 Aposentadoria (em dinheiro de hoje)
+
+- `N = (idade de aposentadoria − idade atual) × 12`; `i₁` e `i₂` são as taxas mensais dos retornos reais antes e depois de aposentar.
+- Patrimônio na aposentadoria: `VF(patrimônio, aporte, i₁, N)`.
+- Necessidade mensal: `máx(0, renda desejada − outras rendas)`.
+- Patrimônio necessário: com idade final, `VP(necessidade, i₂, M)`, com `M` os meses até ela; sem idade final (perpétua), `necessidade ÷ i₂`, só com `i₂ > 0` (senão, "indisponível").
+- Aporte necessário: `PMT(necessário, patrimônio, i₁, N)`. Renda sustentável: `PMT sustentável(projetado, i₂, M) + outras rendas` (perpétua: `projetado × i₂ + outras rendas`).
+- Série: aportes até `N`; depois, `W ← W × (1 + i₂) − necessidade`. O mês em que `W ≤ 0` dá a idade em que o dinheiro acaba.
+
+### 18.3 Metas
+
+Objetivo no prazo: `objetivo × (1 + iₘ(inflação))ⁿ` se em dinheiro de hoje. Aporte necessário: `PMT(objetivo no prazo, guardado, i, n)`. Com um aporte pretendido: o primeiro mês em que o saldo alcança o objetivo (corrigido mês a mês), até 100 anos.
+
+### 18.4 Comparador
+
+- Taxa bruta ao ano: fixa; `% do CDI`: `d = (1 + CDI)^(1/252) − 1` e `(1 + d × pct)^252 − 1`; IPCA + taxa: `(1 + IPCA) × (1 + taxa) − 1`.
+- `t = meses ÷ 12`. Bruto: `valor × (1 + g)ᵗ`. Antes do IR: `valor × (1 − entrada) × ((1 + g) × (1 − adm))ᵗ`. Custos: bruto − antes do IR.
+- IR sobre o ganho (`antes do IR − valor`, se positivo): regressivo pelos dias corridos de hoje até o fim (22,5% até 180 dias, 20% até 360, 17,5% até 720 e 15% acima), isento, 15%, 20% ou a alíquota informada.
+- Líquido ao ano: `(líquido ÷ valor)^(12 ÷ meses) − 1`. Real: `(1 + líquido a.a.) ÷ (1 + IPCA) − 1`.
+- Teste: 10.000 a 100% do CDI de 10% por 2 anos dá bruto de 12.100, IR de 15% sobre 2.100 = 315 e líquido de 11.785.
+
+### 18.5 Referências guardadas
+
+CDI: `(1 + último valor diário ÷ 100)^252 − 1`. IPCA de 12 meses: `Π(1 + IPCAₘ ÷ 100) − 1` dos 12 últimos meses guardados, só se forem seguidos.

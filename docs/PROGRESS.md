@@ -4,9 +4,61 @@ Atualizado pelo Claude ao final de cada fase ou sessão.
 
 ## Fase atual
 
-**Fase 9 (carteiras hipotéticas e backtest) concluída** em 28/11/2026, como versão 1.6.0. Próximo: Fase 10 (projeções e simuladores). **Release 1.5.0 em rascunho** em 20/11/2026 (tag `v1.5.0`; falta você publicar). **Importação dos extratos da B3 concluída** em 14/11/2026, como versão 1.5.0. Falta conferir o formato com os seus arquivos reais (`C:\dev\patrion-dados-b3\` ainda não existia em 20/11/2026). **Versão 1.4.2 publicada** (Release `v1.4.2` publicada em 11/11/2026; conferida em 14/11/2026). **Ajuste M-13 concluído** em 04/11/2026, como versão 1.4.1 (Release publicada). **Ajustes M-10 a M-12 concluídos** em 24/10/2026, como versão 1.4.0 (Release publicada em 04/11/2026). **Fase 8 concluída** em 23/10/2026, como versão 1.3.0 (sem tag nem Release). Escopo aprovado na SPEC §21, com IMA/IDkA e vacância/emissões de FII como "indisponível" e o lançamento dos proventos pagos. Próximo depois da importação: Fase 9 (carteiras hipotéticas e backtest), quando você pedir. A 1.2.0 (M-06 a M-09) e a 1.1.0 (M-01 a M-05) terminaram em 23/10/2026, sem tag nem Release. Pendência sua antiga: Windows Hello (F5B).
+**Fase 10 (projeções e simuladores) concluída** em 28/11/2026, como versão 1.7.0 (sem tag nem Release). **Release 1.6.0 em rascunho** em 28/11/2026 (tag `v1.6.0`; falta você publicar). **Fase 9 (carteiras hipotéticas e backtest) concluída** em 28/11/2026, como versão 1.6.0. Próximo: F11 (importação CSV e melhorias do save), quando você pedir. **Release 1.5.0 em rascunho** em 20/11/2026 (tag `v1.5.0`; falta você publicar). **Importação dos extratos da B3 concluída** em 14/11/2026, como versão 1.5.0. Falta conferir o formato com os seus arquivos reais (`C:\dev\patrion-dados-b3\` ainda não existia em 20/11/2026). **Versão 1.4.2 publicada** (Release `v1.4.2` publicada em 11/11/2026; conferida em 14/11/2026). **Ajuste M-13 concluído** em 04/11/2026, como versão 1.4.1 (Release publicada). **Ajustes M-10 a M-12 concluídos** em 24/10/2026, como versão 1.4.0 (Release publicada em 04/11/2026). **Fase 8 concluída** em 23/10/2026, como versão 1.3.0 (sem tag nem Release). Escopo aprovado na SPEC §21, com IMA/IDkA e vacância/emissões de FII como "indisponível" e o lançamento dos proventos pagos. Próximo depois da importação: Fase 9 (carteiras hipotéticas e backtest), quando você pedir. A 1.2.0 (M-06 a M-09) e a 1.1.0 (M-01 a M-05) terminaram em 23/10/2026, sem tag nem Release. Pendência sua antiga: Windows Hello (F5B).
 
 ## Concluído
+
+### Fase 10 — projeções e simuladores — versão 1.7.0 (28/11/2026)
+
+1. **Implementado** (SPEC §13.7 e §14, sem redução; DECISIONS D-67; FORMULAS §17 e §18):
+   - Aba **Projeção** na página da carteira hipotética:
+     - prazo de 1, 3, 5, 10, 20 ou 30 anos, ou outro;
+     - capital inicial e valores nominais ou em dinheiro de hoje;
+     - composição, aportes e saques, rebalanceamento e proventos vindos da carteira.
+   - Cenários pessimista, base e otimista editáveis, mais personalizados (até 5): retorno por classe ou por ativo, inflação, caixa, câmbio, proventos pagos, taxa de administração, custo por operação e IR no resgate. Começam com premissas de exemplo, marcadas como tal, e ficam guardados em `hypo_scenarios`.
+   - Resultado da projeção: gráfico por cenário com o aplicado e uma tabela com final, real, ganho, custos, IR estimado e líquido.
+   - Aba **Simuladores** em Simulações: juros compostos, aposentadoria e independência financeira, metas e comparador de investimentos. As premissas podem ser guardadas com nome e abertas depois.
+   - CDI do último dia e IPCA de 12 meses guardados aparecem como referência, com data e fonte. Só entram na conta com "Usar".
+   - Sem mudança de schema. Projeções não gravam em `hypo_runs`, porque a 1.6.0 no outro PC leria essas linhas como backtest (D-67).
+2. **Arquivos:**
+   - Novos: `lib/domain/projection/projection.dart`, `lib/domain/simulators/` (`annuity`, `compound_interest`, `retirement`, `goal`, `comparator`), `lib/application/projection/projection_service.dart`, `lib/application/simulators/` (`reference_rates`, `simulator_presets`), `lib/presentation/screens/projection/projection_tab.dart` e `lib/presentation/screens/simulators/` (hub, quatro telas, peças comuns).
+   - Alterados: `hypo_repositories.dart` (repositório de `hypo_scenarios`), `hypo_portfolio_service.dart` (duplicar e excluir levam os cenários), `providers.dart`, `app_router.dart`, `hypo_list_screen.dart` (abas), `hypo_detail_screen.dart` (aba Projeção), `hypo_widgets.dart` (textos da faixa), `pubspec.yaml` (1.7.0+10), `app_info.dart`.
+   - Testes novos: `test/domain/projection/projection_test.dart`, `test/domain/simulators/simulators_test.dart`, `test/application/projection/projection_service_test.dart` e `test/presentation/projection_simulators_test.dart`.
+   - Docs: `SPEC.md`, `DECISIONS.md` (D-67), `FORMULAS.md` (§17 e §18), `BANCO.md`, `CHANGELOG.md`, `README.md`.
+3. **Testes (resultados reais):**
+   - `dart format` sem mudanças; `flutter analyze` sem problemas.
+   - `flutter test` com **735 testes passando** (8 capturas manuais puladas), 46 deles novos: 18 da projeção, 19 dos simuladores, 4 de serviço (com a carteira real intocada) e 5 de tela.
+   - `flutter build windows --release` compilou, com o `patrion.exe` na versão 1.7.0+10.
+   - **No app real** (build release no scratchpad com a cópia dos dados; o seu banco não foi tocado), em 1280 × 800 e tema escuro:
+     - aba Simuladores;
+     - juros compostos: R$ 225.801,28 para 10.000 + 1.000/mês a 10% em 10 anos, que bate com a conta à mão;
+     - aposentadoria: necessário de R$ 2.384.221,09 para 10.000/mês por 30 anos a 3% reais;
+     - metas e comparador: tabela inteira em 1280 px, com o maior líquido em destaque;
+     - projeção de "CARTEIRA H1": base de R$ 28.394,21 = 10.000 × 1,11¹⁰.
+   - O CDI e o IPCA reais da cópia apareceram com data e fonte.
+   - Achados e corrigidos na conferência:
+     - a dica de referência quebrava em três linhas;
+     - o IPCA mensal aparecia como "01/10/2026";
+     - a linha "Aplicado" quase sumia no tema escuro;
+     - a página da carteira tinha duas faixas de aviso;
+     - rótulos do comparador saíam cortados;
+     - o diálogo de nome descartava o campo durante a animação (achado pelo teste).
+4. **Problemas e limitações:**
+   - IR simplificado: só no resgate final, sem IR das vendas do rebalanceamento e dos proventos, IOF, come-cotas nem a isenção de R$ 20 mil.
+   - As premissas de exemplo são genéricas e precisam ser revisadas.
+   - A aposentadoria é só em termos reais.
+   - O tema claro não foi conferido por captura.
+   - O gráfico da aposentadoria usa datas no eixo, não idades (a idade aparece nos números).
+   - Na cópia de teste, o "Hoje" do Painel oscilou muito entre atualizações (uma queda forte e, depois, uma pequena alta) logo depois de reabrir com cotações de 8 dias antes. Parece ser a comparação com um fechamento antigo antes de a atualização terminar; não investiguei, porque é fora desta fase.
+5. **Pendências:** publicar os rascunhos da 1.5.0 e da 1.6.0; tag e Release da 1.7.0 quando você pedir; F11 (resto: CSV e melhorias do save); Windows Hello (F5B).
+6. **Como testar:** roteiro no relatório desta sessão.
+
+### Release v1.6.0 em rascunho (28/11/2026)
+
+- CI verde no `ffce1e6` ([run 46102253460](https://github.com/LuccaBueno/patrion/actions/runs/46102253460)). A tag anotada `v1.6.0` foi criada e enviada com a sua autorização. O workflow `Release` terminou com sucesso ([run 46103046039](https://github.com/LuccaBueno/patrion/actions/runs/46103046039)).
+- **Release em rascunho** com `Patrion-1.6.0-instalador.exe`, `Patrion-1.6.0-portatil.zip`, `Patrion-instalador.exe` e `SHA256SUMS.txt`: <https://github.com/LuccaBueno/patrion/releases/tag/untagged-2b904b80a3648e8e835a>. Falta a sua revisão e publicação.
+- A tag `v1.5.0` já existia, com a Release em rascunho de 20/11/2026 (não mexi).
+- O `dist\` local não foi regenerado nesta sessão; os arquivos publicados são os do workflow.
 
 ### Fase 9 — carteiras hipotéticas e backtest — versão 1.6.0 (20 a 28/11/2026)
 

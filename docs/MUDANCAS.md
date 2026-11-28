@@ -15,6 +15,8 @@ Ao enviar ao Claude Code, cole esta lista no início do prompt da fase e peça: 
 | M-14 | **Cancelado** (decisão do usuário em 10/11/2026: sem chave de assinatura; o app continua só avisando e o usuário instala por cima) |
 | M-15 | **Feito** na versão 1.4.2 |
 | Importação B3 (F11, parte) | **Feita** na versão 1.5.0 (extratos de Negociação, Movimentação e Posição; SPEC §17.1) |
+| Fase 9 | **Feita** na versão 1.6.0 (carteiras hipotéticas e backtest) |
+| Fase 10 | **Feita** na versão 1.7.0 (projeções e simuladores) |
 
 ---
 

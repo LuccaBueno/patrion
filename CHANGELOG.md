@@ -4,6 +4,30 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 
 ## [Não lançado]
 
+## [1.7.0] - 2026-11-28
+
+Projeções e simuladores (Fase 10).
+
+### Adicionado
+
+- **Projeção** na página de cada carteira hipotética: prazo de 1, 3, 5, 10, 20 ou 30 anos (ou outro), capital, valores nominais ou em dinheiro de hoje, com a composição, os aportes e saques, o rebalanceamento e os proventos da carteira.
+  - Cenários pessimista, base e otimista editáveis, e personalizados: retorno por classe ou por ativo, inflação, rendimento do caixa, câmbio, taxa de administração, custo por operação e IR estimado no resgate.
+  - Gráfico por cenário com o dinheiro aplicado e uma tabela com patrimônio final, em dinheiro de hoje, ganho, custos, IR estimado e líquido.
+- **Simuladores**, numa aba da tela Simulações:
+  - juros compostos;
+  - aposentadoria e independência financeira (patrimônio necessário, aporte necessário, renda que o patrimônio sustenta e até quando o dinheiro dura);
+  - metas (aporte mensal necessário, ou em quanto tempo um aporte chega lá);
+  - comparador de investimentos (rentabilidade, custos, IR estimado, liquidez e risco no mesmo prazo).
+- As premissas dos simuladores e dos cenários podem ser guardadas e vão para o outro computador pelo save.
+- O último CDI e o IPCA de 12 meses já guardados aparecem ao lado dos campos, com data e fonte, e só entram na conta se você clicar em "Usar".
+
+### Observações
+
+- Tudo é hipotético: são as suas premissas, não previsão nem recomendação, e nada altera a carteira real.
+- As premissas iniciais dos cenários são exemplos para começar; revise-as antes de usar.
+- O IR é uma estimativa simplificada (só no resgate final; sem IOF, come-cotas nem a isenção de R$ 20 mil em ações).
+- O banco não muda nesta versão.
+
 ## [1.6.0] - 2026-11-20
 
 Carteiras hipotéticas e backtest (Fase 9).

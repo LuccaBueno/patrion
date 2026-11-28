@@ -22,7 +22,7 @@ Aplicativo desktop pessoal para Windows 10 e 11 que registra, acompanha, analisa
 
 O app não é corretora, não executa ordens e não faz recomendações de investimento. Simulações e projeções são sempre hipotéticas.
 
-**Situação:** versão 1.4.2 publicada: carteira real com painel, rentabilidade, benchmarks, risco e renda passiva, criptomoedas, motor financeiro (juros, CDI, XIRR, TWR), backup, restauração e sincronização entre computadores pelo arquivo de save, bloqueio opcional do app, cotações e indicadores automáticos com fonte e data, instalador, versão portátil e verificador de atualizações. Veja `docs/PROGRESS.md`.
+**Situação:** versão 1.4.2 publicada; 1.5.0 (importação da B3) e 1.6.0 (carteiras hipotéticas e backtest) em rascunho; 1.7.0 (projeções e simuladores) no código, sem Release. A versão publicada tem carteira real com painel, rentabilidade, benchmarks, risco e renda passiva, criptomoedas, motor financeiro (juros, CDI, XIRR, TWR), backup, restauração e sincronização entre computadores pelo arquivo de save, bloqueio opcional do app, cotações e indicadores automáticos com fonte e data, instalador, versão portátil e verificador de atualizações. Veja `docs/PROGRESS.md`.
 
 ## Documentação
 
