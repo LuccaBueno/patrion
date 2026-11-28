@@ -18,6 +18,9 @@ import '../application/settings/portfolio_preferences.dart';
 import '../application/settings/portfolio_view_preferences.dart';
 import '../application/hypothetical/backtest_service.dart';
 import '../application/hypothetical/hypo_portfolio_service.dart';
+import '../application/projection/projection_service.dart';
+import '../application/simulators/reference_rates.dart';
+import '../application/simulators/simulator_presets.dart';
 import '../application/imports/b3_import_service.dart';
 import '../data/repositories/hypo_repositories.dart';
 import '../domain/hypothetical/hypo_portfolio.dart';
@@ -550,6 +553,37 @@ final backtestServiceProvider = Provider<BacktestService>(
 /// Carteiras hipotéticas (com as arquivadas), a cada alteração.
 final hypoPortfoliosProvider = StreamProvider<List<HypoPortfolio>>(
   (ref) => ref.watch(hypoPortfolioServiceProvider).watchAll(),
+);
+
+final projectionServiceProvider = Provider<ProjectionService>(
+  (ref) => ProjectionService(
+    ref.watch(hypoRepositoriesProvider),
+    ref.watch(portfolioRepositoriesProvider).assets,
+    ref.watch(backtestServiceProvider),
+  ),
+);
+
+final simulatorPresetServiceProvider = Provider<SimulatorPresetService>(
+  (ref) => SimulatorPresetService(ref.watch(hypoRepositoriesProvider)),
+);
+
+/// Premissas guardadas de um simulador, a cada alteração.
+final simulatorPresetsProvider =
+    StreamProvider.family<List<SimulatorPreset>, SimulatorKind>((
+      ref,
+      kind,
+    ) async* {
+      final service = ref.watch(simulatorPresetServiceProvider);
+      final repos = ref.watch(hypoRepositoriesProvider);
+      yield await service.all(kind);
+      await for (final _ in repos.watchChanges()) {
+        yield await service.all(kind);
+      }
+    });
+
+/// CDI e IPCA guardados, como referência para as premissas (F10).
+final referenceRatesProvider = FutureProvider<ReferenceRates>(
+  (ref) => ReferenceRatesService(ref.watch(marketRepositoryProvider)).load(),
 );
 
 /// Execuções guardadas de uma carteira hipotética, a cada alteração.

@@ -8,11 +8,16 @@ import '../../format/formatters.dart';
 import '../../providers.dart';
 import '../../router/app_router.dart';
 import '../../widgets/common.dart';
+import '../simulators/simulators_hub.dart';
 import 'hypo_widgets.dart';
 
-/// Simulações: as carteiras hipotéticas (SPEC §13.1).
+/// Simulações: as carteiras hipotéticas (SPEC §13.1) e os simuladores
+/// (SPEC §14; F10), em duas abas.
 class HypoListScreen extends ConsumerStatefulWidget {
-  const HypoListScreen({super.key});
+  const HypoListScreen({this.simulators = false, super.key});
+
+  /// Abre na aba dos simuladores (`/simulacoes/simuladores`).
+  final bool simulators;
 
   @override
   ConsumerState<HypoListScreen> createState() => _HypoListScreenState();
@@ -27,67 +32,104 @@ class _HypoListScreenState extends ConsumerState<HypoListScreen> {
     final active = value.value?.where((p) => !p.archived).length ?? 0;
     return PageScaffold(
       title: 'Simulações',
-      subtitle: 'Carteiras hipotéticas e backtest, separadas da carteira real',
-      actions: [
-        OutlinedButton.icon(
-          key: const Key('hypo-compare'),
-          onPressed: active >= 2 ? () => context.go(Routes.hypoCompare) : null,
-          icon: const Icon(Icons.compare_arrows),
-          label: const Text('Comparar'),
-        ),
-        FilledButton.icon(
-          key: const Key('hypo-new'),
-          onPressed: () => context.go(Routes.hypoNew),
-          icon: const Icon(Icons.add),
-          label: const Text('Nova carteira'),
-        ),
-      ],
-      child: AsyncBody(
-        value: value,
-        builder: (all) {
-          final list = [
-            for (final p in all)
-              if (p.archived == _archived) p,
-          ];
-          final archivedCount = all.where((p) => p.archived).length;
-          return ListView(
-            padding: const EdgeInsets.only(bottom: 24),
-            children: [
-              const HypoBanner(),
-              const SizedBox(height: 12),
-              if (archivedCount > 0 || _archived)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: FilterChip(
-                    key: const Key('hypo-show-archived'),
-                    label: Text('Arquivadas ($archivedCount)'),
-                    selected: _archived,
-                    onSelected: (v) => setState(() => _archived = v),
-                  ),
-                ),
-              const SizedBox(height: 8),
-              if (list.isEmpty)
-                MessageCard(
-                  icon: Icons.science_outlined,
-                  title: _archived
-                      ? 'Nenhuma carteira arquivada'
-                      : 'Nenhuma carteira hipotética',
-                  message:
-                      'Monte uma carteira com pesos, valores ou quantidades e '
-                      'veja como ela teria se saído com os dados guardados.',
-                  action: _archived
-                      ? null
-                      : FilledButton(
-                          onPressed: () => context.go(Routes.hypoNew),
-                          child: const Text('Nova carteira'),
-                        ),
-                )
-              else
-                for (final p in list) _PortfolioTile(p),
+      subtitle:
+          'Carteiras hipotéticas, backtest, projeções e simuladores, '
+          'separados da carteira real',
+      actions: widget.simulators
+          ? const []
+          : [
+              OutlinedButton.icon(
+                key: const Key('hypo-compare'),
+                onPressed: active >= 2
+                    ? () => context.go(Routes.hypoCompare)
+                    : null,
+                icon: const Icon(Icons.compare_arrows),
+                label: const Text('Comparar'),
+              ),
+              FilledButton.icon(
+                key: const Key('hypo-new'),
+                onPressed: () => context.go(Routes.hypoNew),
+                icon: const Icon(Icons.add),
+                label: const Text('Nova carteira'),
+              ),
             ],
-          );
-        },
+      child: DefaultTabController(
+        key: ValueKey(widget.simulators),
+        length: 2,
+        initialIndex: widget.simulators ? 1 : 0,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            HypoBanner(
+              text: widget.simulators
+                  ? HypoBanner.projectionText
+                  : HypoBanner.backtestText,
+            ),
+            TabBar(
+              isScrollable: true,
+              tabAlignment: TabAlignment.start,
+              onTap: (i) {
+                if ((i == 1) != widget.simulators) {
+                  context.go(i == 1 ? Routes.simulators : Routes.hypos);
+                }
+              },
+              tabs: const [
+                Tab(key: Key('tab-portfolios'), text: 'Carteiras hipotéticas'),
+                Tab(key: Key('tab-simulators'), text: 'Simuladores'),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Expanded(
+              child: widget.simulators
+                  ? const SimulatorsHub()
+                  : AsyncBody(value: value, builder: _portfolios),
+            ),
+          ],
+        ),
       ),
+    );
+  }
+
+  Widget _portfolios(List<HypoPortfolio> all) {
+    final list = [
+      for (final p in all)
+        if (p.archived == _archived) p,
+    ];
+    final archivedCount = all.where((p) => p.archived).length;
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 24),
+      children: [
+        if (archivedCount > 0 || _archived)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: FilterChip(
+              key: const Key('hypo-show-archived'),
+              label: Text('Arquivadas ($archivedCount)'),
+              selected: _archived,
+              onSelected: (v) => setState(() => _archived = v),
+            ),
+          ),
+        const SizedBox(height: 8),
+        if (list.isEmpty)
+          MessageCard(
+            icon: Icons.science_outlined,
+            title: _archived
+                ? 'Nenhuma carteira arquivada'
+                : 'Nenhuma carteira hipotética',
+            message:
+                'Monte uma carteira com pesos, valores ou quantidades e '
+                'veja como ela teria se saído com os dados guardados e como '
+                'poderia evoluir com as suas premissas.',
+            action: _archived
+                ? null
+                : FilledButton(
+                    onPressed: () => context.go(Routes.hypoNew),
+                    child: const Text('Nova carteira'),
+                  ),
+          )
+        else
+          for (final p in list) _PortfolioTile(p),
+      ],
     );
   }
 }

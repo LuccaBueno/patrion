@@ -13,12 +13,19 @@ import '../dashboard/dashboard_charts.dart';
 
 /// Faixa que identifica as telas de simulação (SPEC §13.9 e regra 3).
 class HypoBanner extends StatelessWidget {
-  const HypoBanner({super.key});
+  const HypoBanner({this.text = backtestText, super.key});
 
-  static const text =
+  static const backtestText =
       'Simulação hipotética. Resultados passados não garantem resultados '
       'futuros; não é previsão nem recomendação. Nada aqui altera a sua '
       'carteira real.';
+
+  /// Projeções e simuladores (F10): só premissas, sem dados passados.
+  static const projectionText =
+      'Projeção hipotética, feita só com as premissas informadas: não é '
+      'previsão nem recomendação. Nada aqui altera a sua carteira real.';
+
+  final String text;
 
   @override
   Widget build(BuildContext context) {

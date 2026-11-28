@@ -17,11 +17,13 @@ import '../../format/labels.dart';
 import '../../providers.dart';
 import '../../router/app_router.dart';
 import '../../widgets/common.dart';
+import '../projection/projection_tab.dart';
 import 'hypo_list_screen.dart';
 import 'hypo_result_view.dart';
 import 'hypo_widgets.dart';
 
-/// Página de uma carteira hipotética: composição, backtest e execuções.
+/// Página de uma carteira hipotética: composição, backtest, projeção (F10)
+/// e execuções.
 class HypoDetailScreen extends ConsumerStatefulWidget {
   const HypoDetailScreen({required this.portfolioId, super.key});
 
@@ -33,7 +35,7 @@ class HypoDetailScreen extends ConsumerStatefulWidget {
 
 class _HypoDetailScreenState extends ConsumerState<HypoDetailScreen>
     with SingleTickerProviderStateMixin {
-  late final TabController _tabs = TabController(length: 3, vsync: this);
+  late final TabController _tabs = TabController(length: 4, vsync: this);
   BacktestOutcome? _outcome;
 
   /// Resultado de "Refazer e conferir" de uma execução guardada.
@@ -106,6 +108,7 @@ class _HypoDetailScreenState extends ConsumerState<HypoDetailScreen>
                 tabs: const [
                   Tab(key: Key('tab-composition'), text: 'Composição'),
                   Tab(key: Key('tab-backtest'), text: 'Backtest'),
+                  Tab(key: Key('tab-projection'), text: 'Projeção'),
                   Tab(key: Key('tab-runs'), text: 'Execuções'),
                 ],
               ),
@@ -120,6 +123,7 @@ class _HypoDetailScreenState extends ConsumerState<HypoDetailScreen>
                       note: _replayNote,
                       onResult: _show,
                     ),
+                    ProjectionTab(portfolio),
                     _RunsTab(portfolio, onReplay: _show),
                   ],
                 ),

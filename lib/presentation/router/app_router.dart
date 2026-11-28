@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../application/simulators/simulator_presets.dart';
 import '../screens/dashboard/dashboard_screen.dart';
 import '../screens/hypothetical/hypo_compare_screen.dart';
 import '../screens/hypothetical/hypo_detail_screen.dart';
 import '../screens/hypothetical/hypo_editor_screen.dart';
 import '../screens/hypothetical/hypo_list_screen.dart';
+import '../screens/simulators/comparator_screen.dart';
+import '../screens/simulators/compound_screen.dart';
+import '../screens/simulators/goal_screen.dart';
+import '../screens/simulators/retirement_screen.dart';
 import '../screens/imports/b3_import_screen.dart';
 import '../screens/income/income_screen.dart';
 import '../screens/operations/operations_screen.dart';
@@ -30,6 +35,10 @@ abstract final class Routes {
   static const hypoCompare = '/simulacoes/comparar';
   static String hypo(String id) => '/simulacoes/carteira/$id';
   static String hypoEdit(String id) => '/simulacoes/carteira/$id/editar';
+
+  /// Simuladores (F10): a aba da tela Simulações e cada simulador.
+  static const simulators = '/simulacoes/simuladores';
+  static String simulator(String code) => '/simulacoes/simuladores/$code';
   static const operations = '/operacoes';
   static const b3Import = '/operacoes/importar-b3';
   static const registry = '/configuracoes/corretoras';
@@ -173,6 +182,23 @@ GoRouter createRouter({String initialLocation = Routes.dashboard}) {
                 path: 'comparar',
                 pageBuilder: (context, state) =>
                     _page(const HypoCompareScreen()),
+              ),
+              GoRoute(
+                path: 'simuladores',
+                pageBuilder: (context, state) =>
+                    _page(const HypoListScreen(simulators: true)),
+                routes: [
+                  for (final kind in SimulatorKind.values)
+                    GoRoute(
+                      path: kind.code,
+                      pageBuilder: (context, state) => _page(switch (kind) {
+                        SimulatorKind.compound => const CompoundScreen(),
+                        SimulatorKind.retirement => const RetirementScreen(),
+                        SimulatorKind.goal => const GoalScreen(),
+                        SimulatorKind.comparator => const ComparatorScreen(),
+                      }),
+                    ),
+                ],
               ),
               GoRoute(
                 path: 'carteira/:id',
