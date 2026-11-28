@@ -1,4 +1,5 @@
 import 'package:decimal/decimal.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:patrion/application/hypothetical/hypo_portfolio_service.dart';
@@ -122,6 +123,15 @@ void main() {
         await app.press(replay);
         await app.pumpUntil(find.byKey(const Key('bt-replay-note')));
         expect(find.textContaining('idêntico ao guardado'), findsOneWidget);
+
+        // A cópia abre sem o resultado da original (regressão).
+        await app.press(find.byKey(Key('hypo-menu-$portfolioId')));
+        await app.settle();
+        await app.press(find.text('Duplicar'));
+        await app.settle();
+        expect(find.text('Crescimento 60/40 (cópia)'), findsOneWidget);
+        expect(find.byKey(const Key('backtest-result')), findsNothing);
+        expect(find.byKey(const Key('bt-replay-note')), findsNothing);
       },
       location: '/simulacoes',
       size: const Size(1280, 800),
@@ -152,6 +162,42 @@ void main() {
         final saved = await tester.runAsync(() => hypo.load(portfolioId));
         expect(saved!.name, 'Crescimento revisto');
         expect(saved.holdings, hasLength(2));
+      },
+      location: '/simulacoes/carteira/$portfolioId/editar',
+      size: const Size(1280, 800),
+    );
+  });
+
+  testWidgets('a roda do mouse rola o editor sobre qualquer campo', (
+    tester,
+  ) async {
+    final app = AppHarness(tester, t);
+    await app.run(
+      () async {
+        await app.pumpUntil(find.byKey(const Key('hypo-name')));
+        final scrollable = find.descendant(
+          of: find.byType(ListView).first,
+          matching: find.byType(Scrollable),
+        );
+        ScrollPosition position() =>
+            tester.state<ScrollableState>(scrollable.first).position;
+        for (final target in [
+          find.byKey(const Key('hypo-name')),
+          find.byKey(const Key('hypo-asset-0')),
+          find.byKey(const Key('hypo-value-0')),
+          find.byKey(const Key('hypo-mode')),
+          find.text('Real (BRL)'),
+        ]) {
+          position().jumpTo(0);
+          await tester.pump();
+          final mouse = TestPointer(1, PointerDeviceKind.mouse);
+          await tester.sendEventToBinding(
+            mouse.hover(tester.getCenter(target)),
+          );
+          await tester.sendEventToBinding(mouse.scroll(const Offset(0, 100)));
+          await tester.pump();
+          expect(position().pixels, 100, reason: '$target');
+        }
       },
       location: '/simulacoes/carteira/$portfolioId/editar',
       size: const Size(1280, 800),

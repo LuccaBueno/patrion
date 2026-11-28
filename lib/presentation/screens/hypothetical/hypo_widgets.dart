@@ -408,21 +408,27 @@ class SectionCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Flexible(
-                  child: Text(title, style: theme.textTheme.titleMedium),
-                ),
-                if (info != null) ...[
-                  const SizedBox(width: 6),
-                  Tooltip(
-                    message: info,
-                    child: Icon(
-                      Icons.info_outline,
-                      size: 16,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
+                // O título ocupa o espaço livre, e o botão fica à direita.
+                Expanded(
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(title, style: theme.textTheme.titleMedium),
+                      ),
+                      if (info != null) ...[
+                        const SizedBox(width: 6),
+                        Tooltip(
+                          message: info,
+                          child: Icon(
+                            Icons.info_outline,
+                            size: 16,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
-                ],
-                const Spacer(),
+                ),
                 ?trailing,
               ],
             ),

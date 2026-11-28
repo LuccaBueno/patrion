@@ -6,7 +6,9 @@
 
 - Schema versão 1 (Fase 2, 17/10/2026): `dev_identity`, `dev_settings` e `shared_settings`.
 - Schema versão 2 (Fase 3, 17/10/2026): `institutions`, `accounts`, `assets`, `fixed_income_terms`, `operations` e `manual_valuations`, com os campos e índices descritos em §3, mais índice em `hlc` em todas. As colunas que referenciam outras tabelas são chaves estrangeiras (`PRAGMA foreign_keys = ON`). Migração 1 → 2 só cria tabelas e índices; o backup automático antes dela está em §9.
-- Schema versão 3 (Fase 5, 17/10/2026): `asset_aliases`, `hypo_portfolios`, `hypo_holdings`, `hypo_cashflow_rules`, `hypo_scenarios` (só as tabelas, para o save já levá-las; telas e cálculos na F9, DECISIONS D-29), `dev_sync_peers`, `dev_sync_history` e `dev_backups`. Migração 2 → 3 só cria tabelas e índices. `hypo_runs` continua planejada (F9).
+- Schema versão 3 (Fase 5, 17/10/2026): `asset_aliases`, `hypo_portfolios`, `hypo_holdings`, `hypo_cashflow_rules`, `hypo_scenarios` (só as tabelas, para o save já levá-las; telas e cálculos na F9, DECISIONS D-29), `dev_sync_peers`, `dev_sync_history` e `dev_backups`. Migração 2 → 3 só cria tabelas e índices.
+- Schema versão 4 (Fase 6): tabelas de mercado (`mkt_`) e `dev_provider_state`. Migração 3 → 4 só cria tabelas.
+- Schema versão 5 (Fase 9, 20/11/2026): `hypo_runs`, sem a coluna `series_json` (§5; DECISIONS D-66). Migração 4 → 5 só cria a tabela e os índices (`hypo_runs_hlc`, `hypo_runs_portfolio`). As tabelas `hypo_portfolios`, `hypo_holdings` e `hypo_cashflow_rules` passaram a ser usadas pelas telas da F9; `hypo_scenarios` fica para a F10.
 
 As demais tabelas descritas abaixo ainda são planejadas, cada uma com nova versão de schema e migração. Posições e totais ainda não usam as tabelas `drv_` (§7): são recalculados em memória (DECISIONS D-20).
 
@@ -228,12 +230,12 @@ Ficam em tabelas próprias com prefixo `hypo_`. **Nenhuma consulta da carteira r
 | `start_date` | TEXT | |
 | `base_currency` | TEXT | |
 | `initial_capital` | TEXT | Decimal |
-| `composition_mode` | TEXT | `weight` ou `quantity` |
+| `composition_mode` | TEXT | `weight`, `amount` (valor por ativo, F9) ou `quantity` |
 | `benchmark_json` | TEXT NULL | Ativos ou índices de comparação |
-| `rebalance_json` | TEXT | Regra (nenhuma, periódica, banda) |
-| `assumptions_json` | TEXT | Premissas (custos, proventos reinvestidos ou não, regra de execução) |
+| `rebalance_json` | TEXT | Regra: `{"kind": "none"}`, `{"kind": "periodic", "period": "monthly|quarterly|semiannual|annual"}` ou `{"kind": "band", "band_pct": "5"}` |
+| `assumptions_json` | TEXT | Premissas: `cost_pct`, `fixed_cost`, `allow_fractions`, `dividends` (`reinvest`/`withdraw`), `jcp_tax_pct`, `cash_pct` e `execution` (`close_same_day`) |
 | `methodology` | TEXT NULL | |
-| `archived_at` | TEXT NULL | |
+| `archived_at` | TEXT NULL | Instante UTC do arquivamento |
 | `duplicated_from_id` | TEXT NULL | |
 
 ### `hypo_holdings`
@@ -257,7 +259,7 @@ Ficam em tabelas próprias com prefixo `hypo_`. **Nenhuma consulta da carteira r
 | `frequency` | TEXT | `monthly`, `quarterly`, `yearly`, `once` |
 | `amount` | TEXT NULL | Decimal (valor fixo) |
 | `pct` | TEXT NULL | Decimal (percentual do patrimônio) |
-| `adjustment` | TEXT | `none`, `ipca`, `fixed_rate` |
+| `adjustment` | TEXT | `none` ou `ipca` (`fixed_rate` ficou de fora: a tabela não tem a taxa) |
 | `start_date` / `end_date` | TEXT | `end_date` nulo = sem fim |
 
 ### `hypo_scenarios`
@@ -274,7 +276,7 @@ Cenários de projeção (pessimista, base, otimista e personalizados).
 
 ### `hypo_runs`
 
-Cada execução de backtest, projeção ou simulador, com tudo o que é preciso para reproduzi-la (SPEC §13.10).
+Cada execução de backtest, projeção ou simulador, com tudo o que é preciso para reproduzi-la (SPEC §13.10). Criada no schema 5 (F9). A série diária **não é guardada**: é recalculada a partir de `params_json` e dos dados `mkt_`, offline (DECISIONS D-66).
 
 | Campo | Tipo | Observação |
 |---|---|---|
@@ -286,8 +288,7 @@ Cada execução de backtest, projeção ou simulador, com tudo o que é preciso 
 | `data_fingerprint_json` | TEXT | Fontes, datas de referência e de coleta dos dados usados |
 | `app_version` | TEXT | |
 | `engine_version` | TEXT | Versão do motor de cálculo |
-| `summary_json` | TEXT | Resultados resumidos |
-| `series_json` | TEXT NULL | Série do patrimônio (compactável), guardada para exibição offline. É recalculável a partir de `params_json` e dos dados de mercado, por isso **não vai no save** por padrão; a exportação só a inclui se o usuário marcar a opção (desmarcada por padrão). Na importação, a série ausente é recalculada sob demanda. |
+| `summary_json` | TEXT | Resultados resumidos e `digest` (SHA-256 dos pontos e negociações, para conferir a reprodução) |
 | `warnings_json` | TEXT | Lacunas, eventos suspeitos, limitações |
 
 ## 6. Dados de mercado (`mkt_`, não sincronizáveis por HLC)
@@ -342,7 +343,7 @@ Podem ser apagadas a qualquer momento. São recalculadas a partir da operação 
 - O catálogo `assets` e os dados `mkt_` são compartilhados, porque descrevem instrumentos e mercado, não posições.
 - Os derivados (`drv_`) só são calculados a partir das tabelas reais. Resultados hipotéticos ficam em `hypo_runs`.
 - O dashboard real só lê `drv_` e as tabelas reais.
-- Testes obrigatórios (F9): criar e executar uma carteira hipotética não altera nenhuma linha das tabelas reais nem dos `drv_`.
+- Teste (F9, `test/application/hypothetical/hypo_services_test.dart`): criar e executar uma carteira hipotética não altera nenhuma linha das tabelas reais. Um ativo usado numa carteira hipotética não pode ser excluído do catálogo.
 
 ## 9. Migrações
 

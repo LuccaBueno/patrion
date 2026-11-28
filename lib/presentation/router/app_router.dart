@@ -177,13 +177,21 @@ GoRouter createRouter({String initialLocation = Routes.dashboard}) {
               GoRoute(
                 path: 'carteira/:id',
                 pageBuilder: (context, state) => _page(
-                  HypoDetailScreen(portfolioId: state.pathParameters['id']!),
+                  // Uma tela por carteira: o resultado de uma não aparece na
+                  // outra.
+                  HypoDetailScreen(
+                    key: ValueKey(state.pathParameters['id']),
+                    portfolioId: state.pathParameters['id']!,
+                  ),
                 ),
                 routes: [
                   GoRoute(
                     path: 'editar',
                     pageBuilder: (context, state) => _page(
-                      HypoEditorScreen(portfolioId: state.pathParameters['id']),
+                      HypoEditorScreen(
+                        key: ValueKey('editar-${state.pathParameters['id']}'),
+                        portfolioId: state.pathParameters['id'],
+                      ),
                     ),
                   ),
                 ],

@@ -4,6 +4,30 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 
 ## [Não lançado]
 
+## [1.6.0] - 2026-11-20
+
+Carteiras hipotéticas e backtest (Fase 9).
+
+### Adicionado
+
+- **Simulações** no menu: monte carteiras hipotéticas por percentual, valor ou quantidade, com caixa, custos, proventos reinvestidos ou retirados, IR do JCP, rebalanceamento (mensal, trimestral, semestral, anual ou por banda) e aportes e saques (fixos, reajustados pelo IPCA ou em % do patrimônio). Elas podem ser criadas, editadas, duplicadas, renomeadas, arquivadas e excluídas.
+- **Composição:** o que a carteira compraria numa data, com as quantidades teóricas, a sobra dos arredondamentos, os custos, a distribuição por classe, país e moeda e a concentração.
+- **Backtest** com o histórico, os proventos e os eventos já guardados:
+  - patrimônio e dinheiro aplicado separados;
+  - retorno total (TWR), retorno só de preço, anualizado, CAGR, TIR, volatilidade e queda máxima;
+  - comparação com os índices em base 100, de onde veio o resultado (valorização, câmbio, proventos, custos e fluxos), resultado por ativo e alocação ao longo dos anos;
+  - negociações teóricas (nunca ordens reais) e avisos de lacunas nos dados.
+- **Execuções guardadas:** cada backtest guarda os parâmetros e os dados usados (fonte e datas). "Refazer e conferir" diz se o resultado é idêntico.
+- **Comparar** duas ou mais carteiras hipotéticas e índices no mesmo período.
+- "Ativo fora da lista": inclui um ativo no catálogo pelo código, sem operação na carteira real, e baixa o histórico dele em segundo plano.
+
+### Observações
+
+- Tudo nas Simulações é hipotético: resultados passados não garantem resultados futuros, e nada ali altera a carteira real.
+- O banco passa para a versão 5 (só uma tabela nova). O app faz um backup automático antes de migrar.
+- A fonte da B3 traz só os últimos 12 meses de rendimentos de FII. Antes disso, o backtest fica sem os rendimentos e mostra um aviso.
+- O IR sobre vendas não é calculado, e o caixa da carteira hipotética não rende.
+
 ## [1.5.0] - 2026-11-14
 
 Importação dos extratos da B3 (parte da Fase 11).

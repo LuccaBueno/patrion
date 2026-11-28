@@ -369,3 +369,54 @@ A Movimentação da B3 traz a **quantidade creditada ou debitada** no evento, n�
 - Se `P ≤ 0`, a posição antes do evento é desconhecida e o evento não é importado. Com o extrato de Posição, se a quantidade final do ativo não bater com a Posição, o histórico está incompleto e os eventos do ativo também ficam de fora.
 
 **Saldo inicial proposto:** `diferença = quantidade na Posição − quantidade depois da importação` (sem os eventos excluídos). Se `diferença > 0`, a prévia propõe uma compra marcada como saldo inicial, com essa quantidade e o preço médio informado pelo usuário, na data do primeiro lançamento importado do ativo (gravada antes dos lançamentos do dia).
+
+## 16. Backtest das carteiras hipotéticas (`Backtest`, `lib/domain/hypothetical/backtest.dart`; F9, D-66)
+
+Tudo é calculado com `Decimal` (20 casas, `DecimalMath`) e exibido com 2 casas. É hipotético (regra 3).
+
+### 16.1 Calendário e preços
+
+- Pregões: as datas com fechamento de algum ativo, de `início efetivo` até o fim. `início efetivo = máx(início pedido, primeiro fechamento de cada ativo, primeiro câmbio de cada moeda)`.
+- Preço de um ativo em `t`: o último fechamento unitário (`PriceSeries.closes`) até `t`. Preço na moeda-base: `p × câmbio(t)`, com `câmbio(t) = PTAX→BRL(moeda, t) ÷ PTAX→BRL(base, t)`, cada uma a última até `t`.
+- Patrimônio `V(t) = caixa + a receber + Σ qᵢ × pᵢ(t) × câmbioᵢ(t)`.
+
+### 16.2 Composição e negociações
+
+- Pesos-alvo `wᵢ`: na composição por percentual, `wᵢ = %ᵢ ÷ 100` e o caixa-alvo é `c = %caixa ÷ 100`, com `Σ%ᵢ + %caixa = 100`. Por valor ou quantidade, os pesos são os da compra inicial: `wᵢ = valorᵢ ÷ V`, `c = caixa ÷ V`.
+- Custo de uma negociação de valor `B`: `custo = B × custo% ÷ 100 + custo fixo`.
+- Compra com orçamento `O` (custos incluídos): `B = (O − fixo) × 100 ÷ (100 + custo%)` e `q = arredondar(B ÷ p)`. O arredondamento é para baixo: inteiro sem frações, 8 casas em cripto e exato com frações. O caixa diminui `q × p + custo(q × p)`.
+- Venda de `q`: o caixa aumenta `q × p − custo(q × p)`.
+- Rebalanceamento: com `V` no fechamento, vende `arredondar((valorᵢ − V × wᵢ) ÷ p)` dos que passaram do alvo. Depois compra o que falta, `Fᵢ = V × wᵢ − valorᵢ`, com `disponível = caixa − V × c`. Se `Σ(Fᵢ + custo(Fᵢ)) > disponível`, cada orçamento vira `disponível × (Fᵢ + custo(Fᵢ)) ÷ Σ(...)`.
+- Banda de `b` p.p.: rebalanceia quando algum `|valorᵢ ÷ V − wᵢ| > b ÷ 100`. Periódico: quando o pregão está num período (mês, trimestre, semestre ou ano) diferente do pregão anterior.
+- `CASOS_DE_TESTE.md` §8: 1.000 em 50/50, com X de 10 → 20 → 10 e Y sempre 10. Sem rebalanceamento, o patrimônio é 1.000 → 1.500 → 1.000. Com o rebalanceamento em t1, a carteira fica com 37,5 X e 75 Y e termina em 1.125.
+
+### 16.3 Eventos e proventos
+
+- Na data ex `t` (eventos com `ex ∈ (pregão anterior, t]`, exceto os `suspect`):
+  - Provento de `D` por ação: `bruto = q(t−1) × D × câmbio(t)`; `IR = bruto × IR% ÷ 100` só no JCP; `líquido = bruto − IR` vai para **a receber**.
+  - Desdobramento, grupamento ou bonificação de fator `f`: `q ← q × f`. Sem frações, `q ← piso(q)`, e `(q − piso(q)) × p(t) × câmbio(t)` vai para o caixa sem custo.
+- No pagamento (`data de pagamento`, ou a data ex sem ela), o líquido sai do a receber e:
+  - reinvestir: entra no caixa e compra o mesmo ativo com orçamento = líquido;
+  - retirar: sai da carteira como fluxo do investidor.
+
+### 16.4 Aportes e saques
+
+- Datas agendadas: `início + k × meses` (mensal 1, trimestral 3, anual 12; "uma vez" só o início), até o fim da regra. Cada uma é executada no primeiro pregão a partir dela.
+- Valor fixo reajustado pelo IPCA: `valor × Π(1 + IPCAₘ ÷ 100)` dos meses `m` desde o mês do início da regra com `dia 15 de m+1 ≤ t`. Percentual: `V(t) × pct ÷ 100`.
+- Aporte: entra no caixa e compra `aporte × wᵢ` de cada ativo. Saque: sai do caixa e, se faltar `F`, vende de cada ativo `(F × valorᵢ ÷ Σvalor + fixo) × 100 ÷ (100 − custo%)` (arredondado para cima). O saque fica limitado ao caixa resultante, com aviso.
+
+### 16.5 Retornos e risco
+
+- **TWR (retorno total):** `FORMULAS.md` §8.3, com o fluxo do dia `fluxo(t) = aportes − saques − proventos retirados`, valor antes do fluxo `V(t) − fluxo(t)`. Proventos retirados contam no retorno.
+- **Retorno de preço:** o mesmo produto, sem os proventos reconhecidos no dia: `fator(t) = (V(t) − fluxo(t) − proventos líquidos com data ex em t) ÷ V(t−1)`.
+- TWR anualizado (acima de 366 dias): `(1 + TWR)^(365 ÷ dias) − 1`. CAGR: o mesmo com `V(fim) ÷ capital`, sem descontar os fluxos.
+- **TIR (MWR):** XIRR (§5) de `−capital` no início, `−aporte`, `+saque`, `+provento retirado` nas datas e `+V(fim)`.
+- Volatilidade e queda máxima: §11 sobre o índice do TWR.
+- **Lucro ou prejuízo** = `V(fim) − capital − aportes + saques + proventos retirados`.
+
+### 16.6 Decomposição e índices
+
+- Por ativo e por pregão, com `q′` a quantidade depois dos eventos do dia: `variação = q′ × p(t) × câmbio(t) − q(t−1) × p(t−1) × câmbio(t−1)`, `câmbio = q′ × p(t) × (câmbio(t) − câmbio(t−1))` e `valorização = variação − câmbio`.
+- Identidade: `V(fim) − capital = (aportes − saques − retirados) + Σ valorização + Σ câmbio + proventos líquidos − custos`.
+- Índices: níveis de §3.3 convertidos para a moeda-base pela PTAX; base 100 no primeiro pregão e retorno até o último dado do índice (nunca depois do fim). A carteira é comparada pelo TWR até a mesma data.
+- Prévia da composição: o mesmo motor num pregão só (o último até a data pedida), sem fluxos nem rebalanceamento.

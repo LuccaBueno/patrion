@@ -457,6 +457,8 @@ Retorno na moeda original e em BRL, separando o efeito cambial.
 
 ## 13. Carteiras hipotéticas
 
+**Situação:** §13.1 a §13.6 e §13.9 a §13.11 foram entregues na F9 (versão 1.6.0, DECISIONS D-66, `FORMULAS.md` §16). As regras de execução, eventos, proventos, câmbio e reprodutibilidade estão na D-66. A projeção (§13.7) fica na F10 e o avançado (§13.8), na F14.
+
 ### 13.1 Gestão
 
 **Ações disponíveis:** criar, editar, duplicar, renomear, arquivar e excluir.
@@ -668,7 +670,7 @@ Cada indicador traz fórmula, unidade, período, fonte e limitações.
 
 - Em português brasileiro, pensada para desktop, com navegação lateral.
 - As telas aparecem conforme as fases forem implementadas.
-- **Menu lateral (ajuste M-02, DECISIONS D-43):** em cima, só as telas de uso diário. Na 1.2.0: Painel, Carteira e Operações (Cadastros saiu do menu no ajuste M-06 e virou Configurações → Corretoras e ativos). A F8 (1.3.0) acrescentou **Desempenho** e **Renda passiva**; no ajuste M-11 (1.4.0, DECISIONS D-60) o Desempenho saiu do menu e virou abas do Painel. Menu na 1.4.0: **Painel, Carteira, Renda passiva, Operações**. As fases seguintes (Hipotéticas, Simuladores) entram aqui, antes de Operações. No rodapé, depois de um divisor: **Sincronizar** (leva direto à exportação e importação do save, com uma marca quando a última sincronização com outro computador tem 7 dias ou mais) e **Configurações**, sempre por último.
+- **Menu lateral (ajuste M-02, DECISIONS D-43):** em cima, só as telas de uso diário. Na 1.2.0: Painel, Carteira e Operações (Cadastros saiu do menu no ajuste M-06 e virou Configurações → Corretoras e ativos). A F8 (1.3.0) acrescentou **Desempenho** e **Renda passiva**; no ajuste M-11 (1.4.0, DECISIONS D-60) o Desempenho saiu do menu e virou abas do Painel. Menu na 1.4.0: **Painel, Carteira, Renda passiva, Operações**. A F9 (1.6.0) acrescentou **Simulações**, antes de Operações. Os Simuladores (F10) entram nessa tela. No rodapé, depois de um divisor: **Sincronizar** (leva direto à exportação e importação do save, com uma marca quando a última sincronização com outro computador tem 7 dias ou mais) e **Configurações**, sempre por último.
 - **Configurações** tem seções: Geral (tema e preferências), Segurança (senha, Windows Hello, inatividade, chave de recuperação), Fontes de dados (chaves, cota da brapi, intervalo), Backup (manual, restauração, lista), Sincronização (save, computadores, histórico) e Sobre (versão, atualizações, licenças e pastas). Avisos que levavam a Backup ou Fontes de dados abrem a seção correspondente.
 
 **Telas**
@@ -688,7 +690,8 @@ Situação na 1.4.0 (F8 e ajustes M-10 a M-12): existem Painel (§8, com as abas
 - **Desempenho (F8, DECISIONS D-53 a D-55):** desde a 1.4.0 são as abas Rentabilidade (tabela mês × ano), Comparação (§12.5) e Risco (§12.6) do Painel, com o seletor de período de §8.
 - **Renda passiva (F8, §12.7, DECISIONS D-56):** totais, meses, calendário e lançamento dos proventos pagos.
 - Operações (lista com busca e filtros, edição e exclusão).
-- Carteiras hipotéticas (F9) e Simuladores (F10), com identificação visual própria.
+- **Simulações (F9, §13, DECISIONS D-66):** lista das carteiras hipotéticas (`/simulacoes`, com as arquivadas à parte), editor (`/simulacoes/nova` e `/simulacoes/carteira/:id/editar`), página da carteira com as abas **Composição** (prévia da compra numa data: quantidades teóricas, sobra, custos, distribuição por classe, país e moeda, concentração), **Backtest** (período, números, patrimônio × aplicado, base 100 × índices, decomposição, por ativo, alocação por ano, negociações teóricas, avisos e dados usados) e **Execuções** (guardadas, com "Refazer e conferir"), e **Comparar** (`/simulacoes/comparar`). Toda tela tem a faixa "Simulação hipotética", o selo "HIPOTÉTICO" nos resultados e a cor das simulações nos gráficos.
+- Simuladores (F10), com identificação visual própria.
 - Relatórios e Alertas (F13).
 - Configurações, com Geral, Segurança, Fontes de dados, Corretoras e ativos, Backup, Sincronização e Sobre como seções.
 
@@ -1042,9 +1045,28 @@ Pronto quando:
 - a Renda passiva separa recebido, anunciado e projetado, e lançar os proventos pagos da B3 grava as operações só depois da confirmação, sem duplicar os já registrados;
 - as telas novas cabem em 1280 px, e o CI está verde.
 
-**F9. Carteiras hipotéticas e backtest**
+**F9. Carteiras hipotéticas e backtest** — concluída na versão 1.6.0 (20/11/2026; DECISIONS D-66)
 
-§13.1 a §13.6 e §13.9 a §13.11.
+§13.1 a §13.6 e §13.9 a §13.11, sem redução de escopo.
+
+Entregue:
+
+- [x] Gestão (§13.1): criar, editar, duplicar, renomear, arquivar e excluir, com nome, descrição, objetivo, data inicial, moeda-base (BRL ou USD), capital, composição, premissas, índices de comparação, regra de rebalanceamento, aportes e saques, execuções e metodologia.
+- [x] Composição (§13.2): por percentual (com caixa; soma 100%), por valor ou por quantidade (o resto em caixa). Prévia numa data com quantidades teóricas, sobra dos arredondamentos, custos, distribuição por classe, país e moeda e concentração.
+- [x] Backtest (§13.3): período, capital, ativos e pesos; aportes e saques mensais, trimestrais, anuais ou únicos (fixos, reajustados pelo IPCA ou percentuais); proventos reinvestidos ou retirados; custos (% e fixo) e IR do JCP; rebalanceamento; índices e moeda-base. Saídas: patrimônio × aplicado, TWR, retorno de preço, anualizado, CAGR, TIR, valores inicial e final, aportes, saques, proventos, lucro, volatilidade, queda máxima, alocação ao longo do tempo, índices em base 100, resultado por ativo e decomposição (valorização, proventos, câmbio, custos e fluxos).
+- [x] Rebalanceamento (§13.4): nenhum, mensal, trimestral, semestral, anual ou por banda; compras e vendas teóricas com custos, nunca ordens reais.
+- [x] Comparação (§13.5): duas ou mais carteiras e índices no mesmo gráfico, no período em comum, pelo TWR, com o aviso quando capital, moeda, fluxos ou rebalanceamento diferem.
+- [x] Rigor (§13.6): só dados guardados e identificados, sem look-ahead, execução no fechamento do dia, retorno de preço × total, eventos e proventos da B3 (os suspeitos não são aplicados), câmbio pela PTAX e avisos de lacunas, de ativo sem dados até o fim, de proventos guardados só em parte do período e de saltos sem evento. A metodologia documenta o viés de sobrevivência.
+- [x] Separação (§13.9): tabelas `hypo_` e serviços próprios; a faixa "Simulação hipotética" e a cor das simulações nas telas; save com as tabelas separadas; funciona offline.
+- [x] Reprodutibilidade (§13.10): cada execução guarda parâmetros, dados usados (fonte e datas), versões e a impressão digital do resultado; "Refazer e conferir" diz se é idêntico.
+- [x] Testes (§13.11): `test/domain/hypothetical/backtest_test.dart` (alocação inicial, preços, proventos e reinvestimento, aportes e saques, custos, rebalanceamento periódico e por banda, câmbio, retorno, datas sem dados, ausência de look-ahead e reprodutibilidade, com os casos de `CASOS_DE_TESTE.md` §7 e §8), `test/application/hypothetical/hypo_services_test.dart` (carteira real intocada, execução refeita) e `test/presentation/hypo_screens_test.dart`.
+
+Pronto quando (cumprido):
+
+- os casos de `CASOS_DE_TESTE.md` §8 passam (1.000 → 1.500 → 1.000; 1.125 com o rebalanceamento) e mudar o preço de t2 não muda as decisões de t1;
+- executar e criar carteiras hipotéticas não altera nenhuma linha das tabelas reais;
+- a mesma execução refeita com os mesmos dados dá o mesmo resultado;
+- as telas cabem em 1280 px e o CI está verde.
 
 **F10. Projeções e simuladores**
 
