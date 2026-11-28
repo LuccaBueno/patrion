@@ -15,7 +15,11 @@ class ReferenceRate {
     required this.source,
     required this.collectedAt,
     required this.description,
+    this.monthly = false,
   });
+
+  /// Série mensal: a data de referência é o mês.
+  final bool monthly;
 
   /// Taxa ao ano em %.
   final Decimal annualPct;
@@ -97,6 +101,7 @@ class ReferenceRatesService {
       source: last.source,
       collectedAt: last.collectedAt,
       description: 'IPCA acumulado em 12 meses',
+      monthly: true,
     );
   }
 }

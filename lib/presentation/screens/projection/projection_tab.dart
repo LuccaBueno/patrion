@@ -313,8 +313,6 @@ class _ProjectionTabState extends ConsumerState<ProjectionTab> {
       key: const Key('projection-tab'),
       padding: const EdgeInsets.symmetric(vertical: 16),
       children: [
-        const HypoBanner(text: HypoBanner.projectionText),
-        const SizedBox(height: 12),
         _controls(),
         _assumptionsCard(),
         ListenableBuilder(
@@ -737,7 +735,7 @@ class _ProjectionResults extends StatelessWidget {
               if (!real)
                 ChartLine(
                   label: 'Aplicado',
-                  color: theme.colorScheme.outline,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   dash: const [4, 3],
                   points: series(results.first, (pt) => pt.invested),
                 ),

@@ -26,7 +26,7 @@ enum ReturnMode implements Coded {
   final String code;
 
   String get label => switch (this) {
-    ReturnMode.prefixed => 'Taxa fixa (% a.a.)',
+    ReturnMode.prefixed => 'Taxa fixa',
     ReturnMode.cdiPct => '% do CDI',
     ReturnMode.ipcaPlus => 'IPCA + % a.a.',
   };
@@ -56,11 +56,11 @@ enum TaxRule implements Coded {
   final String code;
 
   String get label => switch (this) {
-    TaxRule.regressive => 'Regressivo (renda fixa)',
+    TaxRule.regressive => 'Regressivo',
     TaxRule.exempt => 'Isento',
-    TaxRule.flat15 => '15% sobre o ganho',
-    TaxRule.flat20 => '20% sobre o ganho',
-    TaxRule.custom => 'Outra alíquota',
+    TaxRule.flat15 => '15% do ganho',
+    TaxRule.flat20 => '20% do ganho',
+    TaxRule.custom => 'Outra',
   };
 
   /// Alíquota em % para um prazo de [days] dias corridos.
@@ -95,7 +95,7 @@ enum Liquidity implements Coded {
     Liquidity.daily => 'Diária',
     Liquidity.short => 'D+1 a D+2',
     Liquidity.month => 'Até 30 dias',
-    Liquidity.maturity => 'Só no vencimento',
+    Liquidity.maturity => 'No vencimento',
   };
 }
 

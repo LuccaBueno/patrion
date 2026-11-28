@@ -273,7 +273,7 @@ class _Result extends StatelessWidget {
               ),
               ChartLine(
                 label: 'Objetivo',
-                color: Theme.of(context).colorScheme.outline,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 dash: const [4, 3],
                 points: [
                   (today, r.nominalTarget),

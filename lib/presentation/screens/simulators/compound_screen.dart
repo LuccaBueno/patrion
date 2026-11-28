@@ -243,7 +243,7 @@ class _Result extends StatelessWidget {
               ),
               ChartLine(
                 label: 'Aplicado',
-                color: scheme.outline,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 dash: const [4, 3],
                 points: [
                   for (final p in r.points)

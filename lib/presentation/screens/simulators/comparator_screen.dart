@@ -422,7 +422,7 @@ class _OptionRow extends StatelessWidget {
     final rateSuffix = switch (o.mode) {
       ReturnMode.prefixed => '% a.a.',
       ReturnMode.cdiPct => '% do CDI',
-      ReturnMode.ipcaPlus => '% a.a. + IPCA',
+      ReturnMode.ipcaPlus => '% + IPCA',
     };
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
@@ -467,7 +467,7 @@ class _OptionRow extends StatelessWidget {
                   ),
                 ),
                 SizedBox(
-                  width: 200,
+                  width: 170,
                   child: Choice<TaxRule>(
                     label: 'IR',
                     value: o.tax,
@@ -507,7 +507,7 @@ class _OptionRow extends StatelessWidget {
                   ),
                 ),
                 SizedBox(
-                  width: 160,
+                  width: 175,
                   child: Choice<Liquidity>(
                     label: 'Liquidez',
                     value: o.liquidity,

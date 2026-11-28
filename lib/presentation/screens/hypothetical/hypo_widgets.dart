@@ -20,6 +20,12 @@ class HypoBanner extends StatelessWidget {
       'futuros; não é previsão nem recomendação. Nada aqui altera a sua '
       'carteira real.';
 
+  /// Página de uma carteira hipotética, com o backtest e a projeção (F10).
+  static const portfolioText =
+      'Simulação hipotética: o backtest usa dados passados, que não garantem '
+      'resultados futuros, e a projeção usa só as suas premissas. Não é '
+      'previsão nem recomendação. Nada aqui altera a sua carteira real.';
+
   /// Projeções e simuladores (F10): só premissas, sem dados passados.
   static const projectionText =
       'Projeção hipotética, feita só com as premissas informadas: não é '

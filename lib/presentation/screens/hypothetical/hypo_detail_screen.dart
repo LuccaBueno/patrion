@@ -100,7 +100,7 @@ class _HypoDetailScreenState extends ConsumerState<HypoDetailScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const HypoBanner(),
+              const HypoBanner(text: HypoBanner.portfolioText),
               TabBar(
                 controller: _tabs,
                 isScrollable: true,

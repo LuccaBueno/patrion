@@ -255,17 +255,23 @@ class ReferenceHint extends ConsumerWidget {
     }
     final source =
         ProviderCatalog.byCode(rate.source)?.shortName ?? rate.source;
-    return Wrap(
-      crossAxisAlignment: WrapCrossAlignment.center,
+    final when = rate.monthly
+        ? 'até ${Fmt.monthYear(rate.refDate)}'
+        : Fmt.date(rate.refDate);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Tooltip(
-          message:
-              '${rate.description}. Referência de ${Fmt.date(rate.refDate)}, '
-              'fonte $source. Não é previsão.',
-          child: Text(
-            '$label guardado: ${pct(rate.annualPct)} a.a. '
-            '(${Fmt.date(rate.refDate)}, $source)',
-            style: style,
+        Flexible(
+          child: Tooltip(
+            message:
+                '${rate.description}, $when, fonte $source (coletado em '
+                '${rate.collectedAt.substring(0, 10)}). É um dado guardado, '
+                'não uma previsão.',
+            child: Text(
+              '$label: ${pct(rate.annualPct)} a.a. ($when)',
+              style: style,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
         ),
         TextButton(
@@ -273,6 +279,7 @@ class ReferenceHint extends ConsumerWidget {
           style: TextButton.styleFrom(
             visualDensity: VisualDensity.compact,
             padding: const EdgeInsets.symmetric(horizontal: 6),
+            minimumSize: const Size(0, 28),
           ),
           onPressed: () => onUse(DecimalMath.roundHalfUp(rate.annualPct)),
           child: const Text('Usar'),

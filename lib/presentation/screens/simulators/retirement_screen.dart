@@ -210,7 +210,6 @@ class _Result extends StatelessWidget {
     String money(Decimal v) => Fmt.money(v, 'BRL');
     final input = r.input;
     final gap = r.gap;
-    final scheme = Theme.of(context).colorScheme;
     final retireMonth = (input.retireAge - input.currentAge) * 12;
     return Column(
       key: const Key('ret-result'),
@@ -301,7 +300,7 @@ class _Result extends StatelessWidget {
               if (r.requiredWealth != null)
                 ChartLine(
                   label: 'Necessário na aposentadoria',
-                  color: scheme.outline,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   dash: const [4, 3],
                   points: [
                     (today, r.requiredWealth!),
