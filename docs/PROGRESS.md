@@ -29,6 +29,7 @@ Atualizado pelo Claude ao final de cada fase ou sessão.
    - `dart format` sem mudanças; `flutter analyze` sem problemas.
    - `flutter test` com **735 testes passando** (8 capturas manuais puladas), 46 deles novos: 18 da projeção, 19 dos simuladores, 4 de serviço (com a carteira real intocada) e 5 de tela.
    - `flutter build windows --release` compilou, com o `patrion.exe` na versão 1.7.0+10.
+   - **CI verde** ([run 46106315637](https://github.com/LuccaBueno/patrion/actions/runs/46106315637), commit `b4cfe95`: formatação, análise, testes e build release).
    - **No app real** (build release no scratchpad com a cópia dos dados; o seu banco não foi tocado), em 1280 × 800 e tema escuro:
      - aba Simuladores;
      - juros compostos: R$ 225.801,28 para 10.000 + 1.000/mês a 10% em 10 anos, que bate com a conta à mão;
