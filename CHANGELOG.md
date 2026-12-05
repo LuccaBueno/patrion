@@ -4,16 +4,21 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 
 ## [Não lançado]
 
+### Adicionado
+
+- **Eventos pendentes** no Painel e na página do ativo: desdobramentos, grupamentos e bonificações já baixados da B3 que não aparecem nas suas operações, com a proporção, a data ex, a quantidade antes e depois e o aviso de fração. O botão "Lançar" abre o editor de operações preenchido para você revisar e confirmar; nada é lançado sozinho.
+- Day trade separado do estoque: a compra e a venda do mesmo ativo, na mesma conta e no mesmo dia, são apuradas pelos preços médios do dia e não mudam o preço médio do que fica na carteira. O resultado continua no lucro realizado e fica guardado à parte, como base para o IR.
+
 ### Corrigido
 
 - "Hoje" do Painel (e a variação do dia na Carteira e na página do ativo) contava como ganho a compra feita no próprio dia: a variação partia do fechamento de ontem também para as cotas compradas hoje. Agora a compra do dia parte do preço pago, a venda do dia termina no preço de venda, e um ativo vendido todo no dia continua no "Hoje".
 - Operações do mesmo dia eram processadas na ordem em que foram digitadas: uma venda lançada antes de uma compra do mesmo dia saía do estoque antigo, mudando o preço médio e o lucro realizado, ou acusava uma falsa "venda maior que a posição". Agora, no mesmo dia, as compras vêm antes das vendas (e só depois vale a ordem de digitação), também na importação da B3.
 - A prévia da importação da B3 calculava a quantidade depois de um grupamento com menos casas decimais que a Carteira. Depois de um grupamento com dízima (por exemplo, 3 para 1), sobravam resíduos como 0,0000000001, que viravam um saldo inicial proposto ou uma falsa "venda maior que a posição". Agora as duas usam a mesma conta.
 
-### Adicionado
+### Observações
 
-- **Eventos pendentes** no Painel e na página do ativo: desdobramentos, grupamentos e bonificações já baixados da B3 que não aparecem nas suas operações, com a proporção, a data ex, a quantidade antes e depois e o aviso de fração. O botão "Lançar" abre o editor de operações preenchido para você revisar e confirmar; nada é lançado sozinho.
-- Day trade separado do estoque: a compra e a venda do mesmo ativo, na mesma conta e no mesmo dia, são apuradas pelos preços médios do dia e não mudam o preço médio do que fica na carteira. O resultado continua no lucro realizado e fica guardado à parte, como base para o IR.
+- O banco não muda: as posições são recalculadas, então a nova ordem do dia e o day trade valem para todo o histórico ao abrir.
+- O day trade é apurado por conta; a Receita apura por CPF, somando as corretoras (fica para o relatório do IR).
 
 ## [1.7.0] - 2026-11-28
 

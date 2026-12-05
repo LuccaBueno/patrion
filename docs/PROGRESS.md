@@ -4,9 +4,31 @@ Atualizado pelo Claude ao final de cada fase ou sessão.
 
 ## Fase atual
 
-**Fase 10 (projeções e simuladores) concluída** em 28/11/2026, como versão 1.7.0, aprovada por você (tag `v1.7.0`; Release em rascunho). Rascunhos da 1.5.0 e da 1.6.0 apagados a seu pedido (tags mantidas). Correção do "Hoje" no `main`, ainda sem versão. **Fase 9 (carteiras hipotéticas e backtest) concluída** em 28/11/2026, como versão 1.6.0. Próximo: F11 (importação CSV e melhorias do save), quando você pedir. **Release 1.5.0 em rascunho** em 20/11/2026 (tag `v1.5.0`; falta você publicar). **Importação dos extratos da B3 concluída** em 14/11/2026, como versão 1.5.0. Falta conferir o formato com os seus arquivos reais (`C:\dev\patrion-dados-b3\` ainda não existia em 20/11/2026). **Versão 1.4.2 publicada** (Release `v1.4.2` publicada em 11/11/2026; conferida em 14/11/2026). **Ajuste M-13 concluído** em 04/11/2026, como versão 1.4.1 (Release publicada). **Ajustes M-10 a M-12 concluídos** em 24/10/2026, como versão 1.4.0 (Release publicada em 04/11/2026). **Fase 8 concluída** em 23/10/2026, como versão 1.3.0 (sem tag nem Release). Escopo aprovado na SPEC §21, com IMA/IDkA e vacância/emissões de FII como "indisponível" e o lançamento dos proventos pagos. Próximo depois da importação: Fase 9 (carteiras hipotéticas e backtest), quando você pedir. A 1.2.0 (M-06 a M-09) e a 1.1.0 (M-01 a M-05) terminaram em 23/10/2026, sem tag nem Release. Pendência sua antiga: Windows Hello (F5B).
+**Itens I-1, I-2, I-4 e I-8 da revisão (`docs/REVISAO.md`) corrigidos** em 05/12/2026, no `main`, ainda sem versão ("Não lançado" no CHANGELOG; sem push nem tag). **Fase 10 (projeções e simuladores) concluída** em 28/11/2026, como versão 1.7.0, aprovada por você (tag `v1.7.0`; Release em rascunho). Rascunhos da 1.5.0 e da 1.6.0 apagados a seu pedido (tags mantidas). Correção do "Hoje" no `main`, ainda sem versão. **Fase 9 (carteiras hipotéticas e backtest) concluída** em 28/11/2026, como versão 1.6.0. Próximo: F11 (importação CSV e melhorias do save), quando você pedir. **Release 1.5.0 em rascunho** em 20/11/2026 (tag `v1.5.0`; falta você publicar). **Importação dos extratos da B3 concluída** em 14/11/2026, como versão 1.5.0. Falta conferir o formato com os seus arquivos reais (`C:\dev\patrion-dados-b3\` ainda não existia em 20/11/2026). **Versão 1.4.2 publicada** (Release `v1.4.2` publicada em 11/11/2026; conferida em 14/11/2026). **Ajuste M-13 concluído** em 04/11/2026, como versão 1.4.1 (Release publicada). **Ajustes M-10 a M-12 concluídos** em 24/10/2026, como versão 1.4.0 (Release publicada em 04/11/2026). **Fase 8 concluída** em 23/10/2026, como versão 1.3.0 (sem tag nem Release). Escopo aprovado na SPEC §21, com IMA/IDkA e vacância/emissões de FII como "indisponível" e o lançamento dos proventos pagos. Próximo depois da importação: Fase 9 (carteiras hipotéticas e backtest), quando você pedir. A 1.2.0 (M-06 a M-09) e a 1.1.0 (M-01 a M-05) terminaram em 23/10/2026, sem tag nem Release. Pendência sua antiga: Windows Hello (F5B).
 
 ## Concluído
+
+### Revisão: itens I-1, I-2, I-4 e I-8 (05/12/2026; sem versão nova)
+
+1. **Implementado** (um commit por item):
+   - **I-1, "Hoje"** (`a889c37`): cada posição guarda as compras e vendas do último dia com negociação (`DayActivity`). A variação do dia soma a quantidade da véspera × (cotação − fechamento anterior), as compras do dia a partir do preço pago e as vendas do dia até o preço de venda (`DayMove`). Um ativo vendido todo no dia continua no "Hoje". FORMULAS §2.4 e §3.1.
+   - **I-2, ordem no mesmo dia e day trade** (`f539211`): no mesmo dia, as operações seguem o grupo do tipo (`OperationType.sameDayRank`: compras antes de vendas) e só depois a ordem de criação, no motor e na prévia da importação da B3. Compra e venda do mesmo ativo, na mesma conta e no mesmo dia, são apuradas como day trade pelos preços médios do dia, sem mexer no preço médio do estoque (`Position.dayTradePnl`, `PortfolioState.dayTrades`). FORMULAS §1.1 e §1.5; D-68.
+   - **I-8, precisão do desdobramento** (`e0d76b3`): `Splits.apply` é a única conta da quantidade depois de desdobramento ou grupamento, usada pelo motor e pela prévia da B3 (antes, 20 contra 10 casas). FORMULAS §1.3 e §15.
+   - **I-4, eventos pendentes** (`a238496`): desdobramentos, grupamentos e bonificações já baixados da B3 e não lançados aparecem no Painel e na página do ativo, com proporção, data ex, quantidade antes e depois e aviso de fração. "Lançar" abre o editor de operações preenchido; nada é gravado sem confirmação. FORMULAS §12.1; D-69.
+2. **Arquivos:** novos `lib/domain/portfolio/splits.dart`, `corporate_actions.dart`, `lib/application/portfolio/corporate_action_service.dart` e `lib/presentation/screens/portfolio/pending_events_card.dart`. Alterados: `portfolio_calculator.dart`, `holdings.dart`, `dashboard_metrics.dart`, `portfolio_valuation.dart`, `entities.dart`, `operation_type.dart`, `b3_import_plan.dart`, `operation_dialogs.dart` (modelo de operação nova), `providers.dart`, Painel e página do ativo. Documentos: FORMULAS, DECISIONS (D-68 e D-69), CHANGELOG, REVISAO (itens marcados como resolvidos) e este arquivo.
+3. **Testes** (dados fictícios, datas fixas; telas com o relógio falso de 17/10/2026): novos `test/domain/portfolio/day_change_test.dart` (10), `same_day_order_test.dart` (11, inclusive as 24 ordens de digitação de um dia), `splits_test.dart` (3), `corporate_actions_test.dart` (9) e `test/presentation/pending_events_test.dart` (2), além de 3 testes novos em `b3_import_plan_test.dart` (os dois de precisão falham com a conta antiga, conferido). `dart format` sem mudanças; `flutter analyze` sem problemas; `flutter test` com **775 passando** e 8 pulados (capturas manuais); `flutter build windows --release` compilou.
+4. **Limitações:**
+   - O day trade é apurado por conta; a Receita apura por CPF (I-3).
+   - Os eventos do dia vêm depois das compras do dia (para não mudar as proporções já gravadas pela importação). Uma compra na própria data ex de um desdobramento lançado pela sugestão é processada antes do evento.
+   - Bonificação: o custo atribuído e a fração ficam com você (a fonte da B3 usada não traz o custo). A fração de grupamento também.
+   - Sem alerta de salto na série não ajustada (parte da correção sugerida em I-4).
+   - Não executei o app: a conferência visual do cartão "Eventos pendentes" e do "Hoje" ficou para você.
+5. **Pendências:** os outros itens da revisão (C-1 a decidir, I-3, I-5, I-6, I-7 e as melhorias).
+6. **Como testar:** `flutter run -d windows` (ou `build\windows\x64\runner\Release\patrion.exe`) numa cópia de teste dos dados:
+   - compre hoje um ativo com cotação e confira que o "Hoje" do Painel não mostra ganho pela compra (só a diferença entre a cotação e o preço pago);
+   - lance no mesmo dia uma venda e depois uma compra do mesmo ativo e confira que o preço médio fica igual ao de lançar na ordem inversa;
+   - num ativo da B3 com desdobramento ou bonificação baixados em Fontes de dados e não lançados, confira o cartão "Eventos pendentes" no Painel e na página do ativo, clique em "Lançar", confira os campos e salve;
+   - refaça uma prévia de importação da B3 com um grupamento já registrado e confira que não aparece saldo inicial residual.
 
 ### Rascunhos antigos, tag v1.7.0 e correção do "Hoje" (28/11/2026; sem versão nova)
 
@@ -1292,7 +1314,7 @@ Ver as seções 4 e 5 das Fases 7, 6, 5B, 5, 4, 3, 2 e 1 acima.
 
 ## Próximo passo
 
-Fechar a F7: seu teste do instalador em ambiente limpo (Windows Sandbox) e a autorização para criar a tag `v1.0.0`, que gera a Release em rascunho para você revisar e publicar. Depois, Fase 8 (classes, benchmarks, risco e renda passiva).
+Seu teste manual das correções I-1, I-2, I-4 e I-8 (acima). Depois, os demais itens da revisão (`docs/REVISAO.md`) ou a F11, quando você pedir.
 
 ## Histórico de sessões
 
@@ -1309,3 +1331,4 @@ Fechar a F7: seu teste do instalador em ambiente limpo (Windows Sandbox) e a aut
 | 2026-11-04 | v1.4.0 | M-10 a M-12 marcados como feitos; testes sem depender da data real (simulação em 12 datas); tag v1.4.0 movida para `4c3d106` e Release em rascunho |
 | 2026-11-04 | v1.4.1 | M-13: causa do BTC sem cotação corrigida, criptomoedas no cadastro rápido, valor total pago, 8 casas, tipos de custódia e botão de correção; relógio injetado nas telas |
 | 2026-11-04 | v1.4.1 | Push do `main`, `dist\` regenerado em cópia limpa, tag `v1.4.1` em `bca83b8` e Release em rascunho |
+| 2026-12-05 | Revisão | I-1 ("Hoje" com compras do dia), I-2 (ordem no mesmo dia e day trade), I-4 (eventos em ações pendentes) e I-8 (precisão do desdobramento); 775 testes passando e build compilando; sem push nem tag |
