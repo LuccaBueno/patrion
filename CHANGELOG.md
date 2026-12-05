@@ -4,6 +4,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 
 ## [Não lançado]
 
+### Corrigido
+
+- "Hoje" do Painel (e a variação do dia na Carteira e na página do ativo) contava como ganho a compra feita no próprio dia: a variação partia do fechamento de ontem também para as cotas compradas hoje. Agora a compra do dia parte do preço pago, a venda do dia termina no preço de venda, e um ativo vendido todo no dia continua no "Hoje".
+
 ## [1.7.0] - 2026-11-28
 
 Projeções e simuladores (Fase 10).

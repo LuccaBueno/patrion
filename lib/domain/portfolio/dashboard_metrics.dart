@@ -31,10 +31,13 @@ class PortfolioDayChange {
     required this.since,
   });
 
-  /// Σ quantidade × (cotação − fechamento anterior).
+  /// Σ variação do dia de cada ativo (`DayMove`): quantidade da véspera ×
+  /// (cotação − fechamento anterior), com as compras do dia a partir do
+  /// preço pago e as vendas do dia até o preço de venda.
   final Decimal amount;
 
-  /// Σ quantidade × fechamento anterior dos ativos considerados.
+  /// Σ quantidade da véspera × fechamento anterior + valor pago nas compras
+  /// do dia.
   final Decimal base;
 
   /// Ativos com a variação calculada e ativos com posição sem ela (sem
@@ -137,16 +140,17 @@ abstract final class DashboardMetrics {
     var missing = 0;
     LocalDate? since;
     for (final h in holdings) {
-      if (!h.isOpen || h.currency != currency) continue;
-      final change = h.marketPrice?.dayChange;
-      if (change == null || h.quantity <= Decimal.zero) {
-        missing++;
+      if (h.currency != currency) continue;
+      final move = h.dayMove;
+      if (move == null) {
+        if (h.isOpen) missing++;
         continue;
       }
+      if (!h.isOpen && move.amount == Decimal.zero) continue;
       covered++;
-      amount += h.quantity * change.perUnit;
-      base += h.quantity * change.from.price;
-      final d = change.from.refDate;
+      amount += move.amount;
+      base += move.base;
+      final d = h.dayPriceChange!.from.refDate;
       if (since == null || d.isBefore(since)) since = d;
     }
     if (covered == 0) return null;

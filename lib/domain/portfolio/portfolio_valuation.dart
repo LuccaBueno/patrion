@@ -117,10 +117,17 @@ abstract final class PortfolioValuator {
     MarketPrice? market,
   ) {
     if (!p.isOpen) {
+      // Encerrada por venda no dia da cotação: guarda a cotação para a
+      // variação do dia (`DayMove`, §2.4).
+      final soldToday =
+          market != null &&
+          market.currency == p.currency &&
+          p.dayActivity?.date == market.refDate;
       return ValuedPosition(
         position: p,
         asset: asset,
         marketValue: Decimal.zero,
+        marketPrice: soldToday ? market : null,
       );
     }
     final usableBalance = balance != null && balance.currency == p.currency

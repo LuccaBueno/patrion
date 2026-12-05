@@ -226,7 +226,7 @@ class _Header extends ConsumerWidget {
     final value = h?.marketValue;
     final profit = h?.profit;
     final appreciation = h?.appreciation;
-    final day = h?.marketPrice?.dayChange;
+    final day = h?.dayPriceChange;
     final dayAmount = h?.dayChangeAmount;
     final busy = ref.watch(marketRefreshProvider).busy;
 

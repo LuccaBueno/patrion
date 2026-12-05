@@ -39,6 +39,8 @@ Revisão do `main` em `707ee5d` (1.7.0 mais a correção do "Hoje"). Nenhum cód
 
 ### I-1. "Hoje" (variação do dia) conta como ganho a compra feita hoje
 
+> **Resolvido** em 05/12/2026 (`DayMove` e `DayActivity`; FORMULAS §2.4 e §3.1; testes em `test/domain/portfolio/day_change_test.dart`).
+
 - **Onde:** `lib/domain/portfolio/dashboard_metrics.dart:130-160` (`dayChange`, linha 147) e `lib/domain/portfolio/holdings.dart:98` (`dayChangeAmount`).
 - **Problema:** a conta é `quantidade atual × (cotação − fechamento anterior)`. A quantidade comprada hoje não estava na carteira ontem, e a vendida hoje não aparece mais. Exemplo: fechamento de ontem R$ 28, compra hoje de 100 cotas a R$ 30, cotação atual R$ 30. O "Hoje" mostra +R$ 200, mas o ganho real é zero.
 - **Impacto:** o número mais visível do Painel fica errado em todo dia com operação, e também na Carteira e em Maiores altas e baixas.

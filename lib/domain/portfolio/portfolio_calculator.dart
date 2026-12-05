@@ -20,6 +20,7 @@ class Position {
     required this.incomeGross,
     required this.incomeNet,
     required this.lastOperationDate,
+    this.dayActivity,
   });
 
   final String accountId;
@@ -39,6 +40,11 @@ class Position {
   final Decimal incomeNet;
   final LocalDate lastOperationDate;
 
+  /// Compras e vendas do último dia com negociação (variação do dia,
+  /// `docs/FORMULAS.md` §2.4). Nulo se a posição nunca teve compra ou venda
+  /// com quantidade.
+  final DayActivity? dayActivity;
+
   /// Preço médio = custo total ÷ quantidade (20 casas, half-even). Nulo sem
   /// quantidade (posições acompanhadas só pelo valor).
   Decimal? get averagePrice =>
@@ -46,6 +52,29 @@ class Position {
 
   /// Ainda tem quantidade ou custo.
   bool get isOpen => quantity != Decimal.zero || totalCost != Decimal.zero;
+}
+
+/// Compras e vendas com quantidade de uma posição num dia, pelo valor
+/// bruto (quantidade × preço, sem custos): a base da variação do dia
+/// (`docs/FORMULAS.md` §2.4).
+class DayActivity {
+  const DayActivity({
+    required this.date,
+    required this.boughtQuantity,
+    required this.boughtAmount,
+    required this.soldQuantity,
+    required this.soldAmount,
+  });
+
+  final LocalDate date;
+
+  /// Compras, aportes e reinvestimentos com quantidade.
+  final Decimal boughtQuantity;
+  final Decimal boughtAmount;
+
+  /// Vendas e resgates com quantidade.
+  final Decimal soldQuantity;
+  final Decimal soldAmount;
 }
 
 /// Tipos de inconsistência encontrados ao recalcular a carteira.
@@ -194,6 +223,11 @@ abstract final class PortfolioCalculator {
       }
       p.lastDate = op.tradeDate;
       final quantity = op.quantity ?? Decimal.zero;
+
+      if ((op.type.isAcquisition || op.type.isDisposal) &&
+          quantity > Decimal.zero) {
+        p.recordTrade(op.tradeDate, op.type.isAcquisition, quantity, amount);
+      }
 
       switch (op.type) {
         case OperationType.buy ||
@@ -360,6 +394,23 @@ class _Acc {
   Decimal incomeGross = Decimal.zero;
   Decimal incomeNet = Decimal.zero;
   late LocalDate lastDate;
+  DayActivity? day;
+
+  void recordTrade(LocalDate date, bool buy, Decimal q, Decimal amount) {
+    final current = day != null && day!.date == date ? day! : null;
+    day = DayActivity(
+      date: date,
+      boughtQuantity:
+          (current?.boughtQuantity ?? Decimal.zero) + (buy ? q : Decimal.zero),
+      boughtAmount:
+          (current?.boughtAmount ?? Decimal.zero) +
+          (buy ? amount : Decimal.zero),
+      soldQuantity:
+          (current?.soldQuantity ?? Decimal.zero) + (buy ? Decimal.zero : q),
+      soldAmount:
+          (current?.soldAmount ?? Decimal.zero) + (buy ? Decimal.zero : amount),
+    );
+  }
 
   Position toPosition() => Position(
     accountId: accountId,
@@ -371,6 +422,7 @@ class _Acc {
     incomeGross: incomeGross,
     incomeNet: incomeNet,
     lastOperationDate: lastDate,
+    dayActivity: day,
   );
 }
 

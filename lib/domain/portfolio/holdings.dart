@@ -3,7 +3,54 @@ import 'package:decimal/decimal.dart';
 import '../../core/money/decimal_math.dart';
 import '../market/market_price.dart';
 import 'entities.dart';
+import 'portfolio_calculator.dart';
 import 'portfolio_valuation.dart';
+
+/// Variação do dia de uma posição (`docs/FORMULAS.md` §2.4): o resultado
+/// do dia e a base sobre a qual ele é medido.
+class DayMove {
+  const DayMove(this.amount, this.base);
+
+  static final zero = DayMove(Decimal.zero, Decimal.zero);
+
+  /// Ganho ou perda do dia.
+  final Decimal amount;
+
+  /// Valor de partida: quantidade da véspera × fechamento anterior + o
+  /// valor pago nas compras do dia.
+  final Decimal base;
+
+  DayMove operator +(DayMove other) =>
+      DayMove(amount + other.amount, base + other.base);
+
+  /// Variação do dia de uma posição com [quantity] cotas hoje, contra a
+  /// variação do preço [change] (`P` = cotação, `F` = fechamento anterior).
+  ///
+  /// Sem compras nem vendas na data da cotação: `Q × (P − F)`, base `Q × F`.
+  /// Com compras (`B` cotas, `VB` pagos) e vendas (`S` cotas, `VS`
+  /// recebidos) na data da cotação, a compra parte do preço pago e a venda
+  /// termina no preço de venda:
+  /// `(Q − B) × (P − F) + (B × P − VB) + (VS − S × F)`, base
+  /// `(Q − B + S) × F + VB`. Negociações depois da data da cotação ainda não
+  /// valem: conta a quantidade de antes delas, `Q − B + S`.
+  static DayMove of(Decimal quantity, DayActivity? day, PriceChange change) {
+    final close = change.from.price;
+    final price = change.to;
+    if (day == null || day.date.isBefore(change.toDate)) {
+      return DayMove(quantity * (price - close), quantity * close);
+    }
+    final before = quantity - day.boughtQuantity + day.soldQuantity;
+    if (day.date.isAfter(change.toDate)) {
+      return DayMove(before * (price - close), before * close);
+    }
+    return DayMove(
+      (quantity - day.boughtQuantity) * (price - close) +
+          (day.boughtQuantity * price - day.boughtAmount) +
+          (day.soldAmount - day.soldQuantity * close),
+      before * close + day.boughtAmount,
+    );
+  }
+}
 
 /// Um ativo na carteira, somando todas as contas (lista da Carteira, M-05).
 ///
@@ -93,13 +140,38 @@ class Holding {
   Decimal get incomeNet =>
       positions.fold(Decimal.zero, (s, v) => s + v.position.incomeNet);
 
-  /// Variação do dia da posição: quantidade × (cotação − fechamento
-  /// anterior). Nula sem cotação de mercado ou sem o fechamento anterior.
-  Decimal? get dayChangeAmount {
-    final change = marketPrice?.dayChange;
-    if (change == null) return null;
-    return quantity * change.perUnit;
+  /// Cotação usada na variação do dia: a das posições abertas ou, se o
+  /// ativo foi todo vendido no dia, a guardada na posição encerrada.
+  MarketPrice? get _dayPrice {
+    final open = marketPrice;
+    if (open != null) return open;
+    for (final v in positions) {
+      if (v.marketPrice != null) return v.marketPrice;
+    }
+    return null;
   }
+
+  /// Variação do dia do ativo, somando as contas abertas e as encerradas
+  /// por venda na data da cotação (`DayMove.of`). Nula sem cotação de
+  /// mercado ou sem o fechamento anterior.
+  PriceChange? get dayPriceChange => _dayPrice?.dayChange;
+
+  DayMove? get dayMove {
+    final change = dayPriceChange;
+    if (change == null) return null;
+    var total = DayMove.zero;
+    var any = false;
+    for (final v in positions) {
+      final p = v.position;
+      if (!p.isOpen && p.dayActivity?.date != change.toDate) continue;
+      total += DayMove.of(p.quantity, p.dayActivity, change);
+      any = true;
+    }
+    return any ? total : null;
+  }
+
+  /// Ganho ou perda do dia em dinheiro (`dayMove`).
+  Decimal? get dayChangeAmount => dayMove?.amount;
 }
 
 /// Monta e ordena a lista da Carteira.
