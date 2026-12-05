@@ -4,6 +4,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 
 ## [Não lançado]
 
+## [1.7.1] - 2026-12-05
+
+Correções da revisão geral (itens I-1, I-2, I-4 e I-8 de `docs/REVISAO.md`).
+
 ### Adicionado
 
 - **Eventos pendentes** no Painel e na página do ativo: desdobramentos, grupamentos e bonificações já baixados da B3 que não aparecem nas suas operações, com a proporção, a data ex, a quantidade antes e depois e o aviso de fração. O botão "Lançar" abre o editor de operações preenchido para você revisar e confirmar; nada é lançado sozinho.
