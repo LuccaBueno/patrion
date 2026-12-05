@@ -10,7 +10,7 @@ import 'operation_type.dart';
 ///
 /// Valores na moeda das operações do ativo. Regras em `docs/FORMULAS.md` §1.
 class Position {
-  const Position({
+  Position({
     required this.accountId,
     required this.assetId,
     required this.currency,
@@ -21,7 +21,8 @@ class Position {
     required this.incomeNet,
     required this.lastOperationDate,
     this.dayActivity,
-  });
+    Decimal? dayTradePnl,
+  }) : dayTradePnl = dayTradePnl ?? Decimal.zero;
 
   final String accountId;
   final String assetId;
@@ -32,8 +33,12 @@ class Position {
   final Decimal totalCost;
 
   /// Lucro ou prejuízo realizado (vendas, resgates, amortizações,
-  /// vencimentos), líquido de custos e impostos.
+  /// vencimentos), líquido de custos e impostos. Inclui [dayTradePnl].
   final Decimal realizedPnl;
+
+  /// Parte de [realizedPnl] que veio de day trade (compra e venda do mesmo
+  /// ativo, na mesma conta, no mesmo dia; `docs/FORMULAS.md` §1.5).
+  final Decimal dayTradePnl;
 
   /// Proventos recebidos: bruto e líquido de impostos e custos.
   final Decimal incomeGross;
@@ -77,6 +82,35 @@ class DayActivity {
   final Decimal soldAmount;
 }
 
+/// Day trade de um ativo numa conta num dia: a quantidade casada entre as
+/// compras e as vendas do dia, `min(comprado, vendido)`, pelos preços
+/// médios do dia (`docs/FORMULAS.md` §1.5). Não passa pelo estoque: não
+/// muda o preço médio do que fica na carteira. É a base da apuração
+/// separada do IR.
+class DayTrade {
+  const DayTrade({
+    required this.accountId,
+    required this.assetId,
+    required this.date,
+    required this.quantity,
+    required this.cost,
+    required this.proceeds,
+  });
+
+  final String accountId;
+  final String assetId;
+  final LocalDate date;
+  final Decimal quantity;
+
+  /// Preço médio das compras do dia (com custos) × [quantity].
+  final Decimal cost;
+
+  /// Preço médio líquido das vendas do dia × [quantity].
+  final Decimal proceeds;
+
+  Decimal get result => proceeds - cost;
+}
+
 /// Tipos de inconsistência encontrados ao recalcular a carteira.
 enum PortfolioIssueKind {
   /// Venda, resgate ou transferência maior que a posição na data.
@@ -107,6 +141,7 @@ class PortfolioState {
     required this.positions,
     required this.cash,
     required this.issues,
+    this.dayTrades = const [],
   });
 
   static const empty = PortfolioState(positions: [], cash: {}, issues: []);
@@ -116,6 +151,10 @@ class PortfolioState {
   /// Caixa por conta e moeda: `{accountId: {moeda: saldo}}`.
   final Map<String, Map<String, Decimal>> cash;
   final List<PortfolioIssue> issues;
+
+  /// Vendas (ou partes delas) apuradas como day trade, na ordem do
+  /// processamento.
+  final List<DayTrade> dayTrades;
 
   Position? position(String accountId, String assetId) {
     for (final p in positions) {
@@ -132,7 +171,9 @@ class PortfolioState {
 /// - proventos não alteram o preço médio;
 /// - custos de venda reduzem o valor recebido;
 /// - desdobramento e grupamento ajustam quantidade e preço médio, mantendo
-///   o custo total.
+///   o custo total;
+/// - no mesmo dia, compras antes de vendas (`Operation.chronological`), e a
+///   venda casada com compras do dia é day trade, fora do estoque.
 ///
 /// É uma função pura: editar uma operação antiga e recalcular atualiza tudo
 /// o que vem depois dela (SPEC §7).
@@ -148,11 +189,26 @@ abstract final class PortfolioCalculator {
             .where((o) => until == null || !o.tradeDate.isAfter(until))
             .toList()
           ..sort(Operation.chronological);
-    _placeTransferOutsFirst(ordered);
     final balances = _BalanceHistory(valuations);
     final acc = <(String, String), _Acc>{};
     final cash = <String, Map<String, Decimal>>{};
     final issues = <PortfolioIssue>[];
+    final dayTrades = <DayTrade>[];
+    // Vendas com quantidade de cada conta, ativo e dia: quantidade e valor
+    // líquido somados (day trade, §1.5).
+    final daySells = <(String, String, LocalDate), (Decimal, Decimal)>{};
+    for (final op in ordered) {
+      final q = op.quantity;
+      if (op.type != OperationType.sell ||
+          op.assetId == null ||
+          q == null ||
+          q <= Decimal.zero) {
+        continue;
+      }
+      final key = (op.accountId, op.assetId!, op.tradeDate);
+      final (qty, net) = daySells[key] ?? (Decimal.zero, Decimal.zero);
+      daySells[key] = (qty + q, net + op.amount - op.charges);
+    }
     // Custo levado pela ponta de saída de cada transferência de ativo.
     final transferredCost = <String, Decimal>{};
 
@@ -228,6 +284,13 @@ abstract final class PortfolioCalculator {
           quantity > Decimal.zero) {
         p.recordTrade(op.tradeDate, op.type.isAcquisition, quantity, amount);
       }
+      if (op.type == OperationType.buy && quantity > Decimal.zero) {
+        p.recordDayBuy(op.tradeDate, quantity, amount + charges);
+      } else if (op.type.usesRatio || op.type == OperationType.transferOut) {
+        // A quantidade ou o custo do dia mudaram de base: o que vier depois
+        // no dia não é casado com as compras de antes.
+        p.dayBuys = null;
+      }
 
       switch (op.type) {
         case OperationType.buy ||
@@ -238,7 +301,27 @@ abstract final class PortfolioCalculator {
 
         case OperationType.sell || OperationType.redemption:
           final Decimal costOut;
-          if (op.quantity != null && quantity > Decimal.zero) {
+          var proceeds = net;
+          final buys = p.dayBuys;
+          if (op.type == OperationType.sell &&
+              quantity > Decimal.zero &&
+              buys != null &&
+              buys.date == op.tradeDate) {
+            // Venda no dia de compras: as vendas do dia são apuradas juntas
+            // na primeira delas (day trade e o resto do estoque).
+            if (buys.settled) break;
+            buys.settled = true;
+            final (soldQty, soldNet) =
+                daySells[(op.accountId, assetId, op.tradeDate)]!;
+            final dt = _settleDayTrade(p, buys, soldQty, soldNet, op);
+            dayTrades.add(dt);
+            p.dayTradeRealized += dt.result;
+            p.realized += dt.result;
+            final rest = soldQty - dt.quantity;
+            if (rest == Decimal.zero) break;
+            proceeds = soldNet - dt.proceeds;
+            costOut = _removeQuantity(p, rest, op, issues);
+          } else if (op.quantity != null && quantity > Decimal.zero) {
             costOut = _removeQuantity(p, quantity, op, issues);
           } else {
             // Resgate por valor (sem quantidade): baixa o custo na proporção
@@ -258,7 +341,7 @@ abstract final class PortfolioCalculator {
             if (fraction == Decimal.one) p.quantity = Decimal.zero;
           }
           p.cost -= costOut;
-          p.realized += net - costOut;
+          p.realized += proceeds - costOut;
 
         case OperationType.transferOut:
           final costOut = _removeQuantity(p, quantity, op, issues);
@@ -328,29 +411,39 @@ abstract final class PortfolioCalculator {
       positions: [for (final p in acc.values) p.toPosition()],
       cash: cash,
       issues: issues,
+      dayTrades: dayTrades,
     );
   }
 
-  /// As duas pontas de uma transferência têm a mesma data, e a ordem dos
-  /// ids no mesmo milissegundo não é garantida: a saída vai para antes da
-  /// entrada, para a entrada receber o custo transferido.
-  static void _placeTransferOutsFirst(List<Operation> ops) {
-    for (var i = 0; i < ops.length; i++) {
-      final op = ops[i];
-      final group = op.transferGroupId;
-      if (op.type != OperationType.transferIn || group == null) continue;
-      final j = ops.indexWhere(
-        (o) =>
-            o.type == OperationType.transferOut &&
-            o.transferGroupId == group &&
-            o.tradeDate == op.tradeDate,
-        i + 1,
-      );
-      if (j > i) {
-        ops.insert(i, ops.removeAt(j));
-        i++;
-      }
-    }
+  /// Casa as vendas do dia ([soldQty] cotas, [soldNet] líquidos) com as
+  /// compras do dia ([buys]) pelos preços médios (§1.5): tira da posição a
+  /// quantidade casada pelo custo médio das compras do dia, que assim não
+  /// entra no estoque, e devolve o day trade. Não depende da ordem das
+  /// operações no dia.
+  static DayTrade _settleDayTrade(
+    _Acc p,
+    _DayBuys buys,
+    Decimal soldQty,
+    Decimal soldNet,
+    Operation op,
+  ) {
+    final matched = DecimalMath.min(soldQty, buys.quantity);
+    final cost = matched == buys.quantity
+        ? buys.cost
+        : DecimalMath.divide(buys.cost * matched, buys.quantity);
+    final proceeds = matched == soldQty
+        ? soldNet
+        : DecimalMath.divide(soldNet * matched, soldQty);
+    p.quantity -= matched;
+    p.cost -= cost;
+    return DayTrade(
+      accountId: p.accountId,
+      assetId: p.assetId,
+      date: op.tradeDate,
+      quantity: matched,
+      cost: cost,
+      proceeds: proceeds,
+    );
   }
 
   /// Retira [quantity] da posição e devolve o custo correspondente
@@ -395,6 +488,23 @@ class _Acc {
   Decimal incomeNet = Decimal.zero;
   late LocalDate lastDate;
   DayActivity? day;
+  Decimal dayTradeRealized = Decimal.zero;
+
+  /// Compras do dia em curso (com custos), para casar o day trade.
+  _DayBuys? dayBuys;
+
+  void recordDayBuy(LocalDate date, Decimal q, Decimal cost) {
+    final current = dayBuys;
+    if (current == null || current.date != date) {
+      dayBuys = _DayBuys(date)
+        ..quantity = q
+        ..cost = cost;
+    } else {
+      current
+        ..quantity += q
+        ..cost += cost;
+    }
+  }
 
   void recordTrade(LocalDate date, bool buy, Decimal q, Decimal amount) {
     final current = day != null && day!.date == date ? day! : null;
@@ -423,7 +533,19 @@ class _Acc {
     incomeNet: incomeNet,
     lastOperationDate: lastDate,
     dayActivity: day,
+    dayTradePnl: dayTradeRealized,
   );
+}
+
+class _DayBuys {
+  _DayBuys(this.date);
+
+  final LocalDate date;
+  Decimal quantity = Decimal.zero;
+  Decimal cost = Decimal.zero;
+
+  /// As vendas do dia já foram apuradas.
+  bool settled = false;
 }
 
 /// Saldos informados (`balance`) por conta e ativo, para consulta por data.

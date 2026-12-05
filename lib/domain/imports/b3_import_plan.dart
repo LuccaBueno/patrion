@@ -1083,23 +1083,13 @@ abstract final class B3ImportPlanner {
     );
   }
 
-  /// Ordem de gravação dentro do mesmo dia: entradas antes de eventos e
-  /// proventos, vendas e saídas por último (a posição nunca fica negativa
-  /// por causa da ordem).
-  static int _dayOrder(OperationType t) => switch (t) {
-    OperationType.buy => 1,
-    OperationType.transferOut => 2,
-    OperationType.split ||
-    OperationType.reverseSplit ||
-    OperationType.bonusShares => 3,
-    OperationType.sell => 5,
-    _ => 4,
-  };
-
+  /// Ordem dentro do mesmo dia: a mesma do motor de posições
+  /// (`OperationType.sameDayRank`, FORMULAS §1.1): entradas antes de
+  /// eventos e proventos, vendas por último.
   static int _chronological(B3PlannedEntry a, B3PlannedEntry b) {
     final byDate = a.date.compareTo(b.date);
     if (byDate != 0) return byDate;
-    return _dayOrder(a.type).compareTo(_dayOrder(b.type));
+    return a.type.sameDayRank.compareTo(b.type.sameDayRank);
   }
 
   static String? _entryKey(B3PlannedEntry e) =>
@@ -1193,32 +1183,35 @@ abstract final class B3ImportPlanner {
   }
 
   /// Quantidades por posição (`conta|ativo`) com as operações existentes e
-  /// os lançamentos novos (que vão depois das existentes do mesmo dia, como
-  /// na gravação). Calcula a proporção dos eventos pela posição antes deles
+  /// os lançamentos novos, na ordem do motor de posições
+  /// (`Operation.chronological`: data e grupo do tipo; no mesmo grupo, os
+  /// novos depois dos existentes, como os ids na gravação). Calcula a proporção dos eventos pela posição antes deles
   /// e devolve os que não têm posição conhecida.
   static _Simulation _simulate({
     required List<Operation> existing,
     required List<B3PlannedEntry> entries,
     required String Function(String accountId) accRefOf,
   }) {
-    final steps = <(LocalDate, int, Object)>[
+    final steps = <(LocalDate, int, int, Object)>[
       for (final o in [...existing]..sort(Operation.chronological))
-        (o.tradeDate, 0, o),
-      for (final e in entries) (e.date, 1, e),
+        (o.tradeDate, o.type.sameDayRank, 0, o),
+      for (final e in entries) (e.date, e.type.sameDayRank, 1, e),
     ];
-    // Ordenação estável: existentes antes dos novos no mesmo dia.
+    // Ordenação estável: no mesmo dia e grupo, existentes antes dos novos.
     final indexed = [for (var i = 0; i < steps.length; i++) (i, steps[i])]
       ..sort((a, b) {
         final byDate = a.$2.$1.compareTo(b.$2.$1);
         if (byDate != 0) return byDate;
-        final byGroup = a.$2.$2.compareTo(b.$2.$2);
+        final byRank = a.$2.$2.compareTo(b.$2.$2);
+        if (byRank != 0) return byRank;
+        final byGroup = a.$2.$3.compareTo(b.$2.$3);
         return byGroup != 0 ? byGroup : a.$1.compareTo(b.$1);
       });
     final qty = <String, Decimal>{};
     final unknown = <B3PlannedEntry>[];
     void add(String key, Decimal d) =>
         qty[key] = (qty[key] ?? Decimal.zero) + d;
-    for (final (_, (_, _, item)) in indexed) {
+    for (final (_, (_, _, _, item)) in indexed) {
       if (item is Operation) {
         final asset = item.assetId;
         if (asset == null) continue;

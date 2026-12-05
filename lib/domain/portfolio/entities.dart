@@ -232,14 +232,19 @@ class Operation extends OperationDraft {
     super.origin,
   });
 
-  /// UUID v7: em operações do mesmo dia, a ordem dos ids é a ordem de
-  /// criação.
+  /// UUID v7: em operações do mesmo dia e do mesmo grupo, a ordem dos ids
+  /// é a ordem de criação.
   final String id;
 
-  /// Ordem de processamento: data da operação e, no mesmo dia, criação.
+  /// Ordem de processamento (`docs/FORMULAS.md` §1.1): data da operação;
+  /// no mesmo dia, o grupo do tipo (`OperationType.sameDayRank`: compras
+  /// antes de vendas) e, dentro do grupo, a criação. Assim o preço médio e
+  /// o lucro realizado não dependem da ordem de digitação.
   static int chronological(Operation a, Operation b) {
     final byDate = a.tradeDate.compareTo(b.tradeDate);
-    return byDate != 0 ? byDate : a.id.compareTo(b.id);
+    if (byDate != 0) return byDate;
+    final byRank = a.type.sameDayRank.compareTo(b.type.sameDayRank);
+    return byRank != 0 ? byRank : a.id.compareTo(b.id);
   }
 }
 

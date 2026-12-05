@@ -862,3 +862,11 @@ Detalhes, testes e riscos em `FONTES_DE_DADOS.md`.
   - No comparador, o percentual do CDI incide sobre a taxa diária (base 252), e a alíquota regressiva usa os dias corridos do prazo a partir de hoje.
 - **Telas:** aba Projeção na página da carteira hipotética e aba Simuladores na tela Simulações (sem item novo no menu). Todas têm a faixa de simulação, o selo "HIPOTÉTICO" e a cor das simulações. A faixa da página da carteira passou a falar do backtest e da projeção.
 - Alternativas descartadas: Monte Carlo e faixas de probabilidade (SPEC §13.8, F14); preencher os retornos com o histórico dos ativos, porque viraria uma previsão disfarçada; guardar cada projeção em `hypo_runs` (motivo acima).
+
+### 2026-12-05 — D-68: Ordem das operações no mesmo dia e day trade (REVISAO I-2)
+
+- Decisão: no mesmo dia, as operações seguem o grupo do tipo (`OperationType.sameDayRank`): entradas, saída e entrada de transferência, eventos em ações, proventos e custos, vendas e vencimento. Só dentro do grupo vale a ordem de criação (id). O motor de posições e a prévia da importação da B3 usam a mesma ordem. Regras em `FORMULAS.md` §1.1.
+- Os eventos ficam **depois** das compras do dia, como a importação da B3 já gravava desde a 1.5.0. Assim, as proporções já gravadas (calculadas pela posição antes do evento, com as compras do dia) continuam valendo, sem migração.
+- **Day trade** (compra e venda do mesmo ativo, na mesma conta, no mesmo dia) é apurado pelos preços médios do dia e não passa pelo estoque (`FORMULAS.md` §1.5). O resultado continua no lucro realizado e fica separado em `Position.dayTradePnl` e `PortfolioState.dayTrades`. Não há tela nova: é a base da apuração do IR (N-2).
+- Sem mudança de schema. As posições são recalculadas, então a nova ordem vale para todo o histórico na próxima abertura.
+- Alternativas descartadas: casar venda a venda na ordem de digitação (o resultado do day trade dependeria da ordem das vendas); eventos antes das compras do dia (mudaria o resultado das proporções já gravadas pela importação da B3); apuração por CPF agora (fica em I-3).

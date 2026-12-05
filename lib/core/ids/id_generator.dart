@@ -9,9 +9,9 @@ import 'package:uuid/uuid.dart';
 /// depende dessa ordem: quem ordena alterações é o HLC.
 ///
 /// Os ids são monotônicos neste processo (DECISIONS D-65): dois ids no mesmo
-/// milissegundo recebem instantes crescentes. Operações do mesmo dia são
-/// processadas na ordem dos ids (`Operation.chronological`), e a importação
-/// grava muitas de uma vez.
+/// milissegundo recebem instantes crescentes. Operações do mesmo dia e do
+/// mesmo grupo de tipo são processadas na ordem dos ids
+/// (`Operation.chronological`), e a importação grava muitas de uma vez.
 class IdGenerator {
   const IdGenerator();
 

@@ -6,6 +6,7 @@ import 'package:patrion/domain/imports/b3_statements.dart';
 import 'package:patrion/domain/portfolio/codes.dart';
 import 'package:patrion/domain/portfolio/entities.dart';
 import 'package:patrion/domain/portfolio/operation_type.dart';
+import 'package:patrion/domain/portfolio/portfolio_calculator.dart';
 
 import '../../helpers/xlsx_builder.dart';
 
@@ -330,6 +331,59 @@ void main() {
         (e) => e.type == OperationType.reverseSplit,
       );
       expect((group.ratioFrom, group.ratioTo), (d('220'), d('55')));
+    });
+
+    test('mesma ordem do motor no dia: compras, evento, vendas (I-2)', () {
+      // A venda de 10/06 foi digitada antes da compra do mesmo dia.
+      final existing = [
+        op(
+          'e1',
+          OperationType.sell,
+          LocalDate(2025, 6, 10),
+          qty: '30',
+          price: '22',
+        ),
+        op(
+          'e2',
+          OperationType.buy,
+          LocalDate(2025, 6, 2),
+          qty: '100',
+          price: '20',
+        ),
+        op(
+          'e3',
+          OperationType.buy,
+          LocalDate(2025, 6, 10),
+          qty: '50',
+          price: '21',
+        ),
+      ];
+      final p = plan([
+        movimentacao([
+          mov('Credito', '10/06/2025', 'Desdobro', 'BBAS3 - EMPRESA', '150'),
+        ]),
+        posicao([pos('BBAS3', '270')]),
+      ], ops: existing);
+      final split = p.ready.single;
+      // Antes do desdobro: 100 + 50 (compra do dia), não 100 − 30 + 50.
+      expect((split.ratioFrom, split.ratioTo), (d('150'), d('300')));
+      expect(p.checks.single.ok, isTrue);
+      final recorded = [
+        ...existing,
+        Operation(
+          id: 'n1',
+          accountId: 'a1',
+          assetId: 's1',
+          type: OperationType.split,
+          tradeDate: LocalDate(2025, 6, 10),
+          currency: 'BRL',
+          ratioFrom: split.ratioFrom,
+          ratioTo: split.ratioTo,
+        ),
+      ];
+      final state = PortfolioCalculator.compute(operations: recorded);
+      expect(state.issues, isEmpty);
+      expect(state.positions.single.quantity, d('270'));
     });
 
     test('sem posição antes do evento: não importa e diz o motivo', () {

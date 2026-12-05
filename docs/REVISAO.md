@@ -48,6 +48,8 @@ Revisão do `main` em `707ee5d` (1.7.0 mais a correção do "Hoje"). Nenhum cód
 
 ### I-2. Ordem das operações no mesmo dia depende da ordem de digitação
 
+> **Resolvido** em 05/12/2026 (`OperationType.sameDayRank`, `Operation.chronological`, `DayTrade`; a importação da B3 usa a mesma ordem; FORMULAS §1.1 e §1.5; DECISIONS D-68; testes em `test/domain/portfolio/same_day_order_test.dart` e `b3_import_plan_test.dart`). A apuração por CPF continua em I-3.
+
 - **Onde:** `lib/domain/portfolio/entities.dart:240` (`Operation.chronological`: data e depois `id`), usado em `portfolio_calculator.dart:117-122`.
 - **Problema:** no mesmo dia, a ordem é a do UUID v7, ou seja, a de criação. Se a venda foi lançada antes de uma compra do mesmo dia (por exemplo, uma compra esquecida e lançada depois), a venda sai do estoque antigo. Isso muda o preço médio e o lucro realizado, ou dispara um falso "venda maior que a posição". Day trade (compra e venda no mesmo dia) também fica misturado com o estoque.
 - **Impacto:** preço médio e lucro realizado diferentes conforme a ordem de digitação. Para o IR, day trade tem apuração e alíquota próprias (20%) e não altera o preço médio do swing trade.

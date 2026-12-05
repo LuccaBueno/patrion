@@ -18,8 +18,17 @@ As posições não são gravadas: são recalculadas a partir de todas as operaç
 ### 1.1 Ordem de processamento
 
 1. Data da operação (`trade_date`).
-2. No mesmo dia, a ordem de criação (`id`, UUID v7).
-3. Exceção: as duas pontas de uma transferência têm a mesma data; a saída é sempre processada antes da entrada.
+2. No mesmo dia, o grupo do tipo (`OperationType.sameDayRank`; REVISAO I-2, 05/12/2026), para que o preço médio e o lucro realizado não dependam da ordem de digitação:
+   1. entradas: compra, aporte, reinvestimento, ajuste manual e depósito;
+   2. saída de transferência;
+   3. entrada de transferência (as duas pontas têm a mesma data, então a entrada sempre recebe o custo levado pela saída);
+   4. bonificação, desdobramento e grupamento;
+   5. proventos, amortização, custos, impostos e retirada;
+   6. venda e resgate;
+   7. vencimento.
+3. Dentro do mesmo grupo, a ordem de criação (`id`, UUID v7).
+
+A importação da B3 usa a mesma ordem (§15).
 
 ### 1.2 Notação
 
@@ -56,6 +65,19 @@ Convenções brasileiras (SPEC §9): o preço médio inclui os custos de compra;
 - Ativo inexistente; moeda da operação diferente da moeda da posição.
 
 O serviço de operações recusa gravar, editar ou excluir uma operação que crie uma inconsistência nova.
+
+### 1.5 Day trade (`DayTrade`, `Position.dayTradePnl`; REVISAO I-2, 05/12/2026)
+
+Day trade é a compra e a venda do mesmo ativo, na mesma conta, no mesmo dia. Ele é apurado à parte e **não passa pelo estoque**: não muda o preço médio do que fica na carteira.
+
+- Só entram compras e vendas (`buy` e `sell`) com quantidade. Aporte, resgate e reinvestimento (fundos) ficam de fora.
+- No dia, com `Bq` e `Bk` = quantidade e custo (valor + custos) das compras, e `Sq` e `SL` = quantidade e valor líquido (valor − custos) das vendas: quantidade de day trade `D = min(Bq, Sq)`; custo `Bk × D ÷ Bq`; receita `SL × D ÷ Sq`; resultado = receita − custo. São os preços médios do dia, então o resultado não depende da ordem das operações.
+- As vendas do dia são apuradas juntas, na primeira delas: a quantidade `D` sai da posição pelo custo médio das compras do dia, e o resto das vendas, `Sq − D`, sai do estoque pelo preço médio (§1.3), com a receita restante `SL × (Sq − D) ÷ Sq`. Se `Bq > Sq`, a sobra das compras fica no estoque pelo custo médio das compras do dia.
+- O resultado do day trade entra no lucro realizado da posição (`realizedPnl`) e também fica separado em `dayTradePnl`. `PortfolioState.dayTrades` guarda um registro por conta, ativo e dia, base para a apuração do IR (N-2).
+- Um desdobramento, grupamento ou saída de transferência no meio do dia interrompe o casamento: as vendas depois dele saem do estoque.
+- Limitação: a apuração é por conta. A Receita apura o day trade por CPF, somando as corretoras (REVISAO I-3).
+
+Exemplo (teste): estoque de 100 a R$ 10; no dia, compra de 100 a R$ 12 e venda de 150 a R$ 13. Day trade de 100: 100 × (13 − 12) = R$ 100. As outras 50 saem do estoque: 50 × (13 − 10) = R$ 150. Ficam 50 cotas a R$ 10, e o lucro realizado é R$ 250, qualquer que seja a ordem de digitação.
 
 ## 2. Valor de mercado (`PortfolioValuator`)
 
@@ -362,7 +384,7 @@ Na compra ou venda de cripto, o usuário pode informar o valor total em vez do p
 
 ## 15. Eventos importados da B3 (`B3ImportPlanner`, `lib/domain/imports/b3_import_plan.dart`; D-65)
 
-A Movimentação da B3 traz a **quantidade creditada ou debitada** no evento, não a proporção. A proporção vem da posição `P` do ativo no custodiante, logo antes do evento (operações já registradas e lançamentos importados até ali, na ordem de gravação):
+A Movimentação da B3 traz a **quantidade creditada ou debitada** no evento, não a proporção. A proporção vem da posição `P` do ativo no custodiante, logo antes do evento (operações já registradas e lançamentos importados até ali, na ordem do motor de posições, §1.1: no mesmo dia, as compras entram antes do evento e as vendas depois):
 
 - **Desdobro** (crédito de `q`): de `P` para `P + q`. Exemplo: 100 cotas e crédito de 100 dão a proporção 100 → 200 (1 para 2).
 - **Grupamento** (débito de `q`): de `P` para `P − q`. Exige `q < P`.

@@ -60,6 +60,28 @@ enum OperationType implements Coded {
   /// Saídas que baixam o custo proporcionalmente (venda, resgate).
   bool get isDisposal => this == sell || this == redemption;
 
+  /// Posição no processamento das operações do mesmo dia
+  /// (`docs/FORMULAS.md` §1.1): entradas, transferências (a saída antes da
+  /// entrada), eventos em ações, proventos e custos, vendas e, por último,
+  /// o vencimento. A mesma ordem vale na importação da B3.
+  int get sameDayRank => switch (this) {
+    buy || contribution || reinvestment || manualAdjustment || deposit => 0,
+    transferOut => 1,
+    transferIn => 2,
+    bonusShares || split || reverseSplit => 3,
+    dividend ||
+    jcp ||
+    fiiIncome ||
+    interest ||
+    amortization ||
+    fee ||
+    tax ||
+    withholding ||
+    withdrawal => 4,
+    sell || redemption => 5,
+    maturity => 6,
+  };
+
   /// Quantidade obrigatória.
   bool get requiresQuantity =>
       this == buy ||
