@@ -803,7 +803,7 @@ Detalhes, testes e riscos em `FONTES_DE_DADOS.md`.
 
 ### 2026-11-10 — D-64: Sem atualização por dentro do app (M-14 cancelado); link fixo de download (M-15)
 
-- Decisão do usuário: o M-14 (baixar, conferir a assinatura e instalar por dentro do app) foi cancelado. O projeto é simples e o usuário não quer gerenciar uma chave de assinatura. O commit `73ac62f` foi desfeito com `git revert`; o ambiente `release` do GitHub foi apagado (não havia segredo de assinatura).
+- Decisão do usuário: o M-14 (baixar, conferir a assinatura e instalar por dentro do app) foi cancelado. O projeto é simples e o usuário não quer gerenciar uma chave de assinatura. O commit `63654ee` foi desfeito com `git revert`; o ambiente `release` do GitHub foi apagado (não havia segredo de assinatura).
 - Continua o modelo da SPEC §19: o app só **avisa** que há versão nova e abre a página da Release; o usuário baixa e instala por cima. A atualização automática da F15 fica como estava na SPEC, sem data.
 - **Link fixo:** o workflow `Release` publica também `Patrion-instalador.exe`, cópia byte a byte do `Patrion-X.Y.Z-instalador.exe`, para que `releases/latest/download/Patrion-instalador.exe` (README) sempre baixe a versão estável mais recente (o `/latest` do GitHub ignora rascunhos e pré-lançamentos). A cópia fica fora do `SHA256SUMS.txt`, gerado pelo `build_release.ps1`; a soma dela é a da linha do nome com versão. O "About" do repositório aponta para `releases/latest`.
 - Motivo: decisão do usuário em 10/11/2026; M-15 (`docs/MUDANCAS.md`).

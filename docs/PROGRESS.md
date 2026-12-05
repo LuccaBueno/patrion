@@ -10,7 +10,7 @@ Atualizado pelo Claude ao final de cada fase ou sessão.
 
 ### Rascunhos antigos, tag v1.7.0 e correção do "Hoje" (28/11/2026; sem versão nova)
 
-- Você testou a 1.7.0 e aprovou. Com a sua autorização, apaguei as Releases em rascunho da 1.5.0 e da 1.6.0; as tags `v1.5.0` e `v1.6.0` continuam no GitHub. Criei a tag anotada `v1.7.0` em `e5165e2` (CI verde) e a enviei, o que disparou o workflow `Release`.
+- Você testou a 1.7.0 e aprovou. Com a sua autorização, apaguei as Releases em rascunho da 1.5.0 e da 1.6.0; as tags `v1.5.0` e `v1.6.0` continuam no GitHub. Criei a tag anotada `v1.7.0` em `335e670` (CI verde) e a enviei, o que disparou o workflow `Release`.
 - **"Hoje" oscilando (uma queda forte e, minutos depois, uma pequena alta): era bug.** Na cópia de teste, um único ativo de cripto (ATIVO1) é quase toda a carteira. Ao reabrir em 28/11, a cotação da Binance de 28/11 chegou em segundos, mas o último fechamento guardado era de 19/11, porque os de 20 a 27/11 só chegaram com o histórico, minutos depois. A variação do dia comparava 28/11 com 19/11. Conferi com os dados guardados da cópia de 20/11.
 - Correção (`MarketPricing.withReferences` e `isPreviousSession`; FORMULAS §2.4): o fechamento da variação do dia precisa ser o do pregão imediatamente anterior. Em cripto, é o dia anterior; na B3, o dia útil anterior pelo calendário; na NYSE e na Nasdaq, até 4 dias corridos antes. Sem ele, o ativo fica sem a variação do dia e o "Hoje" aparece como parcial. A correção vale também na Carteira, na página do ativo e em Maiores altas e baixas. Está em "Não lançado" no CHANGELOG e não entra na tag 1.7.0.
 - **Testes:** `dart format` sem mudanças; `flutter analyze` sem problemas; `flutter test` com 737 testes passando (2 novos em `test/domain/market/previous_session_test.dart`, com as cotações de mercado do caso encontrado); `flutter build windows --release` compilou.
@@ -36,7 +36,7 @@ Atualizado pelo Claude ao final de cada fase ou sessão.
    - `dart format` sem mudanças; `flutter analyze` sem problemas.
    - `flutter test` com **735 testes passando** (8 capturas manuais puladas), 46 deles novos: 18 da projeção, 19 dos simuladores, 4 de serviço (com a carteira real intocada) e 5 de tela.
    - `flutter build windows --release` compilou, com o `patrion.exe` na versão 1.7.0+10.
-   - **CI verde** ([run 46106315637](https://github.com/LuccaBueno/patrion/actions/runs/46106315637), commit `b4cfe95`: formatação, análise, testes e build release).
+   - **CI verde** ([run 46106315637](https://github.com/LuccaBueno/patrion/actions/runs/46106315637), commit `e709d14`: formatação, análise, testes e build release).
    - **No app real** (build release no scratchpad com a cópia dos dados; o seu banco não foi tocado), em 1280 × 800 e tema escuro:
      - aba Simuladores;
      - juros compostos: R$ 225.801,28 para 10.000 + 1.000/mês a 10% em 10 anos, que bate com a conta à mão;
@@ -63,7 +63,7 @@ Atualizado pelo Claude ao final de cada fase ou sessão.
 
 ### Release v1.6.0 em rascunho (28/11/2026)
 
-- CI verde no `ffce1e6` ([run 46102253460](https://github.com/LuccaBueno/patrion/actions/runs/46102253460)). A tag anotada `v1.6.0` foi criada e enviada com a sua autorização. O workflow `Release` terminou com sucesso ([run 46103046039](https://github.com/LuccaBueno/patrion/actions/runs/46103046039)).
+- CI verde no `bbd9008` ([run 46102253460](https://github.com/LuccaBueno/patrion/actions/runs/46102253460)). A tag anotada `v1.6.0` foi criada e enviada com a sua autorização. O workflow `Release` terminou com sucesso ([run 46103046039](https://github.com/LuccaBueno/patrion/actions/runs/46103046039)).
 - **Release em rascunho** com `Patrion-1.6.0-instalador.exe`, `Patrion-1.6.0-portatil.zip`, `Patrion-instalador.exe` e `SHA256SUMS.txt`: <https://github.com/LuccaBueno/patrion/releases/tag/untagged-2b904b80a3648e8e835a>. Falta a sua revisão e publicação.
 - A tag `v1.5.0` já existia, com a Release em rascunho de 20/11/2026 (não mexi).
 - O `dist\` local não foi regenerado nesta sessão; os arquivos publicados são os do workflow.
@@ -86,10 +86,10 @@ Atualizado pelo Claude ao final de cada fase ou sessão.
 
 ### Release v1.5.0 em rascunho (20/11/2026)
 
-- Estado no início da sessão: `main` igual a `origin/main` (`8fa56f7`), sem nada para enviar; CI verde ([run 43632086824](https://github.com/LuccaBueno/patrion/actions/runs/43632086824)).
+- Estado no início da sessão: `main` igual a `origin/main` (`6e7baa0`), sem nada para enviar; CI verde ([run 43632086824](https://github.com/LuccaBueno/patrion/actions/runs/43632086824)).
 - **Extratos reais da B3:** `C:\dev\patrion-dados-b3\` continua não existindo; a conferência do formato fica como pendência sua.
-- `dist\` regenerado numa cópia limpa do `8fa56f7` (`C:\temp\p150`): `patrion.exe` 1.5.0+8, ZIP só com `Patrion\patrion.exe`, somas SHA-256 conferidas (instalador `48fc58f6…`, ZIP `1ee6a652…`). A remoção dos arquivos da 1.4.1 do `dist\` foi bloqueada de novo; eles continuam lá ao lado dos da 1.5.0.
-- Tag anotada `v1.5.0` em `8fa56f7`, enviada com sua autorização. Workflow `Release` com sucesso ([run 44819317908](https://github.com/LuccaBueno/patrion/actions/runs/44819317908)) e **Release em rascunho** criada com `Patrion-1.5.0-instalador.exe`, `Patrion-1.5.0-portatil.zip`, `Patrion-instalador.exe` e `SHA256SUMS.txt`: <https://github.com/LuccaBueno/patrion/releases/tag/untagged-44ddf6501660294696b1>. Falta sua revisão e publicação.
+- `dist\` regenerado numa cópia limpa do `6e7baa0` (`C:\temp\p150`): `patrion.exe` 1.5.0+8, ZIP só com `Patrion\patrion.exe`, somas SHA-256 conferidas (instalador `48fc58f6…`, ZIP `1ee6a652…`). A remoção dos arquivos da 1.4.1 do `dist\` foi bloqueada de novo; eles continuam lá ao lado dos da 1.5.0.
+- Tag anotada `v1.5.0` em `6e7baa0`, enviada com sua autorização. Workflow `Release` com sucesso ([run 44819317908](https://github.com/LuccaBueno/patrion/actions/runs/44819317908)) e **Release em rascunho** criada com `Patrion-1.5.0-instalador.exe`, `Patrion-1.5.0-portatil.zip`, `Patrion-instalador.exe` e `SHA256SUMS.txt`: <https://github.com/LuccaBueno/patrion/releases/tag/untagged-44ddf6501660294696b1>. Falta sua revisão e publicação.
 
 ### Importação dos extratos da B3 — versão 1.5.0 (14/11/2026)
 
@@ -108,7 +108,7 @@ Atualizado pelo Claude ao final de cada fase ou sessão.
    - Alterados: `core/ids/id_generator.dart`, `domain/backup/backup_metadata.dart`, `presentation/providers.dart`, `router/app_router.dart`, `operations_screen.dart`, `services/file_dialogs.dart` (`pickFiles`), `pubspec.yaml` (`xml` 7.1.0 direto; versão 1.5.0+8), `app_info.dart`.
    - Testes: `test/domain/imports/` (parser e prévia), `test/infrastructure/imports/xlsx_reader_test.dart`, `test/application/imports/b3_import_service_test.dart`, `test/presentation/b3_import_screen_test.dart`, `test/helpers/xlsx_builder.dart` (planilhas fictícias), `id_generator_test.dart`.
    - Docs: `SPEC.md`, `DECISIONS.md`, `FORMULAS.md`, `MUDANCAS.md`, `CHANGELOG.md`.
-3. **Testes (resultados reais):** `dart format` aplicado; `flutter analyze` sem problemas; `flutter test` com **653 testes passando** (8 capturas manuais puladas); `flutter build windows --release` compilou, com o `patrion.exe` na versão 1.5.0+8. **CI verde** ([run 43630865961](https://github.com/LuccaBueno/patrion/actions/runs/43630865961), commit `abdb352`; formatação, análise, testes e build release). Novos: 12 do leitor e parser, 18 da prévia, 6 do serviço com banco, 2 da tela e 1 dos ids.
+3. **Testes (resultados reais):** `dart format` aplicado; `flutter analyze` sem problemas; `flutter test` com **653 testes passando** (8 capturas manuais puladas); `flutter build windows --release` compilou, com o `patrion.exe` na versão 1.5.0+8. **CI verde** ([run 43630865961](https://github.com/LuccaBueno/patrion/actions/runs/43630865961), commit `5be4a14`; formatação, análise, testes e build release). Novos: 12 do leitor e parser, 18 da prévia, 6 do serviço com banco, 2 da tela e 1 dos ids.
 4. **Problemas e limitações:**
    - **Formato não conferido com arquivos reais:** `C:\dev\patrion-dados-b3\` não existia durante a sessão. Os nomes de colunas e tipos são os do leiaute público da Área do Investidor. Se algo divergir, o arquivo aparece como "não reconhecido" ou o lançamento cai em "não importado", sem gravar errado.
    - O grupamento é esperado como **débito** da quantidade retirada; outro formato vai para "não importados".
@@ -129,8 +129,8 @@ Atualizado pelo Claude ao final de cada fase ou sessão.
 ### M-14 cancelado, correção do TWR e M-15 (10/11/2026; sem versão lançada)
 
 1. **Implementado:**
-   - M-14 desfeito (`85960d1`, revert de `73ac62f`) por decisão sua: o app continua só avisando da versão nova (D-64). O ambiente `release` do GitHub foi apagado; não havia segredo de assinatura.
-   - Correção do TWR (`d371a61`) mantida; o D-63 e a entrada no CHANGELOG, que saíram com o revert, foram repostos.
+   - M-14 desfeito (`ea518cc`, revert de `63654ee`) por decisão sua: o app continua só avisando da versão nova (D-64). O ambiente `release` do GitHub foi apagado; não havia segredo de assinatura.
+   - Correção do TWR (`45dd101`) mantida; o D-63 e a entrada no CHANGELOG, que saíram com o revert, foram repostos.
    - M-15: o workflow `Release` publica também `Patrion-instalador.exe`; seção "Baixar" no topo do README; "About" do repositório apontando para `releases/latest` (feito com `gh repo edit`).
 2. **Arquivos:** `.github/workflows/release.yml`, `README.md`, `CHANGELOG.md` (em "Não lançado"), `DECISIONS.md`, `DISTRIBUICAO.md`, `MUDANCAS.md`.
 3. **Testes:** `dart format` sem mudanças; `flutter analyze` sem problemas; `flutter test` com 614 passando (8 capturas manuais puladas); `flutter build windows --release` compilou. O workflow de Release com a cópia ainda não rodou.
@@ -152,7 +152,7 @@ Atualizado pelo Claude ao final de cada fase ou sessão.
    - Botão "Corrigir para cotação automática" em "Dados do ativo", com o motivo.
    - `wallClockProvider`: telas e serviços leem o relógio injetado; o teste da cota da brapi usa data fixa (pedido durante a sessão).
 2. **Arquivos (resumo):** `domain/` (`codes`, `entities`, `tickers`, `trade_total` novo, `provider_catalog`); `application/` (`market_data_service`, `history_backfill`, `portfolio_query`, `quick_add_service`, `registry_service`); `infrastructure/market/` (`global_providers`, `market_setup`); `presentation/` (`providers`, `add_asset_dialog`, `trade_dialog`, `custody_dialog`, `broker_field`, `total_paid` novo, `portfolio_screen`, `asset_detail_screen`, `class_views`, `operations_screen`, `dashboard_screen`, `wealth_chart`, `data_sources_screen`, `registry_dialogs`, `formatters`, `labels`, `common`); testes `crypto_test` e `trade_total_test` (novos), `providers_test`, `quick_add_service_test`, `data_sources_screen_test`, `portfolio_width_test`, `app_harness`; `pubspec.yaml` (1.4.1+6), `app_info.dart`, `CHANGELOG.md`, `SPEC.md`, `DECISIONS.md`, `FORMULAS.md`, `FONTES_DE_DADOS.md`, `DESENVOLVIMENTO.md`, `DISTRIBUICAO.md`, `MUDANCAS.md`.
-3. **Testes (resultados reais):** `dart format` sem mudanças; `flutter analyze` sem problemas; `flutter test` com **606 testes passando** (8 capturas manuais puladas); `flutter build windows --release` compilou e o `patrion.exe` tem a versão 1.4.1+6. **CI verde** ([run 41904497024](https://github.com/LuccaBueno/patrion/actions/runs/41904497024), commit `f2b0988`; formatação, análise, testes e build release).
+3. **Testes (resultados reais):** `dart format` sem mudanças; `flutter analyze` sem problemas; `flutter test` com **606 testes passando** (8 capturas manuais puladas); `flutter build windows --release` compilou e o `patrion.exe` tem a versão 1.4.1+6. **CI verde** ([run 41904497024](https://github.com/LuccaBueno/patrion/actions/runs/41904497024), commit `e43f9d3`; formatação, análise, testes e build release).
    - Simulação de datas com o código final: 606 testes passando em 30/11/2026 (23h59), 31/12/2026 (23h30), 01/01/2027 (0h30), 03/01/2027 (23h30), 29/02/2028 e 15/06/2030.
    - **No app real** (build release copiado para o scratchpad, com uma cópia dos seus dados e cotações reais; a cópia foi apagada e o seu banco não mudou), janela de 1280 × 800, tema escuro, conferido por captura da janela:
      - O BTC mostrou "cadastrada no mercado B3"; o botão corrigiu: cotação da Binance, gráfico de 1 ano e a operação mantida.
@@ -182,26 +182,26 @@ Atualizado pelo Claude ao final de cada fase ou sessão.
 
 ### Release v1.4.1 em rascunho (04/11/2026)
 
-- Você testou a 1.4.1 e aprovou. O M-13 já estava marcado como feito em `docs/MUDANCAS.md` desde `0c7d622`, então essa marcação não precisou de alteração. O item M-14, que está no arquivo sem commit, ficou de fora do commit e do push.
-- Push do `main` em `f10c77b`; CI verde ([run 41910344234](https://github.com/LuccaBueno/patrion/actions/runs/41910344234)).
-- `dist\` regenerado numa cópia limpa do `f10c77b` (`patrion.exe` 1.4.1+6, sem `patrion.em-uso-*.exe` no ZIP, somas SHA-256 conferidas). O build falhou no scratchpad porque um caminho chegou a 260 caracteres; a cópia foi feita em `C:\temp\p141` e apagada depois.
+- Você testou a 1.4.1 e aprovou. O M-13 já estava marcado como feito em `docs/MUDANCAS.md` desde `705523b`, então essa marcação não precisou de alteração. O item M-14, que está no arquivo sem commit, ficou de fora do commit e do push.
+- Push do `main` em `bca83b8`; CI verde ([run 41910344234](https://github.com/LuccaBueno/patrion/actions/runs/41910344234)).
+- `dist\` regenerado numa cópia limpa do `bca83b8` (`patrion.exe` 1.4.1+6, sem `patrion.em-uso-*.exe` no ZIP, somas SHA-256 conferidas). O build falhou no scratchpad porque um caminho chegou a 260 caracteres; a cópia foi feita em `C:\temp\p141` e apagada depois.
 - O `dist\` ainda tem o instalador e o ZIP da 1.4.0: a remoção foi bloqueada nesta sessão. `RELEASE_NOTES.md` e `SHA256SUMS.txt` são da 1.4.1.
-- Tag anotada `v1.4.1` em `f10c77b`. Workflow `Release` com sucesso ([run 41912134747](https://github.com/LuccaBueno/patrion/actions/runs/41912134747)) e Release em rascunho criada, com instalador, ZIP e `SHA256SUMS.txt`.
+- Tag anotada `v1.4.1` em `bca83b8`. Workflow `Release` com sucesso ([run 41912134747](https://github.com/LuccaBueno/patrion/actions/runs/41912134747)) e Release em rascunho criada, com instalador, ZIP e `SHA256SUMS.txt`.
 - Os arquivos do `dist\` local não são os mesmos da Release (mesmo commit, builds diferentes); os publicados são os do workflow.
 - A Release 1.4.0 já estava publicada e não foi alterada.
 
 ### Release v1.4.0 em rascunho (04/11/2026)
 
-- `docs/MUDANCAS.md`: M-10 a M-12 marcados como feitos na 1.4.0. `dist\` regenerado (instalador, ZIP, somas e notas), numa cópia limpa do commit `b7ac67b`, porque o Patrion estava aberto em `build\windows\x64\runner\Release` e essa pasta tem o `patrion.em-uso-1.3.0.exe`, que entraria nos pacotes.
+- `docs/MUDANCAS.md`: M-10 a M-12 marcados como feitos na 1.4.0. `dist\` regenerado (instalador, ZIP, somas e notas), numa cópia limpa do commit `9b24602`, porque o Patrion estava aberto em `build\windows\x64\runner\Release` e essa pasta tem o `patrion.em-uso-1.3.0.exe`, que entraria nos pacotes.
 - O primeiro workflow da tag falhou nos testes ([run 41884628399](https://github.com/LuccaBueno/patrion/actions/runs/41884628399): 582 passaram, 3 falharam). Causa: testes com o relógio real e dados fixos de outubro; o app não tinha defeito.
 - Correção (só em `test/`, `lib/` igual ao que foi testado): `AppHarness` usa o relógio falso no retrato da carteira por padrão, com o parâmetro `today` para outra data; `performance_screen_test`, `portfolio_screens_test` e o aviso de sincronização antiga em `sync_backup_screens_test` ficaram com data fixa.
-- Com sua autorização, a tag `v1.4.0` foi movida de `b7ac67b` para `c070751`.
+- Com sua autorização, a tag `v1.4.0` foi movida de `9b24602` para `4c3d106`.
 - **Testes (resultados reais):** `dart format` sem mudanças; `flutter analyze` sem problemas; `flutter test` com 585 testes passando (8 capturas manuais puladas). Simulação de datas: a suíte inteira passou (585) em 30/11/2026, 01/12/2026, 31/12/2026 (12h e 23h30), 01/01/2027 (0h30 e 12h), 02/01/2027, 03/01/2027 (domingo, 23h30), 01/03/2027 (0h30), 29/02/2028, 31/12/2028 (23h59) e 15/06/2030.
 - **Como a simulação foi feita:** numa cópia descartável, fora do repositório, `DateTime.now()` e `const Clock()` foram trocados por um relógio deslocado (variável `SIM_NOW`). O relógio do Windows não foi alterado. A cópia deixou de fora `market_http`, `single_instance` e `key_file_store`, que medem durações reais e não datas de calendário.
 - **Workflow:** [run 41894176294](https://github.com/LuccaBueno/patrion/actions/runs/41894176294) com sucesso. Release **em rascunho**, com instalador, ZIP e `SHA256SUMS.txt`; falta sua revisão e publicação.
 - **Limitações:**
   - O teste da cota da brapi ainda usava a data real. **Resolvido no M-13.**
-  - Os arquivos do `dist\` local vêm de `b7ac67b` e não são os mesmos da Release (mesmo `lib/`, builds diferentes); os publicados são os do workflow.
+  - Os arquivos do `dist\` local vêm de `9b24602` e não são os mesmos da Release (mesmo `lib/`, builds diferentes); os publicados são os do workflow.
 
 ### Ajustes M-10 a M-12 (desde 24/10/2026)
 
@@ -211,7 +211,7 @@ Cada item tem um commit; o relatório completo está logo abaixo.
 
 1. **Implementado:** M-10 (a tela não pisca mais e o cálculo só roda de novo com dados novos), M-12 (uma definição de ganho, datas reais, CDI/IPCA não publicados e TIR curta com motivo, saldo inicial como aporte, todo "indisponível" com motivo) e M-11 (Painel com abas; Desempenho fora do menu; Visão geral enxuta; olho para ocultar valores). Detalhes em cada item abaixo.
 2. **Arquivos (resumo):** os de cada item; na versão, `pubspec.yaml` (1.4.0+5), `core/config/app_info.dart`, `CHANGELOG.md`, `docs/SPEC.md` (§8 e §16), `DECISIONS.md` (D-58 a D-60), `FORMULAS.md` (§3.1, §3.4 e §11), `ARQUITETURA.md`, `DISTRIBUICAO.md`.
-3. **Testes (resultados reais):** `dart format` sem mudanças; `flutter analyze` sem problemas; `flutter test` com **585 testes passando** (8 capturas manuais puladas sem as variáveis); `flutter build windows --release` compilou e o `patrion.exe` tem a versão 1.4.0+5. **CI verde** ([run 40125160124](https://github.com/LuccaBueno/patrion/actions/runs/40125160124), commit `0eebb99`; formatação, análise, testes e build release).
+3. **Testes (resultados reais):** `dart format` sem mudanças; `flutter analyze` sem problemas; `flutter test` com **585 testes passando** (8 capturas manuais puladas sem as variáveis); `flutter build windows --release` compilou e o `patrion.exe` tem a versão 1.4.0+5. **CI verde** ([run 40125160124](https://github.com/LuccaBueno/patrion/actions/runs/40125160124), commit `fe5d162`; formatação, análise, testes e build release).
    - **No app real** (build release copiado para o scratchpad, com uma cópia dos seus dados; seus dados intocados), janela de 1280 × 800, conferido por captura da própria janela (cliques enviados à janela do app de teste; não usei o seu mouse):
      - M-10: na aba Rentabilidade, 60 capturas durante um "Atualizar agora" completo: a área de conteúdo mudou uma única vez (chegou cotação nova e o percentual mudou) e nenhum quadro mostrou indicador de carregamento; 40 capturas com a tela parada, todas iguais.
      - M-12: o mesmo ganho total no topo, no título do gráfico em "Tudo" e na linha "Carteira toda"; degrau do aplicado visível; "No ano +X%, desde <data>, início dos registros"; CDI, retorno real e TIR "indisponível" com o motivo no tooltip; altas e baixas com "fechamento de 22/10/2026".
@@ -317,7 +317,7 @@ Cada parte tem um commit; o relatório completo sai no fim (com a 1.3.0).
 
 1. **Implementado:** Desempenho com Rentabilidade (mês × ano, CDI, real, CAGR, TIR), Benchmarks (9 índices + IMA/IDkA indisponíveis, base 100) e Risco (volatilidade, queda máxima, Sharpe, beta, correlação, concentração, câmbio, liquidez e alocação-alvo); Renda passiva com o lançamento dos proventos pagos da B3 (regra do saldo inicial como pedida); visões por classe na Carteira (FIIs, renda fixa com projeção pelo indexador, cripto, internacional); faixa de câmbio e indicadores no Painel. Novos índices guardados: IFIX, Bitcoin, S&P 500 e Nasdaq. Detalhes em cada parte acima.
 2. **Arquivos (resumo):** os de cada parte; na versão, `pubspec.yaml` (1.3.0+4), `core/config/app_info.dart`, `CHANGELOG.md`, `docs/SPEC.md`, `FORMULAS.md`, `FONTES_DE_DADOS.md`, `DECISIONS.md` (D-53 a D-57), `ARQUITETURA.md`, `DISTRIBUICAO.md`.
-3. **Testes (resultados reais):** `dart format` sem mudanças; `flutter analyze` sem problemas; `flutter test` com **578 testes passando** (5 capturas manuais puladas sem as variáveis); `flutter build windows --release` compilou e o `patrion.exe` tem a versão 1.3.0+4; o release abriu numa pasta de dados de teste ("Iniciando Patrion 1.3.0" e a atualização da abertura no log). **CI verde** ([run 39973575592](https://github.com/LuccaBueno/patrion/actions/runs/39973575592), commit `bdaf963`; versões, código gerado, formatação, análise, testes e build release).
+3. **Testes (resultados reais):** `dart format` sem mudanças; `flutter analyze` sem problemas; `flutter test` com **578 testes passando** (5 capturas manuais puladas sem as variáveis); `flutter build windows --release` compilou e o `patrion.exe` tem a versão 1.3.0+4; o release abriu numa pasta de dados de teste ("Iniciando Patrion 1.3.0" e a atualização da abertura no log). **CI verde** ([run 39973575592](https://github.com/LuccaBueno/patrion/actions/runs/39973575592), commit `cc54c3e`; versões, código gerado, formatação, análise, testes e build release).
 4. **Problemas e limitações:**
    - IMA, IDkA, vacância e emissões de FII: indisponíveis, como aprovado.
    - S&P 500 e Nasdaq dependem do Yahoo (não oficial, desligado por padrão): ligando a fonte, a próxima atualização baixa os 10 anos.
@@ -451,7 +451,7 @@ Itens de `docs/MUDANCAS.md`. Cada item tem um commit; o relatório completo sai 
 
 1. **Implementado:** M-01 (adição rápida pelo ticker), M-02 (menu e Configurações por seções), M-03 (caixa opcional, desligado por padrão), M-04 itens 1, 2, 3, 6 e 7 (Painel com destaques, roscas, aportes, proventos, altas e baixas), M-05 (Carteira como lista por ativo com painel de detalhes) e a correção do "Atualizar agora" (D-47). Detalhes de cada item acima.
 2. **Arquivos (resumo):** os listados em cada item; na versão: `pubspec.yaml` (1.1.0+2), `core/config/app_info.dart`, `CHANGELOG.md` (seção 1.1.0), `README.md`, `docs/DISTRIBUICAO.md` (roteiro manual com o formulário rápido e o Sincronizar do rodapé), `docs/SOLUCAO_DE_PROBLEMAS.md` e `docs/ARQUITETURA.md` (telas e caminhos novos de Configurações).
-3. **Testes (resultados reais):** `dart format .` sem mudanças; `flutter analyze` sem problemas; `flutter test` com **493 testes passando**; `flutter build windows --release` compilou, e o `patrion.exe` tem versão 1.1.0+2. O release abriu numa pasta de dados de teste e registrou "Iniciando Patrion 1.1.0" no log. **CI verde** ([run 39907635338](https://github.com/LuccaBueno/patrion/actions/runs/39907635338), commit `995c843`; format, analyze, testes e build release). As conferências visuais de cada item estão acima.
+3. **Testes (resultados reais):** `dart format .` sem mudanças; `flutter analyze` sem problemas; `flutter test` com **493 testes passando**; `flutter build windows --release` compilou, e o `patrion.exe` tem versão 1.1.0+2. O release abriu numa pasta de dados de teste e registrou "Iniciando Patrion 1.1.0" no log. **CI verde** ([run 39907635338](https://github.com/LuccaBueno/patrion/actions/runs/39907635338), commit `325f815`; format, analyze, testes e build release). As conferências visuais de cada item estão acima.
 4. **Problemas e limitações:** do M-04, evolução do patrimônio, rentabilidade comparada, seletor de período e faixa de câmbio ficam para a F8. O dinheiro parado (M-03, item 4) entra como ativo da classe Caixa com saldo informado, que já existia (D-44); o controle de caixa é geral, não por conta. Durante a atualização automática da abertura, "Atualizar agora" fica desabilitado.
 5. **Pendências:** tag e Release v1.1.0 (só quando você pedir); Windows Hello (F5B), antiga.
 6. **Como testar:** `flutter run -d windows` ou o instalador gerado por `tool\release\build_release.ps1`. Confira: Carteira > "Adicionar ativo" com "ativo1", 100 e 25,00; a ordem da lista e o painel de "Detalhes" (gráfico com a linha do preço médio, Comprar e Vender); o Painel batendo com a Carteira; o patrimônio sem caixa negativo e, ligando Configurações > Geral > "Controlar saldo em caixa", o caixa de volta; o Sincronizar no rodapé até "Salvar arquivo de save"; e "Atualizar agora" com um ativo recém-cadastrado.
@@ -1306,6 +1306,6 @@ Fechar a F7: seu teste do instalador em ambiente limpo (Windows Sandbox) e a aut
 | 2026-10-18 | F5B | Pendências da F5 (aviso de carteira inconsistente na prévia; teste da falha ao reabrir na restauração) e bloqueio do app: SQLCipher, senha, chave de recuperação, Windows Hello, inatividade, backups criptografados e senha do arquivo de save; conversão de um banco existente verificada no app real |
 | 2026-10-18 | F6 | Dados de mercado: pendências da F1, schema 4, 14 adaptadores, cache, atualização automática e manual, câmbio e indicadores, patrimônio em reais, tela Fontes de dados, chaves com DPAPI, dados de mercado no save; cotações reais e funcionamento sem internet verificados no app real |
 | 2026-10-19 | F7 | Distribuição: instalador Inno Setup (por usuário, atualização por cima, desinstalação sem perder dados, associação do .invsave), runtime do Visual C++ no pacote, ZIP portátil, avisos de licença, instância única por pasta de dados, verificador de atualizações, workflow de release em rascunho e teste de instalação (26/26 neste PC); Carteira cabe em 1280 px; v1.0.0 preparada, sem tag |
-| 2026-11-04 | v1.4.0 | M-10 a M-12 marcados como feitos; testes sem depender da data real (simulação em 12 datas); tag v1.4.0 movida para `c070751` e Release em rascunho |
+| 2026-11-04 | v1.4.0 | M-10 a M-12 marcados como feitos; testes sem depender da data real (simulação em 12 datas); tag v1.4.0 movida para `4c3d106` e Release em rascunho |
 | 2026-11-04 | v1.4.1 | M-13: causa do BTC sem cotação corrigida, criptomoedas no cadastro rápido, valor total pago, 8 casas, tipos de custódia e botão de correção; relógio injetado nas telas |
-| 2026-11-04 | v1.4.1 | Push do `main`, `dist\` regenerado em cópia limpa, tag `v1.4.1` em `f10c77b` e Release em rascunho |
+| 2026-11-04 | v1.4.1 | Push do `main`, `dist\` regenerado em cópia limpa, tag `v1.4.1` em `bca83b8` e Release em rascunho |

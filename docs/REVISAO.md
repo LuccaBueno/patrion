@@ -1,6 +1,6 @@
 # Revisão geral do Patrion (05/12/2026)
 
-Revisão do `main` em `08eb6d4` (1.7.0 mais a correção do "Hoje"). Nenhum código foi alterado.
+Revisão do `main` em `707ee5d` (1.7.0 mais a correção do "Hoje"). Nenhum código foi alterado.
 
 ## Como foi feita e o que foi conferido
 
