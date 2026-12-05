@@ -61,14 +61,16 @@ enum OperationType implements Coded {
   bool get isDisposal => this == sell || this == redemption;
 
   /// Posição no processamento das operações do mesmo dia
-  /// (`docs/FORMULAS.md` §1.1): entradas, transferências (a saída antes da
-  /// entrada), eventos em ações, proventos e custos, vendas e, por último,
-  /// o vencimento. A mesma ordem vale na importação da B3.
+  /// (`docs/FORMULAS.md` §1.1): eventos em ações primeiro (a operação do
+  /// evento tem a data ex, ou a do crédito da B3, que vem depois, e quem
+  /// compra na data ex não tem direito ao evento), depois entradas,
+  /// transferências (a saída antes da entrada), proventos e custos, vendas
+  /// e, por último, o vencimento. A mesma ordem vale na importação da B3.
   int get sameDayRank => switch (this) {
-    buy || contribution || reinvestment || manualAdjustment || deposit => 0,
-    transferOut => 1,
-    transferIn => 2,
-    bonusShares || split || reverseSplit => 3,
+    bonusShares || split || reverseSplit => 0,
+    buy || contribution || reinvestment || manualAdjustment || deposit => 1,
+    transferOut => 2,
+    transferIn => 3,
     dividend ||
     jcp ||
     fiiIncome ||

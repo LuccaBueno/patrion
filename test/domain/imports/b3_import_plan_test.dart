@@ -333,15 +333,16 @@ void main() {
       expect((group.ratioFrom, group.ratioTo), (d('220'), d('55')));
     });
 
-    test('mesma ordem do motor no dia: compras, evento, vendas (I-2)', () {
-      // A venda de 10/06 foi digitada antes da compra do mesmo dia.
+    test('evento da Movimentação vale antes das operações do dia', () {
+      // 100 cotas antes. No dia do desdobro (crédito de 100), compra de 50
+      // em ações novas e venda de 30, digitada antes da compra.
       final existing = [
         op(
           'e1',
           OperationType.sell,
           LocalDate(2025, 6, 10),
           qty: '30',
-          price: '22',
+          price: '11',
         ),
         op(
           'e2',
@@ -355,18 +356,18 @@ void main() {
           OperationType.buy,
           LocalDate(2025, 6, 10),
           qty: '50',
-          price: '21',
+          price: '10.5',
         ),
       ];
       final p = plan([
         movimentacao([
-          mov('Credito', '10/06/2025', 'Desdobro', 'BBAS3 - EMPRESA', '150'),
+          mov('Credito', '10/06/2025', 'Desdobro', 'BBAS3 - EMPRESA', '100'),
         ]),
-        posicao([pos('BBAS3', '270')]),
+        posicao([pos('BBAS3', '220')]),
       ], ops: existing);
       final split = p.ready.single;
-      // Antes do desdobro: 100 + 50 (compra do dia), não 100 − 30 + 50.
-      expect((split.ratioFrom, split.ratioTo), (d('150'), d('300')));
+      // Antes do desdobro: só as 100 da véspera (1 para 2).
+      expect((split.ratioFrom, split.ratioTo), (d('100'), d('200')));
       expect(p.checks.single.ok, isTrue);
       final recorded = [
         ...existing,
@@ -383,7 +384,7 @@ void main() {
       ];
       final state = PortfolioCalculator.compute(operations: recorded);
       expect(state.issues, isEmpty);
-      expect(state.positions.single.quantity, d('270'));
+      expect(state.positions.single.quantity, d('220'));
     });
 
     test('sem posição antes do evento: não importa e diz o motivo', () {

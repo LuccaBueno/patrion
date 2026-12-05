@@ -19,16 +19,18 @@ As posições não são gravadas: são recalculadas a partir de todas as operaç
 
 1. Data da operação (`trade_date`).
 2. No mesmo dia, o grupo do tipo (`OperationType.sameDayRank`; REVISAO I-2, 05/12/2026), para que o preço médio e o lucro realizado não dependam da ordem de digitação:
-   1. entradas: compra, aporte, reinvestimento, ajuste manual e depósito;
-   2. saída de transferência;
-   3. entrada de transferência (as duas pontas têm a mesma data, então a entrada sempre recebe o custo levado pela saída);
-   4. bonificação, desdobramento e grupamento;
+   1. bonificação, desdobramento e grupamento (ver abaixo);
+   2. entradas: compra, aporte, reinvestimento, ajuste manual e depósito;
+   3. saída de transferência;
+   4. entrada de transferência (as duas pontas têm a mesma data, então a entrada sempre recebe o custo levado pela saída);
    5. proventos, amortização, custos, impostos e retirada;
    6. venda e resgate;
    7. vencimento.
 3. Dentro do mesmo grupo, a ordem de criação (`id`, UUID v7).
 
 A importação da B3 usa a mesma ordem (§15).
+
+**Eventos em ações e a data ex** (ajuste de 05/12/2026): quem compra na data ex não tem direito ao evento, e quem vende na data ex já vende ações novas. A operação do evento tem a **data ex** (a sugerida pelos eventos pendentes, §12.1, e a informada no editor, cujo campo se chama "Data ex" nesses tipos) ou a data do crédito ou débito na Movimentação da B3 (§15), que é a data ex ou depois. Por isso o evento vale **antes** de todas as operações do seu dia: aplica-se à posição do fim da véspera (a data com ou depois). A fonte de eventos da B3 traz a **data com** (`lastDatePrior`); a data ex é calculada como o dia útil seguinte (`B3EventsProvider`). Exemplo (teste): 100 cotas; na data ex, compra de 50 e venda de 30, e o desdobramento 1:2: ficam 100 × 2 + 50 − 30 = 220.
 
 ### 1.2 Notação
 
@@ -74,7 +76,7 @@ Day trade é a compra e a venda do mesmo ativo, na mesma conta, no mesmo dia. El
 - No dia, com `Bq` e `Bk` = quantidade e custo (valor + custos) das compras, e `Sq` e `SL` = quantidade e valor líquido (valor − custos) das vendas: quantidade de day trade `D = min(Bq, Sq)`; custo `Bk × D ÷ Bq`; receita `SL × D ÷ Sq`; resultado = receita − custo. São os preços médios do dia, então o resultado não depende da ordem das operações.
 - As vendas do dia são apuradas juntas, na primeira delas: a quantidade `D` sai da posição pelo custo médio das compras do dia, e o resto das vendas, `Sq − D`, sai do estoque pelo preço médio (§1.3), com a receita restante `SL × (Sq − D) ÷ Sq`. Se `Bq > Sq`, a sobra das compras fica no estoque pelo custo médio das compras do dia.
 - O resultado do day trade entra no lucro realizado da posição (`realizedPnl`) e também fica separado em `dayTradePnl`. `PortfolioState.dayTrades` guarda um registro por conta, ativo e dia, base para a apuração do IR (N-2).
-- Um desdobramento, grupamento ou saída de transferência no meio do dia interrompe o casamento: as vendas depois dele saem do estoque.
+- Eventos em ações vêm antes das compras do dia (§1.1), então não interferem. Uma saída de transferência no meio do dia interrompe o casamento: as vendas depois dela saem do estoque.
 - Limitação: a apuração é por conta. A Receita apura o day trade por CPF, somando as corretoras (REVISAO I-3).
 
 Exemplo (teste): estoque de 100 a R$ 10; no dia, compra de 100 a R$ 12 e venda de 150 a R$ 13. Day trade de 100: 100 × (13 − 12) = R$ 100. As outras 50 saem do estoque: 50 × (13 − 10) = R$ 150. Ficam 50 cotas a R$ 10, e o lucro realizado é R$ 250, qualquer que seja a ordem de digitação.
@@ -355,7 +357,7 @@ Desdobramentos, grupamentos e bonificações já baixados da B3 que não aparece
 - **Proporção** (desdobramento e grupamento): o fator `f` da B3 vira `de:para` pela fração reduzida (2 → 1:2; 1,5 → 2:3; 0,01 → 100:1). Quantidade depois: `Splits.apply(Q, de, para)` (§1.3).
 - **Bonificação**: ações recebidas = parte inteira de `Q × (f − 1)`. O custo atribuído não vem da B3: o usuário confere no aviso da empresa e preenche o valor (§1.3).
 - **Fração**: na bonificação, a sobra de `Q × (f − 1)`; no grupamento, a parte decimal da quantidade final. A B3 vende em leilão e credita o dinheiro depois; a tela avisa para lançar a venda.
-- **Data da operação**: a **data ex**, quando a quantidade muda no pregão e o fechamento não ajustado salta. Assim o patrimônio da evolução (§3.2) não dá um salto falso. Limitação: uma compra na própria data ex já vem em ações novas, mas é processada antes do evento (§1.1).
+- **Data da operação**: a **data ex**, quando a quantidade muda no pregão e o fechamento não ajustado salta. Assim o patrimônio da evolução (§3.2) não dá um salto falso. O evento vale antes das operações do dia (§1.1): a compra na data ex, já em ações novas, não é multiplicada.
 - Exemplo (teste): 100 cotas no fim da data-com 09/03/2026 e desdobramento com fator 2: sugere "Desdobramento 1:2" em 10/03/2026, de 100 para 200 cotas.
 
 ## 13. Visões por classe (`FiiMetrics`, `FixedIncomeView`, `ForeignReturn`; `lib/domain/portfolio/class_views.dart`; F8)
@@ -398,7 +400,7 @@ Na compra ou venda de cripto, o usuário pode informar o valor total em vez do p
 
 ## 15. Eventos importados da B3 (`B3ImportPlanner`, `lib/domain/imports/b3_import_plan.dart`; D-65)
 
-A Movimentação da B3 traz a **quantidade creditada ou debitada** no evento, não a proporção. A proporção vem da posição `P` do ativo no custodiante, logo antes do evento (operações já registradas e lançamentos importados até ali, na ordem do motor de posições, §1.1: no mesmo dia, as compras entram antes do evento e as vendas depois):
+A Movimentação da B3 traz a **quantidade creditada ou debitada** no evento, não a proporção. A proporção vem da posição `P` do ativo no custodiante, logo antes do evento (operações já registradas e lançamentos importados até ali, na ordem do motor de posições, §1.1). A Movimentação traz a data do crédito ou débito, que é a data ex ou depois, então o evento vale antes das operações do seu dia: `P` é a posição do fim da véspera, sem as compras e vendas do dia, que já são em ações novas.
 
 - **Desdobro** (crédito de `q`): de `P` para `P + q`. Exemplo: 100 cotas e crédito de 100 dão a proporção 100 → 200 (1 para 2).
 - **Grupamento** (débito de `q`): de `P` para `P − q`. Exige `q < P`.

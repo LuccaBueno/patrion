@@ -13,11 +13,13 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 
 - "Hoje" do Painel (e a variação do dia na Carteira e na página do ativo) contava como ganho a compra feita no próprio dia: a variação partia do fechamento de ontem também para as cotas compradas hoje. Agora a compra do dia parte do preço pago, a venda do dia termina no preço de venda, e um ativo vendido todo no dia continua no "Hoje".
 - Operações do mesmo dia eram processadas na ordem em que foram digitadas: uma venda lançada antes de uma compra do mesmo dia saía do estoque antigo, mudando o preço médio e o lucro realizado, ou acusava uma falsa "venda maior que a posição". Agora, no mesmo dia, as compras vêm antes das vendas (e só depois vale a ordem de digitação), também na importação da B3.
+- Desdobramento, grupamento e bonificação passam a valer antes das operações da sua data (a data ex): quem compra na data ex não tem direito ao evento, e a compra desse dia não é mais multiplicada. Vale também na prévia da importação da B3, e o campo de data desses tipos no editor se chama "Data ex".
 - A prévia da importação da B3 calculava a quantidade depois de um grupamento com menos casas decimais que a Carteira. Depois de um grupamento com dízima (por exemplo, 3 para 1), sobravam resíduos como 0,0000000001, que viravam um saldo inicial proposto ou uma falsa "venda maior que a posição". Agora as duas usam a mesma conta.
 
 ### Observações
 
 - O banco não muda: as posições são recalculadas, então a nova ordem do dia e o day trade valem para todo o histórico ao abrir.
+- Se um desdobramento importado da B3 caiu no mesmo dia de uma compra do mesmo ativo e conta, a proporção gravada considerava essa compra: confira a quantidade desse ativo com a Posição da B3 e corrija a proporção do evento, se for preciso.
 - O day trade é apurado por conta; a Receita apura por CPF, somando as corretoras (fica para o relatório do IR).
 
 ## [1.7.0] - 2026-11-28

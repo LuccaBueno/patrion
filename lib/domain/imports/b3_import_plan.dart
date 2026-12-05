@@ -1085,8 +1085,9 @@ abstract final class B3ImportPlanner {
   }
 
   /// Ordem dentro do mesmo dia: a mesma do motor de posições
-  /// (`OperationType.sameDayRank`, FORMULAS §1.1): entradas antes de
-  /// eventos e proventos, vendas por último.
+  /// (`OperationType.sameDayRank`, FORMULAS §1.1): eventos em ações
+  /// primeiro (a Movimentação traz a data do crédito ou débito, na data ex
+  /// ou depois), depois entradas, proventos e vendas.
   static int _chronological(B3PlannedEntry a, B3PlannedEntry b) {
     final byDate = a.date.compareTo(b.date);
     if (byDate != 0) return byDate;

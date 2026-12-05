@@ -160,7 +160,28 @@ void main() {
       ],
       [split],
     );
-    expect(m.suggestions.single.quantityBefore, d('100'));
+    final s = m.suggestions.single;
+    expect(s.quantityBefore, d('100'));
+    // Lançado na data ex, o evento vale antes da compra do dia.
+    final d0 = s.draft('BRL');
+    final state = PortfolioCalculator.compute(
+      operations: [
+        buy,
+        op(OperationType.buy, '2026-03-10', qty: '50'),
+        Operation(
+          id: 'op-9999',
+          accountId: d0.accountId,
+          assetId: d0.assetId,
+          type: d0.type,
+          tradeDate: d0.tradeDate,
+          currency: d0.currency,
+          ratioFrom: d0.ratioFrom,
+          ratioTo: d0.ratioTo,
+          notes: d0.notes,
+        ),
+      ],
+    );
+    expect(state.positions.single.quantity, d('250'));
   });
 
   test('não sugere: data ex no futuro, suspeito, sem posição, fator '

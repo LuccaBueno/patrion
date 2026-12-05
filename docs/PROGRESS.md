@@ -19,7 +19,7 @@ Atualizado pelo Claude ao final de cada fase ou sessão.
 3. **Testes** (dados fictícios, datas fixas; telas com o relógio falso de 17/10/2026): novos `test/domain/portfolio/day_change_test.dart` (10), `same_day_order_test.dart` (11, inclusive as 24 ordens de digitação de um dia), `splits_test.dart` (3), `corporate_actions_test.dart` (9) e `test/presentation/pending_events_test.dart` (2), além de 3 testes novos em `b3_import_plan_test.dart` (os dois de precisão falham com a conta antiga, conferido). `dart format` sem mudanças; `flutter analyze` sem problemas; `flutter test` com **775 passando** e 8 pulados (capturas manuais); `flutter build windows --release` compilou.
 4. **Limitações:**
    - O day trade é apurado por conta; a Receita apura por CPF (I-3).
-   - Os eventos do dia vêm depois das compras do dia (para não mudar as proporções já gravadas pela importação). Uma compra na própria data ex de um desdobramento lançado pela sugestão é processada antes do evento.
+   - Ajuste posterior (mesmo dia): desdobramento, grupamento e bonificação valem antes das operações da data ex (quem compra na data ex não tem direito), no motor e na prévia da B3 (D-68). Um evento já importado no mesmo dia de uma compra do mesmo ativo pode precisar de correção da proporção.
    - Bonificação: o custo atribuído e a fração ficam com você (a fonte da B3 usada não traz o custo). A fração de grupamento também.
    - Sem alerta de salto na série não ajustada (parte da correção sugerida em I-4).
    - Não executei o app: a conferência visual do cartão "Eventos pendentes" e do "Hoje" ficou para você.

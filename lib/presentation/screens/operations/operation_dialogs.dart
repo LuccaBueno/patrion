@@ -278,7 +278,11 @@ class _OperationDialogState extends ConsumerState<_OperationDialog> {
               child: DateField(
                 fieldKey: const Key('op-date'),
                 controller: _date,
-                label: 'Data',
+                // Eventos em ações valem antes das operações do dia: quem
+                // compra na data ex não tem direito (FORMULAS §1.1).
+                label: _type.usesRatio || _type == OperationType.bonusShares
+                    ? 'Data ex'
+                    : 'Data',
               ),
             ),
           ],

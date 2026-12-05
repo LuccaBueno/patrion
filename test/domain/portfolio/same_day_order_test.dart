@@ -135,13 +135,13 @@ void main() {
       expect(list.map((o) => o.id), ['op-0001', 'op-0002', 'op-0000']);
     });
 
-    test('grupos do dia: entradas, transferências, eventos, proventos, '
+    test('grupos do dia: eventos, entradas, transferências, proventos, '
         'vendas e vencimento', () {
       final ranks = [
+        OperationType.split,
         OperationType.buy,
         OperationType.transferOut,
         OperationType.transferIn,
-        OperationType.split,
         OperationType.dividend,
         OperationType.sell,
         OperationType.maturity,
@@ -272,15 +272,67 @@ void main() {
       expect(p.averagePrice, d('10'));
     });
 
-    test('desdobramento no meio do dia interrompe o casamento', () {
+    test('desdobramento na data ex vem antes do day trade do dia', () {
       final ops = [
         op(1, OperationType.buy, '2026-03-10', qty: '100', price: '20'),
         op(2, OperationType.split, '2026-03-10', from: '1', to: '2'),
-        op(3, OperationType.sell, '2026-03-10', qty: '50', price: '11'),
+        op(3, OperationType.sell, '2026-03-10', qty: '50', price: '21'),
       ];
       final s = PortfolioCalculator.compute(operations: ops);
-      expect(s.dayTrades, isEmpty);
-      expect(_pos(s).quantity, d('150'));
+      // Sem posição antes do dia: o desdobramento não multiplica a compra.
+      expect(s.dayTrades.single.quantity, d('50'));
+      expect(_pos(s).quantity, d('50'));
+      expect(_pos(s).dayTradePnl, d('50'));
+    });
+  });
+
+  group('eventos em ações e a data ex', () {
+    test('evento na data ex: compra do dia não tem direito, venda do dia '
+        'já é em ações novas', () {
+      // 100 cotas antes. Data ex 10/03/2026: compra de 50 e venda de 30
+      // (ações novas), e o desdobramento 1:2 lançado depois, na mesma data.
+      final ops = [
+        op(1, OperationType.buy, '2026-03-02', qty: '100', price: '20'),
+        op(2, OperationType.buy, '2026-03-10', qty: '50', price: '11'),
+        op(3, OperationType.sell, '2026-03-10', qty: '30', price: '12'),
+        op(4, OperationType.split, '2026-03-10', from: '1', to: '2'),
+      ];
+      final s = PortfolioCalculator.compute(operations: ops);
+      expect(s.issues, isEmpty);
+      // 100 × 2 + 50 − 30 (antes, a compra do dia era desdobrada: 270).
+      expect(_pos(s).quantity, d('220'));
+    });
+
+    test('compra na data com tem direito ao evento da data ex', () {
+      final ops = [
+        op(1, OperationType.buy, '2026-03-09', qty: '100', price: '20'),
+        op(2, OperationType.split, '2026-03-10', from: '1', to: '2'),
+      ];
+      final s = PortfolioCalculator.compute(operations: ops);
+      expect(_pos(s).quantity, d('200'));
+      expect(_pos(s).averagePrice, d('10'));
+    });
+
+    test('grupamento e bonificação na data ex também vêm antes das '
+        'compras do dia', () {
+      final reverse = PortfolioCalculator.compute(
+        operations: [
+          op(1, OperationType.buy, '2026-03-02', qty: '1000', price: '1'),
+          op(2, OperationType.buy, '2026-03-10', qty: '5', price: '10'),
+          op(3, OperationType.reverseSplit, '2026-03-10', from: '10', to: '1'),
+        ],
+      );
+      expect(_pos(reverse).quantity, d('105'));
+      final bonus = PortfolioCalculator.compute(
+        operations: [
+          op(1, OperationType.buy, '2026-03-02', qty: '100', price: '10'),
+          op(2, OperationType.sell, '2026-03-10', qty: '110', price: '10'),
+          op(3, OperationType.bonusShares, '2026-03-10', qty: '10'),
+        ],
+      );
+      // A bonificação entra antes da venda: sem falso "venda maior".
+      expect(bonus.issues, isEmpty);
+      expect(_pos(bonus).quantity, Decimal.zero);
     });
   });
 }
