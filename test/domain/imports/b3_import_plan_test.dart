@@ -427,6 +427,90 @@ void main() {
     });
   });
 
+  group('precisão do grupamento (I-8)', () {
+    // Grupamento de 3 para 1 sobre 100 cotas: 33,333… (dízima). A prévia e o
+    // motor precisam chegar ao mesmo número.
+    Operation reverse(String id, LocalDate date) => Operation(
+      id: id,
+      accountId: 'a1',
+      assetId: 's1',
+      type: OperationType.reverseSplit,
+      tradeDate: date,
+      currency: 'BRL',
+      ratioFrom: d('3'),
+      ratioTo: d('1'),
+    );
+
+    test('venda de tudo depois do grupamento: sem resíduo nem saldo '
+        'inicial falso', () {
+      final buy = op(
+        'e1',
+        OperationType.buy,
+        LocalDate(2025, 1, 6),
+        qty: '100',
+        price: '10',
+      );
+      final group = reverse('e2', LocalDate(2025, 2, 3));
+      // "Vender tudo" preenche a quantidade calculada pelo motor.
+      final all = PortfolioCalculator.compute(operations: [buy, group])
+          .positions
+          .single
+          .quantity;
+      expect(all.toString(), '33.33333333333333333333');
+      final sell = op(
+        'e3',
+        OperationType.sell,
+        LocalDate(2025, 3, 3),
+        qty: all.toString(),
+        price: '30',
+      );
+      final existing = [buy, group, sell];
+      expect(PortfolioCalculator.compute(operations: existing).issues, isEmpty);
+
+      final p = plan([
+        negociacao([trade('05/05/2025', 'Compra', 'BBAS3', '10', '31')]),
+        posicao([pos('BBAS3', '10')]),
+      ], ops: existing);
+      // Antes, a prévia usava 10 casas: 33,3333333333 − 33,333…33 deixava
+      // −0,0000000000333 e propunha um saldo inicial dessa diferença.
+      expect(p.initialBalances, isEmpty);
+      expect(p.checks.single.computed, d('10'));
+      expect(p.checks.single.ok, isTrue);
+    });
+
+    test('quantidade da prévia igual à do motor depois do grupamento', () {
+      final existing = [
+        op(
+          'e1',
+          OperationType.buy,
+          LocalDate(2025, 1, 6),
+          qty: '100',
+          price: '10',
+        ),
+        reverse('e2', LocalDate(2025, 2, 3)),
+      ];
+      final p = plan([
+        negociacao([trade('05/05/2025', 'Compra', 'BBAS3', '5', '31')]),
+        posicao([pos('BBAS3', '38')]),
+      ], ops: existing);
+      final engine = PortfolioCalculator.compute(
+        operations: [
+          ...existing,
+          op(
+            'n1',
+            OperationType.buy,
+            LocalDate(2025, 5, 5),
+            qty: '5',
+            price: '31',
+          ),
+        ],
+      ).positions.single.quantity;
+      expect(engine, d('38.33333333333333333333'));
+      // Antes: 38,3333333333 (10 casas) na prévia.
+      expect(p.checks.single.computed, engine);
+    });
+  });
+
   group('Posição e saldo inicial', () {
     test('diferença vira saldo inicial na data do primeiro lançamento', () {
       final statements = [

@@ -5,6 +5,7 @@ import '../../core/time/local_date.dart';
 import 'codes.dart';
 import 'entities.dart';
 import 'operation_type.dart';
+import 'splits.dart';
 
 /// Posição de um ativo em uma conta, calculada a partir das operações.
 ///
@@ -383,10 +384,7 @@ abstract final class PortfolioCalculator {
           p.cost += op.grossAmount ?? Decimal.zero;
 
         case OperationType.split || OperationType.reverseSplit:
-          p.quantity = DecimalMath.divide(
-            p.quantity * op.ratioTo!,
-            op.ratioFrom!,
-          );
+          p.quantity = Splits.apply(p.quantity, op.ratioFrom!, op.ratioTo!);
 
         case OperationType.maturity:
           p.realized += net - p.cost;

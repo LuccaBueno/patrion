@@ -104,6 +104,8 @@ Não medi. A complexidade indica travamentos ou esperas longas a partir de algun
 
 ### I-8. Duas fontes de precisão para desdobramento
 
+> **Resolvido** em 05/12/2026 (`Splits.apply` em `lib/domain/portfolio/splits.dart`, usada pelo motor e pela prévia; FORMULAS §1.3 e §15; testes em `test/domain/portfolio/splits_test.dart` e `b3_import_plan_test.dart`). A venda das frações de grupamento em leilão continua sendo lançada pelo usuário; os eventos pendentes (I-4) avisam da fração.
+
 - **Onde:** `lib/domain/imports/b3_import_plan.dart:1240-1246` (`toDecimal(scaleOnInfinitePrecision: 10)`) contra `portfolio_calculator.dart:268-272` (`DecimalMath.divide`, 20 casas, meio para o par).
 - **Problema:** a prévia da importação e o motor calculam a quantidade depois de um grupamento não inteiro com precisões diferentes.
 - **Impacto:** a prévia pode apontar "venda maior que a posição" ou um saldo diferente do que a Carteira mostra depois, por resíduos como 0,0000000001.

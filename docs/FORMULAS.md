@@ -50,7 +50,7 @@ Preço médio: `PM = K ÷ Q` (só quando `Q > 0`).
 | Dividendo, JCP, rendimento de FII, juros | proventos brutos `+= V`, líquidos `+= L`; `PM` não muda | `+L` |
 | Amortização | `A = min(V, K)`; `K −= A`; `R += L − A` | `+L` |
 | Bonificação | `Q += q`; `K += V` (custo atribuído, se informado) | `−C` |
-| Desdobramento e grupamento (de `a` para `b`) | `Q = Q × b ÷ a`; `K` não muda | `−C` |
+| Desdobramento e grupamento (de `a` para `b`) | `Q = Q × b ÷ a` (`Splits.apply`, 20 casas, meio para o par); `K` não muda | `−C` |
 | Vencimento | `R += L − K`; `Q = 0`; `K = 0` | `+L` |
 | Taxa, imposto, retenção | — | `−(V + C)` |
 | Ajuste manual com ativo | `Q += q`; `K += V` (podem ser negativos) | — |
@@ -389,6 +389,7 @@ A Movimentação da B3 traz a **quantidade creditada ou debitada** no evento, n�
 - **Desdobro** (crédito de `q`): de `P` para `P + q`. Exemplo: 100 cotas e crédito de 100 dão a proporção 100 → 200 (1 para 2).
 - **Grupamento** (débito de `q`): de `P` para `P − q`. Exige `q < P`.
 - **Bonificação** (crédito de `q`): `Q += q`, com o custo atribuído `q × preço unitário` quando o extrato traz o preço (§1.3).
+- A quantidade depois de um desdobramento ou grupamento já registrado usa a mesma conta do motor (`Splits.apply`, §1.3), para a prévia e a Carteira chegarem ao mesmo número, sem resíduos como 0,0000000001 (REVISAO I-8, 05/12/2026; antes, a prévia usava 10 casas).
 - Se `P ≤ 0`, a posição antes do evento é desconhecida e o evento não é importado. Com o extrato de Posição, se a quantidade final do ativo não bater com a Posição, o histórico está incompleto e os eventos do ativo também ficam de fora.
 
 **Saldo inicial proposto:** `diferença = quantidade na Posição − quantidade depois da importação` (sem os eventos excluídos). Se `diferença > 0`, a prévia propõe uma compra marcada como saldo inicial, com essa quantidade e o preço médio informado pelo usuário, na data do primeiro lançamento importado do ativo (gravada antes dos lançamentos do dia).

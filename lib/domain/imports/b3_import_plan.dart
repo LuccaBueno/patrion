@@ -4,6 +4,7 @@ import '../../core/time/local_date.dart';
 import '../portfolio/codes.dart';
 import '../portfolio/entities.dart';
 import '../portfolio/operation_type.dart';
+import '../portfolio/splits.dart';
 import 'b3_statements.dart';
 
 /// Dados de um ativo que a importação vai criar.
@@ -1233,9 +1234,7 @@ abstract final class B3ImportPlanner {
             final from = item.ratioFrom;
             final to = item.ratioTo;
             if (from != null && to != null && from > Decimal.zero) {
-              qty[key] = ((qty[key] ?? Decimal.zero) * to / from).toDecimal(
-                scaleOnInfinitePrecision: 10,
-              );
+              qty[key] = Splits.apply(qty[key] ?? Decimal.zero, from, to);
             }
           case OperationType.maturity:
             qty[key] = Decimal.zero;
