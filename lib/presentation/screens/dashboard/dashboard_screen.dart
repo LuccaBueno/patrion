@@ -33,6 +33,7 @@ import '../../../domain/portfolio/performance_report.dart';
 import 'market_strip.dart';
 import 'wealth_chart.dart';
 import '../performance/performance_tabs.dart';
+import '../portfolio/pending_events_card.dart';
 
 /// Abas do Painel (M-11): a Visão geral e as antigas abas do Desempenho.
 enum DashboardTab {
@@ -500,6 +501,7 @@ class _DashboardState extends ConsumerState<_Dashboard> {
           _MaturitiesCard(items: summary.upcomingMaturities),
         ],
         const SizedBox(height: 12),
+        PendingEventsCard(snap: snap),
         const MarketStrip(),
       ],
     );

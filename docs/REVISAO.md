@@ -64,6 +64,8 @@ Revisão do `main` em `707ee5d` (1.7.0 mais a correção do "Hoje"). Nenhum cód
 
 ### I-4. Desdobramentos, grupamentos e bonificações da B3 não são sugeridos
 
+> **Resolvido** em 05/12/2026 (`CorporateActionMatch` e `CorporateActionService`; cartão "Eventos pendentes" no Painel e na página do ativo, com "Lançar" abrindo o editor preenchido, sem lançar nada sozinho; FORMULAS §12.1; DECISIONS D-69; testes em `test/domain/portfolio/corporate_actions_test.dart` e `test/presentation/pending_events_test.dart`). Ficou de fora o alerta de salto na série não ajustada.
+
 - **Onde:** os eventos são baixados (`b3_events_provider.dart:311`), mas `passive_income.dart:143-149` (`typeOf`) só sugere proventos em dinheiro. A evolução patrimonial usa o fechamento **não ajustado** (`wealth_history.dart:311`, `closeOn`), e o único aviso está no gráfico do ativo (`asset_price_chart.dart:314`).
 - **Problema:** se você não lançar um desdobramento (por exemplo, um 1:2 de um ativo da B3), a quantidade fica errada e o patrimônio cai pela metade no dia, com um TWR de cerca de −50% falso. O mesmo vale para bonificação e grupamento.
 - **Impacto:** quantidade, patrimônio, TWR, renda passiva sugerida e "Comparar com" errados a partir do evento.
@@ -166,7 +168,7 @@ Ordem sugerida pelo valor para você. As regras fiscais mudam: confira as regras
    - Swing trade, day trade e FII separados, cada um com a sua alíquota, a isenção de vendas de ações até R$ 20 mil no mês (só swing trade, à vista), a compensação de prejuízos acumulados por categoria e o IRRF retido como crédito.
    - DARF com código, período, vencimento (último dia útil do mês seguinte) e valor, e um aviso quando o valor ficar abaixo do mínimo de recolhimento (acumula para o mês seguinte).
    - Cripto com as regras próprias (limite mensal de vendas e o tratamento de exterior pela Lei 14.754/2023, a conferir) e o lembrete das obrigações de informar.
-3. **N-3. Eventos societários pendentes** (I-4): desdobramento, grupamento, bonificação (com o custo atribuído, que vai para o IR) e subscrição, sugeridos como os proventos.
+3. **N-3. Eventos societários pendentes** (I-4): desdobramento, grupamento, bonificação (com o custo atribuído, que vai para o IR) e subscrição, sugeridos como os proventos. **Parcial (05/12/2026):** desdobramento, grupamento e bonificação já aparecem (I-4); faltam a subscrição e o custo atribuído vindo da fonte.
 4. **N-4. Aporte inteligente e rebalanceamento.** Os alvos por classe já existem (aba Risco). Falta:
    - "Onde aplicar R$ X este mês" para chegar perto dos alvos **sem vender**, o que não gera IR;
    - alvos por ativo dentro da classe;

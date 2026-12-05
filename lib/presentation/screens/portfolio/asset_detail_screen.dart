@@ -31,6 +31,7 @@ import '../operations/operations_screen.dart';
 import '../registry/registry_dialogs.dart';
 import 'asset_price_chart.dart';
 import 'custody_dialog.dart';
+import 'pending_events_card.dart';
 import 'trade_dialog.dart';
 
 /// Página do ativo em tela cheia (M-07; SPEC §16): cabeçalho com a posição,
@@ -118,6 +119,7 @@ class _AssetPage extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  PendingEventsCard(snap: snap, assetId: asset.id),
                   Card(
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),

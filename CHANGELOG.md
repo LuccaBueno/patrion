@@ -12,6 +12,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 
 ### Adicionado
 
+- **Eventos pendentes** no Painel e na página do ativo: desdobramentos, grupamentos e bonificações já baixados da B3 que não aparecem nas suas operações, com a proporção, a data ex, a quantidade antes e depois e o aviso de fração. O botão "Lançar" abre o editor de operações preenchido para você revisar e confirmar; nada é lançado sozinho.
 - Day trade separado do estoque: a compra e a venda do mesmo ativo, na mesma conta e no mesmo dia, são apuradas pelos preços médios do dia e não mudam o preço médio do que fica na carteira. O resultado continua no lucro realizado e fica guardado à parte, como base para o IR.
 
 ## [1.7.0] - 2026-11-28

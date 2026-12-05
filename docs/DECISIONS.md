@@ -870,3 +870,12 @@ Detalhes, testes e riscos em `FONTES_DE_DADOS.md`.
 - **Day trade** (compra e venda do mesmo ativo, na mesma conta, no mesmo dia) é apurado pelos preços médios do dia e não passa pelo estoque (`FORMULAS.md` §1.5). O resultado continua no lucro realizado e fica separado em `Position.dayTradePnl` e `PortfolioState.dayTrades`. Não há tela nova: é a base da apuração do IR (N-2).
 - Sem mudança de schema. As posições são recalculadas, então a nova ordem vale para todo o histórico na próxima abertura.
 - Alternativas descartadas: casar venda a venda na ordem de digitação (o resultado do day trade dependeria da ordem das vendas); eventos antes das compras do dia (mudaria o resultado das proporções já gravadas pela importação da B3); apuração por CPF agora (fica em I-3).
+
+### 2026-12-05 — D-69: Eventos em ações pendentes (REVISAO I-4)
+
+- Decisão: desdobramentos, grupamentos e bonificações já guardados da B3 (`market_events`) que não aparecem nas operações viram **sugestões** no Painel e na página do ativo, como os proventos pagos não registrados. Regras em `FORMULAS.md` §12.1. Nada é lançado sozinho: "Lançar" abre o editor de operações com o tipo, a conta, a data, a proporção (ou a quantidade da bonificação) e a nota preenchidos, e só grava ao salvar.
+- **Data da operação = data ex.** É quando a quantidade muda no pregão e o fechamento bruto salta. Lançar na data-com faria o patrimônio dobrar por um dia num desdobramento.
+- **Já lançado** pela nota com a data-com ou por uma operação do mesmo tipo entre a data-com e 45 dias depois da data ex. A importação da Movimentação grava o evento na data do crédito, que vem alguns dias depois da data ex.
+- **Bonificação**: só as ações inteiras; a fração e o custo atribuído ficam com o usuário (a B3 não publica o custo na fonte usada). O mesmo vale para a fração do grupamento, que a tela avisa.
+- O editor de operações ganhou um modelo (`template`) para operações novas preenchidas; a edição de operações existentes não mudou. Sem mudança de schema.
+- Alternativas descartadas: lançar automaticamente (contraria o pedido e a regra de confirmar o que muda a carteira real); alerta por salto na série não ajustada (fica para depois; os eventos guardados já cobrem os casos com fonte).

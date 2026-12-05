@@ -20,25 +20,43 @@ Future<void> showOperationEditor(
   PortfolioSnapshot snap, {
   Operation? initial,
   String? assetId,
+  OperationDraft? template,
+  String? title,
 }) {
   if (initial != null && initial.type.isTransfer) {
     return showTransferDialog(context, snap, leg: initial);
   }
   return showDialog<void>(
     context: context,
-    builder: (_) =>
-        _OperationDialog(snap: snap, initial: initial, assetId: assetId),
+    builder: (_) => _OperationDialog(
+      snap: snap,
+      initial: initial,
+      assetId: assetId,
+      template: template,
+      title: title,
+    ),
   );
 }
 
 String _text(Decimal? v) => v == null ? '' : Fmt.number(v, maxDecimals: 20);
 
 class _OperationDialog extends ConsumerStatefulWidget {
-  const _OperationDialog({required this.snap, this.initial, this.assetId});
+  const _OperationDialog({
+    required this.snap,
+    this.initial,
+    this.assetId,
+    this.template,
+    this.title,
+  });
 
   final PortfolioSnapshot snap;
   final Operation? initial;
   final String? assetId;
+
+  /// Valores iniciais de uma operação nova, revisados pelo usuário antes de
+  /// gravar.
+  final OperationDraft? template;
+  final String? title;
 
   @override
   ConsumerState<_OperationDialog> createState() => _OperationDialogState();
@@ -48,33 +66,37 @@ class _OperationDialogState extends ConsumerState<_OperationDialog> {
   final _form = GlobalKey<FormState>();
   late final Operation? _op = widget.initial;
 
-  late OperationType _type = _op?.type ?? OperationType.buy;
-  late String? _accountId = _op?.accountId ?? _defaultAccount();
-  late String? _assetId = _op?.assetId ?? widget.assetId;
+  /// De onde vêm os valores iniciais: a operação editada ou o modelo de uma
+  /// operação nova (por exemplo, um evento da B3 a lançar).
+  late final OperationDraft? _src = widget.initial ?? widget.template;
+
+  late OperationType _type = _src?.type ?? OperationType.buy;
+  late String? _accountId = _src?.accountId ?? _defaultAccount();
+  late String? _assetId = _src?.assetId ?? widget.assetId;
 
   late final _date = TextEditingController(
-    text: Fmt.date(_op?.tradeDate ?? LocalDate.fromDateTime(DateTime.now())),
+    text: Fmt.date(_src?.tradeDate ?? LocalDate.fromDateTime(DateTime.now())),
   );
   late final _settlement = TextEditingController(
-    text: _op?.settlementDate == null ? '' : Fmt.date(_op!.settlementDate!),
+    text: _src?.settlementDate == null ? '' : Fmt.date(_src!.settlementDate!),
   );
-  late final _quantity = TextEditingController(text: _text(_op?.quantity));
-  late final _price = TextEditingController(text: _text(_op?.unitPrice));
-  late final _gross = TextEditingController(text: _text(_op?.grossAmount));
+  late final _quantity = TextEditingController(text: _text(_src?.quantity));
+  late final _price = TextEditingController(text: _text(_src?.unitPrice));
+  late final _gross = TextEditingController(text: _text(_src?.grossAmount));
   late final _fees = TextEditingController(
-    text: _op == null || _op.fees == Decimal.zero ? '' : _text(_op.fees),
+    text: _src == null || _src.fees == Decimal.zero ? '' : _text(_src.fees),
   );
   late final _taxes = TextEditingController(
-    text: _op == null || _op.taxes == Decimal.zero ? '' : _text(_op.taxes),
+    text: _src == null || _src.taxes == Decimal.zero ? '' : _text(_src.taxes),
   );
   late final _currency = TextEditingController(
-    text: _op?.currency ?? _currencyFor(_assetId, _accountId),
+    text: _src?.currency ?? _currencyFor(_assetId, _accountId),
   );
-  late final _fx = TextEditingController(text: _text(_op?.fxRate));
-  late final _ratioFrom = TextEditingController(text: _text(_op?.ratioFrom));
-  late final _ratioTo = TextEditingController(text: _text(_op?.ratioTo));
-  late final _justification = TextEditingController(text: _op?.justification);
-  late final _notes = TextEditingController(text: _op?.notes);
+  late final _fx = TextEditingController(text: _text(_src?.fxRate));
+  late final _ratioFrom = TextEditingController(text: _text(_src?.ratioFrom));
+  late final _ratioTo = TextEditingController(text: _text(_src?.ratioTo));
+  late final _justification = TextEditingController(text: _src?.justification);
+  late final _notes = TextEditingController(text: _src?.notes);
   bool _saving = false;
 
   String? _defaultAccount() {
@@ -178,7 +200,7 @@ class _OperationDialogState extends ConsumerState<_OperationDialog> {
       justification: _adjustment ? textOrNull(_justification) : null,
       notes: textOrNull(_notes),
       relatedOperationId: _op?.relatedOperationId,
-      origin: _op?.origin ?? OperationOrigin.manual,
+      origin: _op?.origin ?? _src?.origin ?? OperationOrigin.manual,
     );
     final service = ref.read(operationServiceProvider);
     try {
@@ -232,7 +254,8 @@ class _OperationDialogState extends ConsumerState<_OperationDialog> {
     final needsFx = _currency.text.trim().toUpperCase() != 'BRL';
 
     return FormDialog(
-      title: _op == null ? 'Nova operação' : 'Editar operação',
+      title:
+          widget.title ?? (_op == null ? 'Nova operação' : 'Editar operação'),
       formKey: _form,
       saving: _saving,
       onSave: _save,

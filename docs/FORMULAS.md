@@ -344,6 +344,20 @@ Séries de nível: a carteira pelo índice do TWR (§3.2), cada ativo pelo preç
 - **Lançamento** (depois da prévia e da confirmação): uma operação por conta, na data de pagamento, com o bruto da B3 e, no JCP, o IR retido = bruto × a alíquota informada na prévia (padrão 15%, arredondado a 2 casas).
 - Exemplos (testes): 100 cotas na conta A e 40 na B na data-com, dividendo de R$ 0,50: R$ 50,00 e R$ 20,00; JCP de R$ 0,30 × 100 com 15%: bruto R$ 30,00, IR R$ 4,50, líquido R$ 25,50.
 
+### 12.1 Eventos em ações pendentes (`CorporateActionMatch`, `lib/domain/portfolio/corporate_actions.dart`; REVISAO I-4, 05/12/2026)
+
+Desdobramentos, grupamentos e bonificações já baixados da B3 que não aparecem nas operações. Aparecem no Painel e na página do ativo, com o botão **Lançar**, que abre o editor de operações preenchido. Nada é gravado sem a confirmação do usuário.
+
+- **Entram** os eventos com fator, data-com e **data ex até hoje**, não marcados como suspeitos, com o fator coerente com o tipo (maior que 1 no desdobramento e na bonificação; entre 0 e 1 no grupamento).
+- **Por conta**: para cada conta com quantidade `Q > 0` no fim da data-com (motor de posições até a data, §1).
+- **Já lançado** (não sugere): a conta tem uma operação do mesmo tipo e ativo com a nota daquela data-com ("Lançado dos eventos da B3 (data-com dd/mm/aaaa)") ou com data entre a data-com e 45 dias depois da data ex. A janela cobre o evento importado da Movimentação da B3, gravado na data do crédito.
+- **Saldo inicial depois da data-com**: a quantidade daquele dia não é conhecida; o evento não é sugerido e a tela explica, como nos proventos.
+- **Proporção** (desdobramento e grupamento): o fator `f` da B3 vira `de:para` pela fração reduzida (2 → 1:2; 1,5 → 2:3; 0,01 → 100:1). Quantidade depois: `Splits.apply(Q, de, para)` (§1.3).
+- **Bonificação**: ações recebidas = parte inteira de `Q × (f − 1)`. O custo atribuído não vem da B3: o usuário confere no aviso da empresa e preenche o valor (§1.3).
+- **Fração**: na bonificação, a sobra de `Q × (f − 1)`; no grupamento, a parte decimal da quantidade final. A B3 vende em leilão e credita o dinheiro depois; a tela avisa para lançar a venda.
+- **Data da operação**: a **data ex**, quando a quantidade muda no pregão e o fechamento não ajustado salta. Assim o patrimônio da evolução (§3.2) não dá um salto falso. Limitação: uma compra na própria data ex já vem em ações novas, mas é processada antes do evento (§1.1).
+- Exemplo (teste): 100 cotas no fim da data-com 09/03/2026 e desdobramento com fator 2: sugere "Desdobramento 1:2" em 10/03/2026, de 100 para 200 cotas.
+
 ## 13. Visões por classe (`FiiMetrics`, `FixedIncomeView`, `ForeignReturn`; `lib/domain/portfolio/class_views.dart`; F8)
 
 ### 13.1 FIIs

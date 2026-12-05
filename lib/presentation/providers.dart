@@ -31,11 +31,13 @@ import '../application/portfolio/quick_add_service.dart';
 import '../application/portfolio/registry_service.dart';
 import '../application/portfolio/valuation_service.dart';
 import '../application/portfolio/class_views_service.dart';
+import '../application/portfolio/corporate_action_service.dart';
 import '../application/portfolio/passive_income_service.dart';
 import '../application/portfolio/risk_service.dart';
 import '../application/portfolio/wealth_service.dart';
 import '../core/time/local_date.dart';
 import '../domain/portfolio/codes.dart';
+import '../domain/portfolio/corporate_actions.dart';
 import '../application/settings/appearance_service.dart';
 import '../application/settings/lock_preferences.dart';
 import '../application/sync/save_service.dart';
@@ -632,6 +634,22 @@ final passiveIncomeProvider = FutureProvider<PassiveIncomeOverview>((
   ref.watch(marketTickProvider.select((t) => t.value ?? 0));
   final snap = await _holdingsSnapshot(ref);
   return ref.watch(passiveIncomeServiceProvider).load(snap);
+});
+
+// -- Eventos em ações pendentes (REVISAO I-4) ---------------------------------
+
+final corporateActionServiceProvider = Provider<CorporateActionService>(
+  (ref) => CorporateActionService(ref.watch(marketRepositoryProvider)),
+);
+
+/// Desdobramentos, grupamentos e bonificações da B3 não lançados,
+/// recalculados quando a carteira ou os dados de mercado mudam.
+final corporateActionsProvider = FutureProvider<CorporateActionMatch>((
+  ref,
+) async {
+  ref.watch(marketTickProvider.select((t) => t.value ?? 0));
+  final snap = await _holdingsSnapshot(ref);
+  return ref.watch(corporateActionServiceProvider).load(snap);
 });
 
 // -- Visões por classe da Carteira (F8) ---------------------------------------
