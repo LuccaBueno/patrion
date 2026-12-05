@@ -128,7 +128,7 @@ Painel único com abas, números coerentes e o fim do piscar (ajustes M-10 a M-1
 - A tela **Desempenho piscava** e voltava à primeira aba durante a atualização e o download do histórico: a tela agora fica com os números anteriores enquanto recalcula, e o cálculo só roda de novo quando os dados mudam de verdade.
 - O título do gráfico falava em "patrimônio cresceu" somando os aportes; o ganho do período deixava de fora o ganho do primeiro dia.
 - A linha do **total aplicado** aparecia como uma linha vertical no fim do gráfico quando havia poucos dias.
-- Períodos que começam antes dos registros diziam "desde 31/12/2025"; agora dizem a data real ("desde 22/10/2026, início dos registros").
+- Períodos que começam antes dos registros diziam "desde 31/12/2025"; agora dizem a data real ("desde <data da primeira operação>, início dos registros").
 - **CDI do período** aparecia como 0,00% quando o dia ainda não tinha sido publicado; agora soma os dias publicados e diz até quando, ou "indisponível" com o motivo. O IPCA do mês anterior ao início ficava de fora.
 - **TIR** em poucos dias aparecia como "indisponível" sem explicação; agora exige 30 dias e diz isso. Todo "indisponível" mostra o motivo.
 - "Maiores altas e baixas" mostram a data do fechamento de referência.
@@ -189,7 +189,7 @@ Ajustes de uso real: adição rápida pelo ticker, menu reorganizado, caixa opci
 
 ### Adicionado
 
-- **Adicionar ativo pelo ticker** (Carteira e Cadastros): digite o ticker (ex.: "bbas3"), a quantidade e o preço; o app busca nome, classe, ISIN, setor e segmento na B3 e na brapi e registra o ativo e a compra numa tela só. Ativo já cadastrado: só a compra. Opção "Posição que já tenho (saldo inicial)" para copiar quantidade e preço médio da corretora (padrão na carteira vazia). Ticker não encontrado ou sem internet: aviso e cadastro manual. Funciona sem internet com os dados já baixados. Renda fixa, cripto e internacional continuam no "Cadastro completo".
+- **Adicionar ativo pelo ticker** (Carteira e Cadastros): digite o ticker (ex.: "ativo1"), a quantidade e o preço; o app busca nome, classe, ISIN, setor e segmento na B3 e na brapi e registra o ativo e a compra numa tela só. Ativo já cadastrado: só a compra. Opção "Posição que já tenho (saldo inicial)" para copiar quantidade e preço médio da corretora (padrão na carteira vazia). Ticker não encontrado ou sem internet: aviso e cadastro manual. Funciona sem internet com os dados já baixados. Renda fixa, cripto e internacional continuam no "Cadastro completo".
 - **Painel de detalhes do ativo** na Carteira, sem trocar de tela: lucro em R$, total aplicado, variação do dia, gráfico da cotação (1S a Tudo) com a linha do preço médio, % da carteira, proventos, operações e os botões Comprar e Vender.
 - **Painel com gráficos:** patrimônio, resultado total e variação do dia em destaque; distribuição por ativo, classe, setor e instituição; aportes do mês e do ano com barras dos últimos 12 meses; proventos por mês; maiores altas e baixas do dia ou do mês.
 - Opção **"Controlar saldo em caixa"** em Configurações > Geral (vale nos computadores sincronizados).
@@ -200,7 +200,7 @@ Ajustes de uso real: adição rápida pelo ticker, menu reorganizado, caixa opci
 - **Menu:** Painel (antigo Início), Carteira, Operações e Cadastros em cima; Sincronizar e Configurações no rodapé. Sincronizar leva direto ao save e avisa quando a última sincronização tem 7 dias ou mais.
 - **Configurações** em seções: Geral, Segurança, Fontes de dados, Backup, Sincronização e Sobre (as telas de Backup, Fontes de dados e Sincronização passaram para cá).
 - **Carteira:** um item por ativo (somando as contas), do maior valor para o menor, com valor da posição, preço médio, cotação atual (com fonte e data) e valorização; ativos sem cotas ficam no fim, em cinza.
-- Tickers digitados em minúsculas são gravados em maiúsculas; o código do fracionário ("BBAS3F") vira o do lote padrão.
+- Tickers digitados em minúsculas são gravados em maiúsculas; o código do fracionário ("ATIVO1F") vira o do lote padrão.
 
 ### Corrigido
 

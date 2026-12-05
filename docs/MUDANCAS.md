@@ -22,7 +22,7 @@ Ao enviar ao Claude Code, cole esta lista no início do prompt da fase e peça: 
 
 ### M-01 — Adição rápida de ações e FIIs pelo ticker
 - **Onde:** Carteira (botão "Adicionar ativo") e Cadastros → Novo ativo
-- **Problema:** adicionar uma ação exige cadastrar o ativo com 11 campos (classe, mercado, nome, moeda, país, liquidez, setor, segmento, ISIN, preço, observações) e só depois registrar a compra em outra tela. O ticker também não é normalizado ("bbas3").
+- **Problema:** adicionar uma ação exige cadastrar o ativo com 11 campos (classe, mercado, nome, moeda, país, liquidez, setor, segmento, ISIN, preço, observações) e só depois registrar a compra em outra tela. O ticker também não é normalizado ("ativo1").
 - **Mudança:**
   1. Botão **"Adicionar ativo"** com um formulário curto: **ticker** (aceita minúsculas e converte para maiúsculas), **quantidade**, **preço** (unitário ou preço médio), **data** e **conta** (vem preenchida com a última usada ou a única existente).
   2. Ao sair do campo do ticker, o app **consulta as fontes** (B3/COTAHIST, brapi) e preenche sozinho: nome, classe (ação, FII, ETF, BDR), mercado B3, moeda BRL, país BR, ISIN, setor e segmento quando disponíveis, e cotação automática. O nome e a classe aparecem para conferir antes de salvar.
@@ -31,7 +31,7 @@ Ao enviar ao Claude Code, cole esta lista no início do prompt da fase e peça: 
   5. Os outros campos (liquidez, observações etc.) ficam numa seção recolhida **"Mais detalhes"**.
   6. Se o ticker não for encontrado (ou estiver offline), o app permite seguir com o cadastro manual atual.
   7. Renda fixa, cripto e internacional continuam com os formulários próprios por enquanto.
-- **Critério de pronto:** digitar "bbas3", 100 e 25,00 e salvar cria o ativo BBAS3 com nome e classe corretos e a compra registrada, em uma única tela. Ticker inexistente mostra aviso e permite o cadastro manual. Funciona offline com os dados já baixados.
+- **Critério de pronto:** digitar "ativo1", 100 e 25,00 e salvar cria o ativo ATIVO1 com nome e classe corretos e a compra registrada, em uma única tela. Ticker inexistente mostra aviso e permite o cadastro manual. Funciona offline com os dados já baixados.
 - **Prioridade:** alta
 - **Fase:** ajuste avulso antes da F8
 
@@ -151,7 +151,7 @@ Ao enviar ao Claude Code, cole esta lista no início do prompt da fase e peça: 
   4. **Cartões abaixo do gráfico**, em grade larga: total aplicado, preço médio, cotação atual, lucro não realizado, lucro realizado, proventos recebidos, % da carteira, quebra por corretora (M-06).
   5. **Abas inferiores:** Operações (tabela com edição), Proventos (por mês), Dados do ativo (setor, segmento, ISIN, fonte da cotação).
   6. Sem dados para o período escolhido, o botão do período aparece desabilitado com o motivo no tooltip (ex.: "histórico disponível desde 03/2019").
-- **Critério de pronto:** clicando em BBAS3 abre a página em tela cheia; o gráfico em 5A mostra cinco anos de fechamentos da ação com a variação do período em destaque, sem nenhum dado da carteira desenhado; o tooltip funciona com o mouse; em 1280 px nada fica cortado.
+- **Critério de pronto:** clicando em ATIVO1 abre a página em tela cheia; o gráfico em 5A mostra cinco anos de fechamentos da ação com a variação do período em destaque, sem nenhum dado da carteira desenhado; o tooltip funciona com o mouse; em 1280 px nada fica cortado.
 - **Prioridade:** alta
 - **Fase:** ajuste avulso (depende do M-08 para ter anos de histórico)
 
@@ -160,11 +160,11 @@ Ao enviar ao Claude Code, cole esta lista no início do prompt da fase e peça: 
 - **Problema:** o gráfico de 1A mostra só ~9 dias (14/10 a 22/10/2026): o app guardou apenas os fechamentos recentes. Para ver a evolução ao longo dos anos é preciso o histórico longo de cada ativo.
 - **Mudança:**
   1. Ao **adicionar um ativo** (ou na primeira atualização depois desta versão, para os já cadastrados), o app **baixa o histórico de fechamentos em segundo plano** desde o ano inicial configurado (padrão: **10 anos**, ou desde a listagem do ativo), usando o COTAHIST anual (já implementado) e apagando os arquivos brutos depois (D-05).
-  2. Progresso visível e discreto ("Baixando histórico de BBAS3… 2019/2026"), sem travar o app; pode continuar na próxima abertura se o app for fechado.
+  2. Progresso visível e discreto ("Baixando histórico de ATIVO1… 2019/2026"), sem travar o app; pode continuar na próxima abertura se o app for fechado.
   3. Um único download anual serve a **todos os ativos** da B3 (o COTAHIST traz todos de uma vez): ao adicionar um ativo novo, os anos já processados são relidos só se o arquivo ainda estiver em cache; caso contrário, baixa de novo só o necessário.
   4. **Proventos e eventos** (desdobramentos, grupamentos) do ativo baixados junto, para o preço ajustado do M-07 e a evolução do M-09; eventos suspeitos seguem a regra já existente (aviso, confirmação manual).
   5. Configurações → Fontes de dados mostra, por ativo, desde quando há histórico e um botão "Baixar histórico completo".
-- **Critério de pronto:** adicionar BBAS3 num banco novo resulta, alguns minutos depois, em fechamentos diários dos últimos 10 anos; o gráfico 5A do M-07 aparece completo; a pasta de cache fica vazia ao final; com o app fechado no meio, o download continua na próxima abertura.
+- **Critério de pronto:** adicionar ATIVO1 num banco novo resulta, alguns minutos depois, em fechamentos diários dos últimos 10 anos; o gráfico 5A do M-07 aparece completo; a pasta de cache fica vazia ao final; com o app fechado no meio, o download continua na próxima abertura.
 - **Prioridade:** alta (sem ele, M-07 e M-09 ficam vazios)
 - **Fase:** ajuste avulso, **antes** do M-07 e do M-09
 
@@ -236,13 +236,13 @@ Ao enviar ao Claude Code, cole esta lista no início do prompt da fase e peça: 
   2. No gráfico de evolução, a linha do **total aplicado** não aparece como degraus: surge uma **linha vertical no fim do gráfico**.
   3. "Rentabilidade no ano" diz "**TWR desde 31/12/2025**", mas não há operações antes da data das posições.
   4. Aportes: o título diz "Você aportou R$ 5.000,00" e o subtítulo diz "**o saldo inicial não conta**", mas o valor é justamente o saldo inicial.
-  5. "Maiores altas e baixas" no modo **Dia** mostra "**desde 22/10/2026**" (deveria ser a data do fechamento anterior).
+  5. "Maiores altas e baixas" no modo **Dia** mostra "**desde <data das posições>**" (deveria ser a data do fechamento anterior).
   6. "CDI no período" mostra **0,00%** num período de 2 dias (deveria somar os dias publicados ou dizer "ainda não publicado").
   7. TIR e retorno real aparecem só como "indisponível", sem dizer por quê.
 - **Mudança:**
   1. **Uma definição única de ganho**, usada em todo o app: *Ganho total = patrimônio − total aplicado (+ lucro realizado + proventos)*. No gráfico, o título usa o mesmo número quando o período é "Tudo"; nos outros períodos, diz "**ganho no período**" e mostra a diferença em relação ao início do período, deixando claro que **aportes não são ganho** (ex.: "Seu patrimônio é R$ 5.700 · ganho de R$ 90 no período · R$ 1.310 de aportes").
   2. Corrigir o desenho do **total aplicado** como linha em degraus visível desde a primeira operação.
-  3. Rótulos de período sempre com a **data real de início dos dados** ("desde 22/10/2026, início dos registros").
+  3. Rótulos de período sempre com a **data real de início dos dados** ("desde <data da primeira operação>, início dos registros").
   4. Aportes: decidir uma regra (o saldo inicial **conta** como aporte na data informada) e deixar o subtítulo coerente.
   5. Altas e baixas: mostrar a data do fechamento usado como referência.
   6. CDI do período: somar os dias publicados e indicar quando o último dia ainda não saiu.

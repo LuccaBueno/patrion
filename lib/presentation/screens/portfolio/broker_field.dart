@@ -13,7 +13,7 @@ class BrokerOption {
 
   final String accountId;
 
-  /// O nome da corretora; com mais de uma conta ativa nela, "XP · Conta".
+  /// O nome da corretora; com mais de uma conta ativa nela, "Corretora · Conta".
   final String label;
   final CustodyKind kind;
 }
@@ -105,7 +105,7 @@ abstract final class Brokers {
 }
 
 /// Campo "Corretora / custodiante": escolhe uma das corretoras usadas ou
-/// aceita um nome novo, criado ao salvar ("XP · Principal").
+/// aceita um nome novo, criado ao salvar ("Corretora · Principal").
 class BrokerField extends StatefulWidget {
   const BrokerField({
     required this.controller,
