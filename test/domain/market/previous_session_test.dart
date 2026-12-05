@@ -30,7 +30,7 @@ MarketPrice quote(String date, String price) => MarketPrice(
 void main() {
   test(
     'histórico atrasado: a variação do dia não usa um fechamento de dias atrás '
-    '(regressão: "Hoje" −X% e depois +Y%)',
+    '(regressão: "Hoje" oscilando entre atualizações)',
     () {
       // O app reabriu em 28/11: a cotação já chegou, os fechamentos de 20 a
       // 27/11 ainda não.

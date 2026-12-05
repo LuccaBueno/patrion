@@ -14,7 +14,7 @@ import 'package:patrion/presentation/widgets/common.dart';
 import '../helpers/app_harness.dart';
 import '../helpers/portfolio_fixture.dart';
 
-/// Números e rótulos coerentes (M-12), no cenário da carteira real: a
+/// Números e rótulos coerentes (M-12), num cenário típico: a
 /// posição lançada num dia pelo preço médio da corretora (já com ganho) e
 /// uma compra no dia seguinte, com dois dias de histórico.
 void main() {

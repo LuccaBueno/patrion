@@ -30,7 +30,7 @@ Projeções e simuladores (Fase 10).
 
 ### Corrigido
 
-- "Hoje" do Painel (e a variação do dia na Carteira, na página do ativo e em Maiores altas e baixas) comparava a cotação nova com um fechamento de dias atrás quando o app ficava dias fechado e os fechamentos ainda estavam chegando (ex.: −X% e, minutos depois, +Y%). Agora a variação do dia só usa o fechamento do pregão anterior; sem ele, o ativo fica sem a variação e o "Hoje" aparece como parcial.
+- "Hoje" do Painel (e a variação do dia na Carteira, na página do ativo e em Maiores altas e baixas) comparava a cotação nova com um fechamento de dias atrás quando o app ficava dias fechado e os fechamentos ainda estavam chegando. Agora a variação do dia só usa o fechamento do pregão anterior; sem ele, o ativo fica sem a variação e o "Hoje" aparece como parcial.
 
 ## [1.6.0] - 2026-11-20
 
@@ -84,7 +84,7 @@ Correção do TWR e link fixo para baixar a versão mais recente (ajuste M-15).
 
 ### Corrigido
 
-- **"No ano +X%" no Painel:** numa compra a preço diferente da cotação do dia, a diferença virava retorno do capital que já estava na carteira. Uma compra grande numa carteira pequena multiplicava o TWR. Agora ela rende sobre o capital que entrou. O ganho total não muda; a rentabilidade (TWR) de quem tem compras assim muda.
+- **"No ano" com milhares por cento no Painel:** numa compra a preço diferente da cotação do dia, a diferença virava retorno do capital que já estava na carteira. Uma compra grande numa carteira pequena multiplicava o TWR. Agora ela rende sobre o capital que entrou. O ganho total não muda; a rentabilidade (TWR) de quem tem compras assim muda.
 
 ## [1.4.1] - 2026-11-04
 

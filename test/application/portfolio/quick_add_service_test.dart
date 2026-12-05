@@ -189,18 +189,18 @@ void main() {
         ),
         wallet,
       );
-      final nubank = await registry.accountForBroker('CorretoraA');
-      expect(await registry.accountForBroker('  corretoraa '), nubank);
-      final xp = await registry.accountForBroker('CORRETORAB');
-      expect(xp, isNot(nubank));
+      final corretoraA = await registry.accountForBroker('CorretoraA');
+      expect(await registry.accountForBroker('  corretoraa '), corretoraA);
+      final corretoraB = await registry.accountForBroker('CorretoraB');
+      expect(corretoraB, isNot(corretoraA));
       final institutions = await repos.institutions.all();
       expect(
         institutions.map((i) => i.name),
-        unorderedEquals(['Carteira própria', 'CorretoraA', 'CORRETORAB']),
+        unorderedEquals(['Carteira própria', 'CorretoraA', 'CorretoraB']),
       );
-      expect((await repos.accounts.byId(xp))!.name, 'Principal');
+      expect((await repos.accounts.byId(corretoraB))!.name, 'Principal');
       // Conta arquivada não serve: cria outra "Principal".
-      final account = (await repos.accounts.byId(xp))!;
+      final account = (await repos.accounts.byId(corretoraB))!;
       await registry.updateAccount(
         Account(
           id: account.id,
@@ -212,7 +212,7 @@ void main() {
         ),
       );
       final again = await registry.accountForBroker('corretorab');
-      expect(again, isNot(xp));
+      expect(again, isNot(corretoraB));
       expect(() => registry.accountForBroker('  '), throwsA(isA<DataError>()));
     },
   );

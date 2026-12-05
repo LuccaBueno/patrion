@@ -78,124 +78,124 @@ void main() {
     await tester.runAsync(seed);
     final institutions = await tester.runAsync(repos.institutions.all);
     // "corretorab" virou a instituição "CORRETORAB"? Não: o nome fica como digitado.
-    expect(institutions!.map((i) => i.name), unorderedEquals(['CorretoraA', 'corretorab']));
+    expect(
+      institutions!.map((i) => i.name),
+      unorderedEquals(['CorretoraA', 'corretorab']),
+    );
     final accounts = await tester.runAsync(repos.accounts.all);
     expect(accounts!.map((a) => a.name).toSet(), {'Principal'});
 
     final app = AppHarness(tester, t);
-    await app.run(
-      location: '/carteira',
-      size: const Size(1280, 1600),
-      () async {
-        // Comprar BBAS3 na corretorab pela página do ativo: a corretora vem com a
-        // do ativo e aceita outra.
-        await app.tap(rows('BBAS3'));
-        await app.tap(find.byKey(const Key('asset-buy')));
-        final broker = find.byKey(const Key('trade-broker'));
-        expect(
-          tester
-              .widget<EditableText>(
-                find.descendant(
-                  of: broker,
-                  matching: find.byType(EditableText),
-                ),
-              )
-              .controller
-              .text,
-          'CorretoraA',
-        );
-        await app.type(broker, 'CORRETORAB');
-        await app.type(find.byKey(const Key('trade-quantity')), '50');
-        await app.type(find.byKey(const Key('trade-price')), '26');
-        await app.tap(find.text('Salvar'));
-        // Quebra por corretora na página: quantidade, PM e valor.
-        expect(
-          find.descendant(
-            of: find.byKey(const Key('broker-row-CorretoraA')),
-            matching: find.text(r'100 cotas · PM R$ 25,00'),
-          ),
-          findsOneWidget,
-        );
-        expect(
-          find.descendant(
-            of: find.byKey(const Key('broker-row-corretorab')),
-            matching: find.text(r'50 cotas · PM R$ 26,00'),
-          ),
-          findsOneWidget,
-        );
-        expect(find.text(r'R$ 1.200,00'), findsWidgets);
+    await app.run(location: '/carteira', size: const Size(1280, 1600), () async {
+      // Comprar BBAS3 na corretorab pela página do ativo: a corretora vem com a
+      // do ativo e aceita outra.
+      await app.tap(rows('BBAS3'));
+      await app.tap(find.byKey(const Key('asset-buy')));
+      final broker = find.byKey(const Key('trade-broker'));
+      expect(
+        tester
+            .widget<EditableText>(
+              find.descendant(of: broker, matching: find.byType(EditableText)),
+            )
+            .controller
+            .text,
+        'CorretoraA',
+      );
+      await app.type(broker, 'CORRETORAB');
+      await app.type(find.byKey(const Key('trade-quantity')), '50');
+      await app.type(find.byKey(const Key('trade-price')), '26');
+      await app.tap(find.text('Salvar'));
+      // Quebra por corretora na página: quantidade, PM e valor.
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('broker-row-CorretoraA')),
+          matching: find.text(r'100 cotas · PM R$ 25,00'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('broker-row-corretorab')),
+          matching: find.text(r'50 cotas · PM R$ 26,00'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text(r'R$ 1.200,00'), findsWidgets);
 
-        // Na Carteira, uma linha só para o BBAS3.
-        await app.tap(find.byKey(const Key('asset-back')));
-        expect(rows('BBAS3'), findsOneWidget);
-        expect(
-          find.descendant(of: rows('BBAS3'), matching: find.text('150 cotas')),
-          findsOneWidget,
-        );
+      // Na Carteira, uma linha só para o BBAS3.
+      await app.tap(find.byKey(const Key('asset-back')));
+      expect(rows('BBAS3'), findsOneWidget);
+      expect(
+        find.descendant(of: rows('BBAS3'), matching: find.text('150 cotas')),
+        findsOneWidget,
+      );
 
-        // Filtro "corretorab": o que está lá (50 BBAS3 e o PETR4).
-        await app.tap(find.byKey(const Key('broker-corretorab')));
-        expect(
-          find.descendant(of: rows('BBAS3'), matching: find.text('50 cotas')),
-          findsOneWidget,
-        );
-        expect(rows('PETR4'), findsOneWidget);
-        await app.tap(find.byKey(const Key('broker-CorretoraA')));
-        expect(rows('PETR4'), findsNothing);
-        expect(
-          find.descendant(of: rows('BBAS3'), matching: find.text('100 cotas')),
-          findsOneWidget,
-        );
-        // Lembrado entre aberturas (configuração deste PC).
-        final saved = await tester.runAsync(
-          () =>
-              DeviceSettingsRepository(t.db)
-                  .get(PortfolioViewPreferences.brokerKey),
-        );
-        final nubank = institutions.firstWhere((i) => i.name == 'CorretoraA');
-        expect(saved, '"${nubank.id}"');
+      // Filtro "corretorab": o que está lá (50 BBAS3 e o PETR4).
+      await app.tap(find.byKey(const Key('broker-corretorab')));
+      expect(
+        find.descendant(of: rows('BBAS3'), matching: find.text('50 cotas')),
+        findsOneWidget,
+      );
+      expect(rows('PETR4'), findsOneWidget);
+      await app.tap(find.byKey(const Key('broker-CorretoraA')));
+      expect(rows('PETR4'), findsNothing);
+      expect(
+        find.descendant(of: rows('BBAS3'), matching: find.text('100 cotas')),
+        findsOneWidget,
+      );
+      // Lembrado entre aberturas (configuração deste PC).
+      final saved = await tester.runAsync(
+        () =>
+            DeviceSettingsRepository(t.db)
+                .get(PortfolioViewPreferences.brokerKey),
+      );
+      final corretoraA = institutions.firstWhere((i) => i.name == 'CorretoraA');
+      expect(saved, '"${corretoraA.id}"');
 
-        // Todas, agrupadas: subtotais por corretora.
-        await app.tap(find.byKey(const Key('broker-all')));
-        await app.tap(find.byKey(const Key('group-by-broker')));
-        expect(find.byKey(const Key('group-title-CorretoraA')), findsOneWidget);
-        expect(
-          tester.widget<Text>(find.byKey(const Key('group-total-CorretoraA'))).data,
-          r'R$ 2.400,00',
-        );
-        // 50 × 24 + 10 × 40.
-        expect(
-          tester.widget<Text>(find.byKey(const Key('group-total-corretorab'))).data,
-          r'R$ 1.600,00',
-        );
-        await app.tap(find.byKey(const Key('group-by-broker')));
+      // Todas, agrupadas: subtotais por corretora.
+      await app.tap(find.byKey(const Key('broker-all')));
+      await app.tap(find.byKey(const Key('group-by-broker')));
+      expect(find.byKey(const Key('group-title-CorretoraA')), findsOneWidget);
+      expect(
+        tester
+            .widget<Text>(find.byKey(const Key('group-total-CorretoraA')))
+            .data,
+        r'R$ 2.400,00',
+      );
+      // 50 × 24 + 10 × 40.
+      expect(
+        tester
+            .widget<Text>(find.byKey(const Key('group-total-corretorab')))
+            .data,
+        r'R$ 1.600,00',
+      );
+      await app.tap(find.byKey(const Key('group-by-broker')));
 
-        // Corretora nova digitada na compra: cria "Rico · Principal".
-        await app.tap(rows('PETR4'));
-        await app.tap(find.byKey(const Key('asset-buy')));
-        await app.type(find.byKey(const Key('trade-broker')), 'Rico');
-        expect(find.textContaining('Nova: cria "Rico · Principal"'), findsOne);
-        await app.type(find.byKey(const Key('trade-quantity')), '5');
-        await app.type(find.byKey(const Key('trade-price')), '41');
-        await app.tap(find.text('Salvar'));
-        expect(find.byKey(const Key('broker-row-Rico')), findsOneWidget);
-        await app.tap(find.byKey(const Key('asset-back')));
+      // Corretora nova digitada na compra: cria "Rico · Principal".
+      await app.tap(rows('PETR4'));
+      await app.tap(find.byKey(const Key('asset-buy')));
+      await app.type(find.byKey(const Key('trade-broker')), 'Rico');
+      expect(find.textContaining('Nova: cria "Rico · Principal"'), findsOne);
+      await app.type(find.byKey(const Key('trade-quantity')), '5');
+      await app.type(find.byKey(const Key('trade-price')), '41');
+      await app.tap(find.text('Salvar'));
+      expect(find.byKey(const Key('broker-row-Rico')), findsOneWidget);
+      await app.tap(find.byKey(const Key('asset-back')));
 
-        // Transferência de custódia: as 100 BBAS3 da CorretoraA para a corretorab,
-        // com o mesmo custo: PM (2.500 + 1.300) ÷ 150.
-        await app.tap(rows('BBAS3'));
-        await app.tap(find.byKey(const Key('custody-transfer')));
-        await app.type(find.byKey(const Key('custody-to')), 'corretorab');
-        await app.tap(find.text('Salvar'));
-        expect(find.byKey(const Key('broker-row-CorretoraA')), findsNothing);
-        expect(
-          find.descendant(
-            of: find.byKey(const Key('broker-row-corretorab')),
-            matching: find.text(r'150 cotas · PM R$ 25,33'),
-          ),
-          findsOneWidget,
-        );
-      },
-    );
+      // Transferência de custódia: as 100 BBAS3 da CorretoraA para a corretorab,
+      // com o mesmo custo: PM (2.500 + 1.300) ÷ 150.
+      await app.tap(rows('BBAS3'));
+      await app.tap(find.byKey(const Key('custody-transfer')));
+      await app.type(find.byKey(const Key('custody-to')), 'corretorab');
+      await app.tap(find.text('Salvar'));
+      expect(find.byKey(const Key('broker-row-CorretoraA')), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('broker-row-corretorab')),
+          matching: find.text(r'150 cotas · PM R$ 25,33'),
+        ),
+        findsOneWidget,
+      );
+    });
   });
 }

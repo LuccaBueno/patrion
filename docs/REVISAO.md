@@ -22,7 +22,7 @@ Revisão do `main` em `08eb6d4` (1.7.0 mais a correção do "Hoje"). Nenhum cód
 
 ### C-1. Dados reais da sua carteira em `docs/PROGRESS.md`, num repositório **público**
 
-- **Onde:** `docs/PROGRESS.md`, entre outras, nas linhas 14 e 60 ("um único ativo de cripto é quase toda a carteira"), 163 ("Cripto cadastrada antes da correção… 1 unidade a R$ X na Corretora A"), 168 ("No ano +X%"), 217 ("ganho total +R$ X (+Y%)… com uma cópia dos seus dados"), 253 ("Com a cópia dos seus dados… ganho +R$ 600,00"), 298 ("quebra Corretora A com N cotas / Corretora B com M cotas do BBAS3", "recebido em 12 meses R$ Y", "30 proventos… R$ X"), 377 ("subtotais da Corretora A e da Corretora B", "BBAS3 Corretora A com N cotas, PM R$ X; Corretora B com M cotas, PM R$ Y") e 366 ("patrimônio R$ X… dados reais"; não está claro se era o banco de teste). `gh repo view` confirma `visibility: PUBLIC`.
+- **Onde:** `docs/PROGRESS.md` (conferências visuais feitas com a cópia dos seus dados: participação de um ativo na carteira, operação de cripto, ganho total e percentuais, quebra de quantidades e preços médios por corretora, subtotais por corretora, proventos pagos e recebidos em 12 meses, patrimônio e aplicado), além de `CHANGELOG.md`, `docs/DECISIONS.md`, `docs/MUDANCAS.md` e alguns testes que repetiam esses números. `gh repo view` confirma `visibility: PUBLIC`. **Situação:** anonimizado no commit "docs: anonimiza dados da carteira"; os dados continuam no histórico do Git.
 - **Problema:** a regra 7 do CLAUDE.md e o seu pedido proíbem dado real no repositório. Ficaram públicos corretoras, quantidades, preços médios, patrimônio por corretora, proventos e a concentração da carteira. Isso também está em todo o histórico do Git, então apagar no `main` não resolve.
 - **Impacto:** exposição pública da sua situação patrimonial, ligada ao seu nome de usuário do GitHub.
 - **Correção sugerida** (precisa da sua decisão, porque reescreve o histórico e exige `push --force`):
@@ -61,9 +61,9 @@ Revisão do `main` em `08eb6d4` (1.7.0 mais a correção do "Hoje"). Nenhum cód
 ### I-4. Desdobramentos, grupamentos e bonificações da B3 não são sugeridos
 
 - **Onde:** os eventos são baixados (`b3_events_provider.dart:311`), mas `passive_income.dart:143-149` (`typeOf`) só sugere proventos em dinheiro. A evolução patrimonial usa o fechamento **não ajustado** (`wealth_history.dart:311`, `closeOn`), e o único aviso está no gráfico do ativo (`asset_price_chart.dart:314`).
-- **Problema:** se você não lançar um desdobramento (por exemplo, o 1:2 do BBAS3 em 16/04/2024), a quantidade fica errada e o patrimônio cai pela metade no dia, com um TWR de cerca de −50% falso. O mesmo vale para bonificação e grupamento.
+- **Problema:** se você não lançar um desdobramento (por exemplo, um 1:2 de um ativo da B3), a quantidade fica errada e o patrimônio cai pela metade no dia, com um TWR de cerca de −50% falso. O mesmo vale para bonificação e grupamento.
 - **Impacto:** quantidade, patrimônio, TWR, renda passiva sugerida e "Comparar com" errados a partir do evento.
-- **Correção:** usar o mesmo fluxo dos proventos pendentes: "Eventos não lançados: desdobramento 1:2 de BBAS3 em 16/04/2024 [Lançar]", com a proporção da B3 e, na bonificação, o custo atribuído. Acrescentar um alerta quando a série não ajustada tem um salto que bate com um evento guardado.
+- **Correção:** usar o mesmo fluxo dos proventos pendentes: "Eventos não lançados: desdobramento 1:2 de ATIVO1 em <data> [Lançar]", com a proporção da B3 e, na bonificação, o custo atribuído. Acrescentar um alerta quando a série não ajustada tem um salto que bate com um evento guardado.
 
 ### I-5. Pasta de dados copiada para outro PC duplica o `device_id`
 
