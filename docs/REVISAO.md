@@ -75,6 +75,8 @@ Revisão do `main` em `707ee5d` (1.7.0 mais a correção do "Hoje"). Nenhum cód
 
 ### I-5. Pasta de dados copiada para outro PC duplica o `device_id`
 
+> **Resolvido** em 06/12/2026 (impressão do computador em `dev_settings`, `WindowsMachineFingerprint`; `DeviceIdentityStore.loadOrCreate` troca o `device_id` quando o banco vem de outro PC, mantendo o último HLC; DECISIONS D-72; SINCRONIZACAO.md; testes em `test/data/sync/device_copy_test.dart`). Uma pasta copiada antes desta versão não é detectada (ver D-72).
+
 - **Onde:** `lib/data/sync/device_identity_store.dart:24-57`. O `device_id` só fica no banco e não há detecção de cópia (não encontrei nenhuma verificação de nome do PC ou equivalente).
 - **Problema:** se a pasta `%APPDATA%\Patrion` (ou o ZIP portátil com dados) for copiada para o segundo PC, os dois passam a ter o mesmo `device_id`. Daí:
   - o save do outro PC é tratado como "deste PC" (`save_service.dart:434`), e nenhum conflito é perguntado;

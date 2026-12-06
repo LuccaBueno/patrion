@@ -6,6 +6,8 @@ Estado em 18/10/2026 (Fase 5B). A sincronização entre computadores funciona pe
 
 - `id`: UUID v7 gerado no app (`core/ids/id_generator.dart`), texto minúsculo com hífens. Nunca autoincremento.
 - `device_id`: UUID v7 criado na primeira execução e guardado em `dev_identity`. Identifica o PC como autor das alterações. Não vai no save como configuração (o manifesto leva o id e o nome do PC de origem).
+- **Pasta de dados copiada** (REVISAO I-5, 06/12/2026): o banco guarda em `dev_settings` (`device.machine`) o SHA-256 do `MachineGuid` do Windows e do nome do computador. Se, ao abrir, a impressão guardada for de outro computador, este PC ganha um `device_id` novo, com o último HLC preservado (o relógio não volta), e o log registra o aviso. Assim, os dois PCs não se confundem: o save de um não é tomado como "deste PC", e duas edições nunca recebem o mesmo HLC. Um banco de versão anterior, sem impressão, grava a atual e mantém o id. A restauração de backup grava a impressão deste PC junto com a identidade dele. Renomear o computador também troca o id, o que é inofensivo (o outro PC passa a vê-lo como um par novo).
+- **Caminho recomendado para o segundo PC:** instalar o Patrion e importar um save do primeiro (Sincronizar). Copiar a pasta `%APPDATA%\Patrion` funciona, mas não é o caminho previsto.
 
 ## Hybrid Logical Clock (HLC)
 

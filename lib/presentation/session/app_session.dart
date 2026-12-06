@@ -15,6 +15,7 @@ import '../../core/time/instant_format.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/backup_registry_repository.dart';
 import '../../data/sync/device_identity_store.dart';
+import '../../infrastructure/system/machine_fingerprint.dart';
 import '../../data/sync/sync_context.dart';
 import '../../data/sync/sync_tables_gateway.dart';
 import '../../domain/backup/backup_metadata.dart';
@@ -90,6 +91,7 @@ Future<AppSession> openSession(
   Clock wallClock = const Clock(),
   DatabaseKey? key,
   KeyFile? keys,
+  MachineFingerprint fingerprint = const WindowsMachineFingerprint(),
 }) async {
   // Sem backup válido, o banco não é aberto e a migração não acontece.
   final preMigration =
@@ -105,17 +107,26 @@ Future<AppSession> openSession(
   final db = AppDatabase.open(paths.databaseFile, key: key);
   try {
     final store = DeviceIdentityStore(db);
+    final machine = await fingerprint.read();
     final DeviceIdentity identity;
     if (carry == null) {
       identity = await store.loadOrCreate(
         deviceName: Platform.localHostname,
         now: wallClock.now(),
+        machine: machine,
       );
+      if (identity.regenerated) {
+        _log.warning(
+          'Banco copiado de outro computador: este PC passou a ter um '
+          'device_id novo (REVISAO I-5)',
+        );
+      }
     } else {
       identity = await store.adopt(
         carry.identity,
         now: wallClock.now(),
         atLeast: await SyncTablesGateway.maxHlcOf(db),
+        machine: machine,
       );
       await BackupRegistryRepository(db).addAll(carry.backups);
     }
