@@ -4,18 +4,35 @@ Atualizado pelo Claude ao final de cada fase ou sessão.
 
 ## Fase atual
 
-**Itens I-1, I-2, I-4 e I-8 da revisão (`docs/REVISAO.md`) corrigidos** em 05/12/2026, no `main`, como versão 1.7.1 (tag `v1.7.1`; Release em rascunho, a publicar por você). **Fase 10 (projeções e simuladores) concluída** em 28/11/2026, como versão 1.7.0, aprovada por você (tag `v1.7.0`; Release em rascunho). Rascunhos da 1.5.0 e da 1.6.0 apagados a seu pedido (tags mantidas). Correção do "Hoje" no `main`, ainda sem versão. **Fase 9 (carteiras hipotéticas e backtest) concluída** em 28/11/2026, como versão 1.6.0. Próximo: F11 (importação CSV e melhorias do save), quando você pedir. **Release 1.5.0 em rascunho** em 20/11/2026 (tag `v1.5.0`; falta você publicar). **Importação dos extratos da B3 concluída** em 14/11/2026, como versão 1.5.0. Falta conferir o formato com os seus arquivos reais (`C:\dev\patrion-dados-b3\` ainda não existia em 20/11/2026). **Versão 1.4.2 publicada** (Release `v1.4.2` publicada em 11/11/2026; conferida em 14/11/2026). **Ajuste M-13 concluído** em 04/11/2026, como versão 1.4.1 (Release publicada). **Ajustes M-10 a M-12 concluídos** em 24/10/2026, como versão 1.4.0 (Release publicada em 04/11/2026). **Fase 8 concluída** em 23/10/2026, como versão 1.3.0 (sem tag nem Release). Escopo aprovado na SPEC §21, com IMA/IDkA e vacância/emissões de FII como "indisponível" e o lançamento dos proventos pagos. Próximo depois da importação: Fase 9 (carteiras hipotéticas e backtest), quando você pedir. A 1.2.0 (M-06 a M-09) e a 1.1.0 (M-01 a M-05) terminaram em 23/10/2026, sem tag nem Release. Pendência sua antiga: Windows Hello (F5B).
+**Itens I-3, I-7, I-5 e I-6 da revisão corrigidos** em 06/12/2026, no `main`, sem versão nova, push nem tag (em "Não lançado" no CHANGELOG); falta o seu teste manual. Da revisão, só C-1 (decisão sua) segue aberto entre os críticos e importantes. **Itens I-1, I-2, I-4 e I-8 da revisão (`docs/REVISAO.md`) corrigidos** em 05/12/2026, no `main`, como versão 1.7.1 (tag `v1.7.1`; Release em rascunho, a publicar por você). **Fase 10 (projeções e simuladores) concluída** em 28/11/2026, como versão 1.7.0, aprovada por você (tag `v1.7.0`; Release em rascunho). Rascunhos da 1.5.0 e da 1.6.0 apagados a seu pedido (tags mantidas). Correção do "Hoje" no `main`, ainda sem versão. **Fase 9 (carteiras hipotéticas e backtest) concluída** em 28/11/2026, como versão 1.6.0. Próximo: F11 (importação CSV e melhorias do save), quando você pedir. **Release 1.5.0 em rascunho** em 20/11/2026 (tag `v1.5.0`; falta você publicar). **Importação dos extratos da B3 concluída** em 14/11/2026, como versão 1.5.0. Falta conferir o formato com os seus arquivos reais (`C:\dev\patrion-dados-b3\` ainda não existia em 20/11/2026). **Versão 1.4.2 publicada** (Release `v1.4.2` publicada em 11/11/2026; conferida em 14/11/2026). **Ajuste M-13 concluído** em 04/11/2026, como versão 1.4.1 (Release publicada). **Ajustes M-10 a M-12 concluídos** em 24/10/2026, como versão 1.4.0 (Release publicada em 04/11/2026). **Fase 8 concluída** em 23/10/2026, como versão 1.3.0 (sem tag nem Release). Escopo aprovado na SPEC §21, com IMA/IDkA e vacância/emissões de FII como "indisponível" e o lançamento dos proventos pagos. Próximo depois da importação: Fase 9 (carteiras hipotéticas e backtest), quando você pedir. A 1.2.0 (M-06 a M-09) e a 1.1.0 (M-01 a M-05) terminaram em 23/10/2026, sem tag nem Release. Pendência sua antiga: Windows Hello (F5B).
 
 ## Concluído
 
 ### Revisão: itens I-3, I-7, I-5 e I-6 (06/12/2026; sem versão, sem push)
 
-Em andamento nesta sessão; o relatório completo fica no fim dela.
-
-- **I-3, apuração por CPF:** aba Realizado no Painel ("Por CPF (IR)" e "Por corretora"); preço médio único por ativo de renda variável e cripto; day trade casado por corretora e somado no CPF. FORMULAS §1.6; D-70.
-- **I-7, desempenho:** motor incremental (`PortfolioEngine`), XIRR mais rápido, retrato da carteira, proventos e save em isolates, Operações paginada. D-71.
-- **I-6, classe diferente nos dois PCs:** chave natural `símbolo|mercado` nos mercados com ticker; vale a classe mais recente. D-73.
-- **I-5, pasta copiada:** impressão do computador em `dev_settings`; banco vindo de outro PC ganha `device_id` novo, com o HLC preservado. D-72.
+1. **Implementado** (um commit por item, nesta ordem de prioridade):
+   - **I-3, apuração por CPF** (`e739115`): o motor ganhou `PositionScope`. "Por CPF" soma as contas num único estoque por ativo de renda variável e cripto (preço médio único, como a Receita); renda fixa, Tesouro, produtos bancários e caixa continuam por conta. O day trade continua casado dentro de cada corretora (IN RFB 1.585/2015, art. 65, § 1º) e é somado no CPF. Cada resultado vira um `Realization`; `RealizedReport` soma por moeda, mês, ativo e conta. Aba **Realizado** no Painel com "Por CPF (IR)" e "Por corretora", filtro de ano, totais (operações comuns e day trade) e tabelas por mês, por ativo (com o preço médio do CPF) e por corretora. Na página do ativo, o preço médio e o lucro por CPF aparecem na nota dos cartões quando diferem. FORMULAS §1.6; D-70.
+   - **I-7, desempenho** (`442a1d8`): `PortfolioEngine` (motor incremental) na evolução patrimonial e nos proventos sugeridos; `_everPriced` por conjunto; XIRR com fluxos agrupados por data e desconto por potências de `(1+r)^(−1/365)`; retrato da carteira (já com as TIRs e o livro por CPF), proventos e save (gerar, ler e planejar a mesclagem) em `Isolate.run`; o save não decodifica mais o arquivo só para ler o manifesto; Operações com 100 linhas por página e busca com atraso de 200 ms. D-71.
+   - **I-5, pasta copiada** (`e78198a`): impressão do computador (SHA-256 de `MachineGuid|nome`) em `dev_settings`; banco vindo de outro PC ganha `device_id` novo com o último HLC preservado; a restauração grava a impressão deste PC. Sem mudança de schema. D-72; SINCRONIZACAO.md.
+   - **I-6, classe diferente nos dois PCs** (`368747f`): chave natural `símbolo|mercado` nos mercados com ticker (B3, NYSE, NASDAQ, OTC, cripto); vale a classe do registro alterado por último; o cadastro recusa o mesmo ticker com outra classe. Sem mudança de schema; a 1.7.1 lê o resultado. D-73.
+2. **Arquivos:** novos `lib/domain/tax/realized_report.dart`, `lib/presentation/screens/performance/realized_tab.dart`, `lib/infrastructure/system/machine_fingerprint.dart`; alterados `portfolio_calculator.dart`, `wealth_history.dart`, `passive_income.dart`, `cash_flow.dart`, `entities.dart`, `invsave_codec.dart`, `natural_keys.dart`, `portfolio_query.dart`, `passive_income_service.dart`, `save_service.dart`, `registry_service.dart`, `device_identity_store.dart`, `app_session.dart`, `providers.dart`, `dashboard_screen.dart`, `asset_detail_screen.dart`, `operations_screen.dart`. Testes novos: `test/domain/tax/tax_ledger_test.dart` (8), `test/presentation/realized_tab_test.dart` (1), `test/performance/large_portfolio_test.dart` (6), `test/application/isolates_test.dart` (3), `test/data/sync/device_copy_test.dart` (4), `test/application/sync/asset_class_merge_test.dart` (4); `app_test.dart` e `sync_pc.dart` ajustados. Docs: FORMULAS (§1, §1.5, §1.6, §7), DECISIONS (D-70 a D-73), SINCRONIZACAO, BANCO, REVISAO, CHANGELOG ("Não lançado") e este arquivo.
+3. **Testes** (dados fictícios, datas e relógios fixos): `dart format` sem mudanças; `flutter analyze` sem problemas; `flutter test` com **804 passando** e 8 pulados (capturas manuais); `flutter build windows --release` compilou. O `.exe` abriu numa pasta de dados vazia no scratchpad e o log não mostrou erro (não vi a tela). Medido no teste de desempenho (6.492 operações, 20 ativos, 3 contas, 10 anos de fechamentos): evolução patrimonial em 0,3 a 0,6 s (o recálculo antigo levaria cerca de 46 s, por amostragem); XIRR de 2,6 mil datas de 1,6 s para 0,26 s; retrato com as seis TIRs em cerca de 1,7 s, fora da tela; proventos em 0,2 s.
+4. **Limitações:**
+   - A apuração por CPF é um auxílio: sem alíquotas, isenção de R$ 20 mil, compensação de prejuízos nem IRRF (N-2). A regra do day trade por corretora deve ser conferida no ano-base.
+   - A Carteira e o Painel (Visão geral) continuam por corretora; o CPF aparece na aba Realizado e nas notas da página do ativo.
+   - Pasta copiada **antes** desta versão não é detectada (D-72); renomear o PC troca o `device_id` (inofensivo).
+   - Ativos repetidos que já existam num banco só são unificados na próxima importação de um save.
+   - A tabela de Operações é paginada, não virtualizada; a página do ativo também pagina.
+   - C-1 (dados no histórico do Git) continua dependendo de decisão sua; não mexi.
+   - Não conferi as telas no app real com dados: aba Realizado, paginação e o tempo percebido ficam para você.
+5. **Pendências:** C-1 (decisão sua); as melhorias M-1 a M-22; N-1 e N-2 (IR), que agora têm a base do livro por CPF.
+6. **Como testar:** `flutter run -d windows` (ou `build\windows\x64\runner\Release\patrion.exe`) numa **cópia** da pasta de dados; ver o roteiro no fim da resposta desta sessão e abaixo:
+   - Painel → aba **Realizado**: com o mesmo ativo em duas corretoras e uma venda, "Por CPF (IR)" usa o preço médio somado e "Por corretora" o da corretora; troque o ano; confira que o total por corretora bate com o "Lucro realizado" da Visão geral.
+   - Página de um ativo em duas corretoras com venda: a nota "Por CPF (IR)" nos cartões de preço médio e lucro realizado.
+   - Operações: com mais de 100 lançamentos, "anterior/próxima", contagem, busca (espera ~0,2 s), filtros e ordenação voltando à página 1.
+   - Painel e Renda passiva com muitos lançamentos: a tela não deve travar enquanto calcula.
+   - Sincronizar: gerar um save, importar no outro PC e conferir a prévia (agora calculada fora da tela).
+   - Cadastrar um ticker que já existe com outra classe: deve recusar com a mensagem de editar o existente.
 
 ### Revisão: itens I-1, I-2, I-4 e I-8 — versão 1.7.1 (05/12/2026)
 
@@ -1323,7 +1340,7 @@ Ver as seções 4 e 5 das Fases 7, 6, 5B, 5, 4, 3, 2 e 1 acima.
 
 ## Próximo passo
 
-Seu teste manual das correções I-1, I-2, I-4 e I-8 (acima). Depois, os demais itens da revisão (`docs/REVISAO.md`) ou a F11, quando você pedir.
+Seu teste manual das correções I-3, I-7, I-5 e I-6 (acima). Depois: decidir C-1, gerar uma versão (1.8.0, por ter a aba nova) quando você pedir, e seguir com as melhorias da revisão, N-1/N-2 (IR) ou a F11.
 
 ## Histórico de sessões
 
@@ -1342,3 +1359,4 @@ Seu teste manual das correções I-1, I-2, I-4 e I-8 (acima). Depois, os demais 
 | 2026-11-04 | v1.4.1 | Push do `main`, `dist\` regenerado em cópia limpa, tag `v1.4.1` em `bca83b8` e Release em rascunho |
 | 2026-12-05 | Revisão | I-1 ("Hoje" com compras do dia), I-2 (ordem no mesmo dia e day trade), I-4 (eventos em ações pendentes) e I-8 (precisão do desdobramento); 775 testes passando e build compilando; sem push nem tag |
 | 2026-12-05 | v1.7.1 | Eventos em ações antes das operações da data ex (D-68); versão 1.7.1, push do `main` e tag `v1.7.1` (Release em rascunho) |
+| 2026-12-06 | Revisão | I-3 (apuração por CPF e aba Realizado), I-7 (motor incremental, XIRR, isolates, Operações paginada), I-5 (pasta copiada) e I-6 (classe diferente nos PCs); 804 testes passando e build compilando; sem push nem tag |

@@ -92,7 +92,9 @@ void main() {
 
   test('impressão do Windows: lê o MachineGuid da saída do reg', () {
     const output =
-        '\r\nHKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Cryptography\r\n'
+        '\r\n'
+        r'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Cryptography'
+        '\r\n'
         '    MachineGuid    REG_SZ    0F1E2D3C-4B5A-6978-8796-A5B4C3D2E1F0\r\n';
     expect(
       WindowsMachineFingerprint.parseRegOutput(output),
