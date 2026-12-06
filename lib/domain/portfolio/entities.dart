@@ -94,9 +94,21 @@ class Asset {
   final Liquidity? liquidity;
   final String? notes;
 
-  /// Chave natural: símbolo + mercado + classe.
-  String get naturalKey =>
-      '${symbol.trim().toUpperCase()}|${market.code}|${assetClass.code}';
+  /// Chave natural (REVISAO I-6): símbolo + mercado nos mercados com
+  /// ticker, em que o código já identifica o ativo e a classe é só um dado
+  /// (pode ter sido estimada); símbolo + mercado + classe nos demais
+  /// (manual e Tesouro).
+  String get naturalKey => keyOf(symbol, market.code, assetClass.code);
+
+  /// Mercados em que o ticker identifica o ativo sozinho.
+  static const tickerMarkets = {'B3', 'NYSE', 'NASDAQ', 'OTC', 'CRYPTO'};
+
+  /// [naturalKey] a partir dos códigos gravados (usada também na
+  /// mesclagem do save, `domain/sync/natural_keys.dart`).
+  static String keyOf(String symbol, String marketCode, String classCode) {
+    final base = '${symbol.trim().toUpperCase()}|$marketCode';
+    return tickerMarkets.contains(marketCode) ? base : '$base|$classCode';
+  }
 
   /// Criptomoeda cadastrada de um jeito que impede a cotação automática: no
   /// mercado errado, com preço informado ou, na B3, com outra classe (M-13).

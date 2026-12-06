@@ -243,7 +243,8 @@ class RegistryService {
     final same = await _repos.assets.findBySymbol(value.symbol, value.market);
     if (same.any((a) => a.id != value.id && a.naturalKey == value.naturalKey)) {
       throw const DataError(
-        'Já existe um ativo com esse código, mercado e classe.',
+        'Já existe um ativo com esse código nesse mercado. Para mudar a '
+        'classe, edite o ativo existente.',
       );
     }
   }

@@ -8,6 +8,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 
 - Pasta de dados copiada de um PC para outro: os dois passavam a ter a mesma identidade, e a sincronização podia tratar o save do outro como "deste PC" e deixar edições sem convergir. Agora o Patrion percebe que o banco veio de outro computador e dá a este PC uma identidade nova. O caminho recomendado para montar o segundo PC continua sendo instalar e importar um save.
 
+- Ativo cadastrado com classes diferentes nos dois PCs (por exemplo, ETF num e ação, com a classe estimada pela importação da B3, no outro) virava dois ativos depois da sincronização, com a posição e os proventos sugeridos em dobro. Agora, na B3, nos EUA e em cripto, o mesmo código no mesmo mercado é um único ativo, e vale a classe alterada por último. O cadastro também não aceita mais o mesmo código com outra classe: edite a classe do ativo existente.
+
 ### Alterado
 
 - Desempenho com milhares de lançamentos: a evolução patrimonial e os proventos sugeridos são calculados numa única passada pelas operações (antes, a carteira era recalculada do início a cada dia com operação), a TIR ficou cerca de seis vezes mais rápida, e o retrato da carteira, os proventos e o save (gerar, ler e mesclar) rodam fora da tela, sem travá-la. Com 10 anos e 6,5 mil operações fictícias, a evolução sai em menos de 1 segundo.

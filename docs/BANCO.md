@@ -105,7 +105,7 @@ Catálogo de ativos. É compartilhado entre a carteira real e as hipotéticas: e
 | `price_source` | TEXT | `market` (vem de `mkt_`) ou `manual` |
 | `notes` | TEXT NULL | |
 
-Chave natural: `symbol` + `market` + `asset_class`.
+Chave natural: `symbol` + `market` nos mercados com ticker (B3, NYSE, NASDAQ, OTC, CRYPTO), em que a classe é um dado comum e pode ter sido estimada; `symbol` + `market` + `asset_class` no `MANUAL` e no `TESOURO` (REVISAO I-6, DECISIONS D-73; antes de 06/12/2026 a classe entrava sempre).
 
 ### `fixed_income_terms`
 

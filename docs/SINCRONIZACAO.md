@@ -43,7 +43,7 @@ Toda tabela sincronizável usa o mixin `SyncColumns` (`data/db/tables.dart`) e t
 
 A única outra escrita em tabelas sincronizáveis é a da mesclagem (`data/sync/sync_tables_gateway.dart`): ela grava as linhas recebidas exatamente como vieram (com o HLC do autor) e carimba com o HLC deste PC só o que ela mesma altera.
 
-Chaves naturais (ex.: ticker + mercado + classe) são aplicadas pelo repositório e pelos serviços, não por índice único, porque dois PCs podem criar a mesma entidade com ids diferentes e a mesclagem precisa recebê-las antes de unificar.
+Chaves naturais (ex.: ticker + mercado) são aplicadas pelo repositório e pelos serviços, não por índice único, porque dois PCs podem criar a mesma entidade com ids diferentes e a mesclagem precisa recebê-las antes de unificar.
 
 ## O arquivo de save
 
@@ -106,7 +106,7 @@ Planejada em Dart puro (`domain/sync/merge_planner.dart`), sem ler nem gravar na
 
    O padrão é a versão de maior HLC (a mais recente). Se o usuário escolher a outra na prévia, ela é regravada como alteração local, com HLC novo, para vencer nos dois PCs.
 3. **Aliases.** Referências a registros absorvidos (`asset_aliases`) são remapeadas para o registro que permaneceu, seguindo cadeias (a → b → c). Um registro absorvido que chegue vivo de um save antigo é dobrado no que permaneceu (se for mais recente, os dados dele passam para lá) e volta a ser tombstone: nada ressuscita.
-4. **Chave natural.** Registros vivos com a mesma chave são unificados: instituição (nome normalizado), conta (instituição + nome normalizado), ativo (código + mercado + classe), características de renda fixa (ativo) e configuração compartilhada (chave). Fica o de **menor `id`** (o mesmo nos dois PCs); o outro recebe tombstone, vira alias e as referências são remapeadas.
+4. **Chave natural.** Registros vivos com a mesma chave são unificados: instituição (nome normalizado), conta (instituição + nome normalizado), ativo (código + mercado nos mercados com ticker, B3, NYSE, Nasdaq, OTC e cripto; código + mercado + classe no manual e no Tesouro; REVISAO I-6), características de renda fixa (ativo) e configuração compartilhada (chave). Fica o de **menor `id`** (o mesmo nos dois PCs); o outro recebe tombstone, vira alias e as referências são remapeadas. Se o absorvido foi alterado por último (maior HLC), os dados dele, inclusive a classe do ativo, passam para o que ficou.
 5. **Possíveis duplicatas** de operações: mesma data, ativo, tipo, quantidade e preço (para movimentos só de caixa, também conta e valor), com pelo menos uma chegando agora. Só sinalizadas, nunca apagadas.
 
 Toda alteração feita pela própria mesclagem (remapear, unificar, escolher a versão mais antiga) é uma alteração local, com o HLC deste PC. Assim, depois de A→B e B→A, os dois bancos ficam **idênticos, inclusive nos HLCs**.

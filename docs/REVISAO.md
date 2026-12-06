@@ -86,6 +86,8 @@ Revisão do `main` em `707ee5d` (1.7.0 mais a correção do "Hoje"). Nenhum cód
 
 ### I-6. Ativo com classe diferente nos dois PCs não é unificado
 
+> **Resolvido** em 06/12/2026 (`Asset.keyOf`: `símbolo|mercado` nos mercados com ticker, com a classe na chave só no manual e no Tesouro; cadastro recusa o mesmo ticker com outra classe; DECISIONS D-73; testes em `test/application/sync/asset_class_merge_test.dart`, inclusive um save da 1.7.1 com o ticker em duas classes).
+
 - **Onde:** `lib/domain/sync/natural_keys.dart:43` (chave `símbolo|mercado|classe`) e `registry_service.dart:243-247`, que permite o mesmo símbolo e mercado com classe diferente no mesmo banco.
 - **Problema:** a importação da B3 cria ativos com classe **estimada** pelo código (`b3_import_service.dart:198-226`). Se um PC tem `BOVA11` como ETF e o outro como Ação (estimada), a mesclagem cria dois ativos `BOVA11`.
 - **Impacto:** posição duplicada, cotação consultada duas vezes (gasta cota) e proventos sugeridos em dobro.

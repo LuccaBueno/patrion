@@ -21,7 +21,6 @@ class NaturalKeySpec {
 }
 
 String _norm(String? v) => normalizeNameKey(v ?? '');
-String _upper(String? v) => (v ?? '').trim().toUpperCase();
 
 /// Na ordem em que a unificação acontece: uma instituição unificada muda a
 /// chave das contas, e um ativo unificado muda a das características de
@@ -40,7 +39,8 @@ final naturalKeySpecs = <NaturalKeySpec>[
   NaturalKeySpec(
     table: 'assets',
     entity: 'asset',
-    keyOf: (r) => '${_upper(r['symbol'])}|${r['market']}|${r['asset_class']}',
+    keyOf: (r) =>
+        Asset.keyOf(r['symbol'] ?? '', '${r['market']}', '${r['asset_class']}'),
   ),
   NaturalKeySpec(
     table: 'fixed_income_terms',
