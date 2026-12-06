@@ -205,6 +205,8 @@ final portfolioQueryProvider = Provider<PortfolioQuery>(
     market: ref.watch(marketRepositoryProvider),
     preferences: ref.watch(portfolioPreferencesProvider),
     wallClock: ref.watch(wallClockProvider),
+    // Isolate como a evolução (I-7); os testes de tela desligam os dois.
+    useIsolate: ref.watch(wealthServiceProvider).useIsolate,
   ),
 );
 
@@ -316,6 +318,7 @@ final saveServiceProvider = Provider<SaveService>((ref) {
     deviceName: env.deviceName,
     portfolio: ref.watch(portfolioQueryProvider),
     market: MarketSaveGateway(ref.watch(databaseProvider)),
+    useIsolate: ref.watch(wealthServiceProvider).useIsolate,
   );
 });
 
@@ -623,6 +626,7 @@ final passiveIncomeServiceProvider = Provider<PassiveIncomeService>(
   (ref) => PassiveIncomeService(
     ref.watch(portfolioRepositoriesProvider),
     ref.watch(marketRepositoryProvider),
+    useIsolate: ref.watch(wealthServiceProvider).useIsolate,
   ),
 );
 

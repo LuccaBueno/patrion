@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:isolate';
 
 import 'package:clock/clock.dart';
 
@@ -211,6 +212,19 @@ class PortfolioSnapshot {
         ),
       );
 
+  /// Calcula de antemão o que as telas consultam e é caro (I-7): a TIR
+  /// (XIRR) de cada moeda, o livro por CPF e as chaves de comparação. Feito
+  /// no isolate do cálculo, a tela não espera por isso.
+  PortfolioSnapshot warmUp() {
+    for (final c in summary.currencies()) {
+      performance(c);
+      pricedPerformance(c);
+    }
+    taxLedger;
+    dataKey.hashCode;
+    return this;
+  }
+
   /// Livro por CPF (I-3): preço médio único por ativo, somando as contas,
   /// e o lucro realizado apurado com ele. Calculado na primeira consulta.
   late final TaxLedger taxLedger = TaxLedger.compute(
@@ -320,7 +334,13 @@ class PortfolioQuery {
     Clock wallClock = const Clock(),
     this._market,
     this._preferences,
+    this.useIsolate = false,
   }) : _clock = wallClock;
+
+  /// Recalcula a carteira num isolate (I-7), com a TIR e o livro por CPF já
+  /// prontos ([PortfolioSnapshot.warmUp]). Ligado no app; nos testes de
+  /// tela, desligado (relógio falso).
+  final bool useIsolate;
 
   final PortfolioRepositories _repos;
   final MarketRepository? _market;
@@ -346,25 +366,36 @@ class PortfolioQuery {
     final trackCash =
         await _preferences?.trackCash() ??
         PortfolioPreferences.defaultTrackCash;
-    return PortfolioSnapshot.compute(
+    final institutions = results[0].cast<Institution>().toList();
+    final accounts = results[1].cast<Account>().toList();
+    final operations = results[4].cast<Operation>().toList();
+    final valuations = results[5].cast<ManualValuation>().toList();
+    final marketPrices = market == null
+        ? const <String, MarketPrice>{}
+        : await MarketPriceBook.load(
+            market,
+            assets: assets,
+            asOf: asOf,
+            termsByAsset: {for (final t in fixedIncome) t.assetId: t},
+          );
+    final input = _SnapshotInput(
       trackCash: trackCash,
       asOf: asOf,
-      institutions: results[0].cast<Institution>(),
-      accounts: results[1].cast<Account>(),
+      institutions: institutions,
+      accounts: accounts,
       assets: assets,
       fixedIncome: fixedIncome,
-      operations: results[4].cast<Operation>(),
-      valuations: results[5].cast<ManualValuation>(),
-      marketPrices: market == null
-          ? const {}
-          : await MarketPriceBook.load(
-              market,
-              assets: assets,
-              asOf: asOf,
-              termsByAsset: {for (final t in fixedIncome) t.assetId: t},
-            ),
+      operations: operations,
+      valuations: valuations,
+      marketPrices: marketPrices,
     );
+    return useIsolate ? _computeInIsolate(input) : input.compute();
   }
+
+  /// O cálculo num isolate, já com [PortfolioSnapshot.warmUp]. Estático e
+  /// só com os dados, para não levar o serviço (e o banco) junto.
+  static Future<PortfolioSnapshot> _computeInIsolate(_SnapshotInput input) =>
+      Isolate.run(() => input.compute().warmUp());
 
   /// Retrato atual e um novo a cada alteração.
   ///
@@ -412,4 +443,41 @@ class PortfolioQuery {
     );
     return controller.stream;
   }
+}
+
+/// Dados lidos do banco para um retrato (enviáveis a um isolate).
+class _SnapshotInput {
+  const _SnapshotInput({
+    required this.trackCash,
+    required this.asOf,
+    required this.institutions,
+    required this.accounts,
+    required this.assets,
+    required this.fixedIncome,
+    required this.operations,
+    required this.valuations,
+    required this.marketPrices,
+  });
+
+  final bool trackCash;
+  final LocalDate asOf;
+  final List<Institution> institutions;
+  final List<Account> accounts;
+  final List<Asset> assets;
+  final List<FixedIncomeTerms> fixedIncome;
+  final List<Operation> operations;
+  final List<ManualValuation> valuations;
+  final Map<String, MarketPrice> marketPrices;
+
+  PortfolioSnapshot compute() => PortfolioSnapshot.compute(
+    trackCash: trackCash,
+    asOf: asOf,
+    institutions: institutions,
+    accounts: accounts,
+    assets: assets,
+    fixedIncome: fixedIncome,
+    operations: operations,
+    valuations: valuations,
+    marketPrices: marketPrices,
+  );
 }

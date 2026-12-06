@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 
 ## [Não lançado]
 
+### Alterado
+
+- Desempenho com milhares de lançamentos: a evolução patrimonial e os proventos sugeridos são calculados numa única passada pelas operações (antes, a carteira era recalculada do início a cada dia com operação), a TIR ficou cerca de seis vezes mais rápida, e o retrato da carteira, os proventos e o save (gerar, ler e mesclar) rodam fora da tela, sem travá-la. Com 10 anos e 6,5 mil operações fictícias, a evolução sai em menos de 1 segundo.
+- **Operações** mostra 100 linhas por página, com "anterior" e "próxima", e a busca espera você parar de digitar.
+
 ### Adicionado
 
 - Aba **Realizado** no Painel: o lucro realizado e o day trade somados entre todas as corretoras, com um único preço médio por ativo para o CPF, como a Receita apura ("Por CPF (IR)"), ou cada corretora com o seu preço médio ("Por corretora"). Totais por ano ou desde o início, separados em operações comuns e day trade, e tabelas por mês, por ativo e por corretora. Na página do ativo, o preço médio e o lucro realizado por CPF aparecem quando diferem dos da corretora. É um auxílio ao preenchimento: não calcula imposto, isenção nem compensação de prejuízos.

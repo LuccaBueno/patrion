@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -70,7 +72,46 @@ class OperationsTable extends ConsumerStatefulWidget {
 }
 
 class _OperationsTableState extends ConsumerState<OperationsTable> {
+  /// Linhas por página (I-7): com milhares de operações, a tabela inteira
+  /// era montada e medida a cada tecla.
+  static const pageSize = 100;
+
   String _search = '';
+  Timer? _debounce;
+  int _page = 0;
+
+  /// Linhas filtradas e ordenadas, refeitas só quando o filtro, a ordem ou
+  /// as operações mudam.
+  List<Operation>? _cache;
+  Object? _cacheKey;
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    super.dispose();
+  }
+
+  /// Muda o filtro ou a ordem e volta para a primeira página.
+  void _update(VoidCallback change) => setState(() {
+    change();
+    _page = 0;
+  });
+
+  List<Operation> _filtered() {
+    final key = (
+      widget.snap.operations,
+      widget.assetId,
+      _search,
+      _accountFilter,
+      _groupFilter,
+      _sort,
+      _ascending,
+    );
+    if (_cache != null && _cacheKey == key) return _cache!;
+    _cacheKey = key;
+    return _cache = _rows();
+  }
+
   String? _accountFilter;
   OperationGroup? _groupFilter;
   _SortColumn _sort = _SortColumn.date;
@@ -123,7 +164,7 @@ class _OperationsTableState extends ConsumerState<OperationsTable> {
   }) => DataColumn(
     label: Text(label),
     numeric: numeric,
-    onSort: (_, _) => setState(() {
+    onSort: (_, _) => _update(() {
       if (_sort == column) {
         _ascending = !_ascending;
       } else {
@@ -168,7 +209,14 @@ class _OperationsTableState extends ConsumerState<OperationsTable> {
         ),
       );
     }
-    final rows = _rows();
+    final all = _filtered();
+    final pages = all.isEmpty ? 1 : (all.length + pageSize - 1) ~/ pageSize;
+    final page = _page.clamp(0, pages - 1);
+    final first = page * pageSize;
+    final rows = all.sublist(
+      first,
+      first + pageSize > all.length ? all.length : first + pageSize,
+    );
     final sortIndex = _SortColumn.values.indexOf(_sort);
     final accounts = [for (final a in snap.accounts.values) a.id]
       ..sort((a, b) => snap.accountLabel(a).compareTo(snap.accountLabel(b)));
@@ -189,7 +237,13 @@ class _OperationsTableState extends ConsumerState<OperationsTable> {
                   hintText: 'Buscar',
                   isDense: true,
                 ),
-                onChanged: (v) => setState(() => _search = v.trim()),
+                // Atraso de 200 ms (M-21): não filtra a cada tecla.
+                onChanged: (v) {
+                  _debounce?.cancel();
+                  _debounce = Timer(const Duration(milliseconds: 200), () {
+                    if (mounted) _update(() => _search = v.trim());
+                  });
+                },
               ),
             ),
             if (widget.assetId == null)
@@ -210,7 +264,7 @@ class _OperationsTableState extends ConsumerState<OperationsTable> {
                         child: Text(snap.accountLabel(id)),
                       ),
                   ],
-                  onChanged: (v) => setState(() => _accountFilter = v),
+                  onChanged: (v) => _update(() => _accountFilter = v),
                 ),
               ),
             SizedBox(
@@ -227,13 +281,42 @@ class _OperationsTableState extends ConsumerState<OperationsTable> {
                   for (final g in OperationGroup.values)
                     DropdownMenuItem(value: g, child: Text(g.label)),
                 ],
-                onChanged: (v) => setState(() => _groupFilter = v),
+                onChanged: (v) => _update(() => _groupFilter = v),
               ),
             ),
             Text(
-              '${rows.length} de ${widget.assetId == null ? snap.operations.length : snap.operations.where((o) => o.assetId == widget.assetId).length}',
+              '${all.length} de ${widget.assetId == null ? snap.operations.length : snap.operations.where((o) => o.assetId == widget.assetId).length}',
+              key: const Key('operations-count'),
               style: Theme.of(context).textTheme.bodySmall,
             ),
+            if (pages > 1)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    key: const Key('operations-prev'),
+                    tooltip: 'Página anterior',
+                    icon: const Icon(Icons.chevron_left),
+                    onPressed: page == 0
+                        ? null
+                        : () => setState(() => _page = page - 1),
+                  ),
+                  Text(
+                    '${first + 1}–${first + rows.length} '
+                    '(página ${page + 1} de $pages)',
+                    key: const Key('operations-page'),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  IconButton(
+                    key: const Key('operations-next'),
+                    tooltip: 'Próxima página',
+                    icon: const Icon(Icons.chevron_right),
+                    onPressed: page >= pages - 1
+                        ? null
+                        : () => setState(() => _page = page + 1),
+                  ),
+                ],
+              ),
           ],
         ),
         const SizedBox(height: 12),

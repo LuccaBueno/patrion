@@ -15,6 +15,8 @@ Toda fórmula daqui tem teste. Os casos de referência estão em `CASOS_DE_TESTE
 
 As posições não são gravadas: são recalculadas a partir de todas as operações vivas sempre que algo muda. Por isso, editar uma operação antiga atualiza tudo o que vem depois dela (SPEC §7).
 
+Séries diárias (evolução patrimonial, proventos sugeridos) usam o mesmo motor de forma incremental (`PortfolioEngine`, `PortfolioCalculator.statesAt`; REVISAO I-7): as operações são ordenadas uma vez e aplicadas dia a dia, e o estado de cada data é o mesmo de recalcular tudo até ela (teste com 10 anos de operações).
+
 ### 1.1 Ordem de processamento
 
 1. Data da operação (`trade_date`).
@@ -273,6 +275,7 @@ Fluxos do ponto de vista do investidor: negativo quando o dinheiro sai (compra, 
 `Σ Fᵢ ÷ (1 + r)^((dᵢ − d₀) ÷ 365) = 0`
 
 - Dias corridos ÷ 365, a convenção do XIRR do Excel (`CASOS_DE_TESTE.md` §5: 366 dias dão 9,9714% a.a., não 10%).
+- Fluxos da mesma data são somados antes de resolver (REVISAO I-7): o valor presente não muda e cada avaliação custa uma conta por data, não por operação. As trocas de sinal são contadas depois da soma.
 - Solução: o valor presente é avaliado numa grade de −99% a 100.000% a.a.; no intervalo com troca de sinal mais perto de 10%, Newton protegido por bisseção até a taxa variar menos de 10⁻¹².
 - Sem fluxos positivos e negativos, ou com todos na mesma data: sem solução ("indisponível").
 - Fluxos com mais de uma troca de sinal podem ter mais de uma TIR: o resultado é sinalizado (`multipleSignChanges`).

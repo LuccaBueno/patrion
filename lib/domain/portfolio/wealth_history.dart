@@ -205,6 +205,7 @@ abstract final class WealthHistory {
     }
 
     // Ativos sem nenhum preço até hoje ficam fora.
+    final withValuation = {for (final v in valuationList) v.assetId};
     final excluded = <String>{
       for (final o in ops)
         if (o.assetId != null &&
@@ -214,12 +215,19 @@ abstract final class WealthHistory {
               o.assetId!,
               assets[o.assetId]!,
               closes,
-              valuationList,
+              withValuation,
               finalValues,
             ))
           o.assetId!,
     };
 
+    // Uma passada pelas operações, dia a dia (I-7): antes, a carteira era
+    // recalculada desde o início em cada dia com operação.
+    final engine = PortfolioEngine(
+      operations: ops,
+      valuations: valuationList,
+      assets: assets,
+    );
     var state = PortfolioState.empty;
     final cumulative = <String, Decimal>{}; // aplicado de cada ativo
     final inValuation = <String>{};
@@ -231,12 +239,7 @@ abstract final class WealthHistory {
     for (final d in days) {
       final todayOps = opsByDate[d] ?? const <Operation>[];
       if (todayOps.isNotEmpty) {
-        state = PortfolioCalculator.compute(
-          operations: ops,
-          valuations: valuationList,
-          assets: assets,
-          until: d,
-        );
+        state = (engine..advanceTo(d)).state(withHistory: false);
       }
       // Fluxos do dia por ativo, em reais.
       final tradeFlow = <String, Decimal>{};
@@ -436,7 +439,7 @@ abstract final class WealthHistory {
     String assetId,
     Asset asset,
     Map<String, List<PricePoint>> closes,
-    List<ManualValuation> valuations,
+    Set<String> withValuation,
     Map<String, Decimal>? finalValues,
   ) {
     if (finalValues?.containsKey(assetId) ?? false) return true;
@@ -444,7 +447,7 @@ abstract final class WealthHistory {
         (closes[assetId]?.isNotEmpty ?? false)) {
       return true;
     }
-    return valuations.any((v) => v.assetId == assetId);
+    return withValuation.contains(assetId);
   }
 
   static _Flow _kind(OperationType t) => switch (t) {

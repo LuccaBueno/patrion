@@ -1,3 +1,4 @@
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:clock/clock.dart';
@@ -5,6 +6,7 @@ import 'package:logging/logging.dart';
 
 import '../../core/crypto/crypto_box.dart';
 import '../../core/errors/app_error.dart';
+import '../../core/ids/id_generator.dart';
 import '../../core/sync/hlc.dart';
 import '../../core/time/instant_format.dart';
 import '../../data/db/app_database.dart';
@@ -141,7 +143,16 @@ class SaveService {
     this._portfolio,
     this._market,
     this.kdfPolicy = KdfPolicy.standard,
+    this.useIsolate = false,
   }) : _clock = wallClock;
+
+  /// Gera e lê o arquivo e calcula o plano da mesclagem num isolate (I-7):
+  /// com anos de dados de mercado, são dezenas de MB de JSON. Ligado no
+  /// app; nos testes de tela, desligado (relógio falso).
+  final bool useIsolate;
+
+  Future<R> _run<R>(R Function() work) =>
+      useIsolate ? Isolate.run(work) : Future.sync(work);
 
   final SyncTablesGateway _tables;
 
@@ -203,17 +214,19 @@ class SaveService {
       ],
     );
     final market = includeMarket ? await _market?.readAll() : null;
-    final plain = InvsaveCodec.encode(
-      manifest,
-      data,
-      market: market == null || market.isEmpty ? null : market,
+    final (plain, written) = await _run(
+      _encoder(
+        manifest,
+        data,
+        market == null || market.isEmpty ? null : market,
+      ),
     );
     final bytes = password == null
         ? plain
         : await InvsaveCodec.protect(plain, password, policy: kdfPolicy);
     return SaveExport(
       bytes: bytes,
-      manifest: InvsaveCodec.decode(plain).manifest,
+      manifest: written,
       protected: password != null,
       suggestedFileName: suggestedFileName(deviceName, now.toLocal()),
     );
@@ -258,7 +271,7 @@ class SaveService {
       if (password == null) throw const SavePasswordRequired();
       bytes = await InvsaveCodec.unprotect(bytes, password);
     }
-    final package = InvsaveCodec.decode(bytes);
+    final package = await _run(_decoder(bytes));
     final manifest = package.manifest;
     if (manifest.schemaVersion > AppDatabase.latestSchemaVersion) {
       throw DataError(
@@ -447,15 +460,61 @@ class SaveService {
         localKnowsPeerUpTo: peer?.lastHlcReceived,
       );
     }
-    return MergePlanner(schemas.values).plan(
-      local: local,
-      incoming: incoming,
-      context: context,
-      resolutions: resolutions,
-      newId: _sync.newId,
-      now: formatInstant(_clock.now()),
+    final now = formatInstant(_clock.now());
+    if (!useIsolate) {
+      return MergePlanner(schemas.values).plan(
+        local: local,
+        incoming: incoming,
+        context: context,
+        resolutions: resolutions,
+        newId: _sync.newId,
+        now: now,
+      );
+    }
+    return Isolate.run(
+      _planner(
+        schemas.values.toList(),
+        local,
+        incoming,
+        context,
+        resolutions,
+        now,
+      ),
     );
   }
+
+  // As funções enviadas ao isolate são montadas em métodos estáticos, só
+  // com os dados: um fecho dentro de um método da instância levaria o
+  // serviço (e o banco) junto.
+
+  static (Uint8List, SaveManifest) Function() _encoder(
+    SaveManifest manifest,
+    Map<String, List<SyncRow>> data,
+    MarketRows? market,
+  ) =>
+      () => InvsaveCodec.encodeWithManifest(manifest, data, market: market);
+
+  static SavePackage Function() _decoder(Uint8List bytes) =>
+      () => InvsaveCodec.decode(bytes);
+
+  /// Plano da mesclagem fora do isolate da tela. Os ids novos (apelidos da
+  /// unificação de cadastros) saem do mesmo gerador UUID v7 do app.
+  static MergePlan Function() _planner(
+    List<SyncTableSchema> schemas,
+    Map<String, List<SyncRow>> local,
+    Map<String, List<SyncRow>> incoming,
+    MergeContext context,
+    Map<RowRef, MergeSide> resolutions,
+    String now,
+  ) =>
+      () => MergePlanner(schemas).plan(
+        local: local,
+        incoming: incoming,
+        context: context,
+        resolutions: resolutions,
+        newId: const IdGenerator().newId,
+        now: now,
+      );
 
   static Map<String, Object?> _countsOf(MergePlan plan) => {
     for (final e in plan.changes.entries) e.key: e.value.toJson(),

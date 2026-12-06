@@ -177,7 +177,17 @@ class IncomeEventMatch {
     final suggestions = <IncomeSuggestion>[];
     final skipped = <IncomeSkip>[];
     final announced = <AnnouncedIncome>[];
-    final states = <LocalDate, PortfolioState>{};
+    // Todas as datas consultadas numa única passada pelas operações (I-7):
+    // a data-com de cada evento (ou hoje, se ainda não chegou).
+    final states = PortfolioCalculator.statesAt(
+      operations: operations,
+      assets: assets,
+      dates: [
+        for (final list in events.values)
+          for (final e in list)
+            if (e.comDate case final com?) com.isAfter(today) ? today : com,
+      ],
+    );
     PortfolioState stateAt(LocalDate d) =>
         states[d] ??= PortfolioCalculator.compute(
           operations: operations,

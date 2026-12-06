@@ -8,6 +8,13 @@ Atualizado pelo Claude ao final de cada fase ou sessão.
 
 ## Concluído
 
+### Revisão: itens I-3, I-7, I-5 e I-6 (06/12/2026; sem versão, sem push)
+
+Em andamento nesta sessão; o relatório completo fica no fim dela.
+
+- **I-3, apuração por CPF:** aba Realizado no Painel ("Por CPF (IR)" e "Por corretora"); preço médio único por ativo de renda variável e cripto; day trade casado por corretora e somado no CPF. FORMULAS §1.6; D-70.
+- **I-7, desempenho:** motor incremental (`PortfolioEngine`), XIRR mais rápido, retrato da carteira, proventos e save em isolates, Operações paginada. D-71.
+
 ### Revisão: itens I-1, I-2, I-4 e I-8 — versão 1.7.1 (05/12/2026)
 
 1. **Implementado** (um commit por item):

@@ -1,8 +1,11 @@
+import 'dart:isolate';
+
 import 'package:decimal/decimal.dart';
 
 import '../../core/money/decimal_math.dart';
 import '../../data/repositories/market_repository.dart';
 import '../../data/repositories/portfolio_repositories.dart';
+import '../../core/time/local_date.dart';
 import '../../domain/market/market_data.dart';
 import '../../domain/portfolio/codes.dart';
 import '../../domain/portfolio/entities.dart';
@@ -34,7 +37,10 @@ class PassiveIncomeOverview {
 }
 
 class PassiveIncomeService {
-  PassiveIncomeService(this._repos, this._market);
+  PassiveIncomeService(this._repos, this._market, {this.useIsolate = false});
+
+  /// Casa os proventos com as operações num isolate (I-7).
+  final bool useIsolate;
 
   final PortfolioRepositories _repos;
   final MarketRepository _market;
@@ -57,23 +63,46 @@ class PassiveIncomeService {
         }
       }
     }
-    final currencies = {for (final o in snap.operations) o.currency};
+    final operations = snap.operations;
+    final assets = snap.assets;
+    final asOf = snap.asOf;
+    final collectedAt = collected;
+    return useIsolate
+        ? _inIsolate(operations, assets, events, asOf, collectedAt)
+        : _overview(operations, assets, events, asOf, collectedAt);
+  }
+
+  /// Estático e só com os dados, para o isolate não levar o serviço (e o
+  /// banco) junto.
+  static Future<PassiveIncomeOverview> _inIsolate(
+    List<Operation> operations,
+    Map<String, Asset> assets,
+    Map<String, List<CorporateEvent>> events,
+    LocalDate asOf,
+    String? collected,
+  ) =>
+      Isolate.run(() => _overview(operations, assets, events, asOf, collected));
+
+  static PassiveIncomeOverview _overview(
+    List<Operation> operations,
+    Map<String, Asset> assets,
+    Map<String, List<CorporateEvent>> events,
+    LocalDate asOf,
+    String? collected,
+  ) {
+    final currencies = {for (final o in operations) o.currency};
     return PassiveIncomeOverview(
-      totals: IncomeTotals.of(
-        snap.operations,
-        currency: 'BRL',
-        asOf: snap.asOf,
-      ),
+      totals: IncomeTotals.of(operations, currency: 'BRL', asOf: asOf),
       match: IncomeEventMatch.match(
-        operations: snap.operations,
-        assets: snap.assets,
+        operations: operations,
+        assets: assets,
         events: events,
-        today: snap.asOf,
+        today: asOf,
       ),
       otherCurrencies: {
         for (final c in currencies)
           if (c != 'BRL')
-            c: IncomeTotals.of(snap.operations, currency: c, asOf: snap.asOf),
+            c: IncomeTotals.of(operations, currency: c, asOf: asOf),
       },
       eventsCollectedAt: collected,
     );

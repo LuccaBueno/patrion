@@ -27,7 +27,7 @@ import 'test_database.dart';
 /// Um "computador" para os testes de sincronização: banco em memória próprio,
 /// relógio próprio, pasta de backups própria e os serviços do app.
 class SyncPc {
-  SyncPc._(this.name, this.t, this.backupsDir)
+  SyncPc._(this.name, this.t, this.backupsDir, {bool useIsolate = false})
     : repos = PortfolioRepositories(t.db, t.sync),
       gateway = SyncTablesGateway(t.db, t.sync),
       peers = SyncPeersRepository(t.db) {
@@ -54,6 +54,7 @@ class SyncPc {
       portfolio: query,
       market: MarketSaveGateway(t.db),
       kdfPolicy: KdfPolicy.fastForTests,
+      useIsolate: useIsolate,
       beforeWrite: (i) {
         if (failAtWrite != null && i == failAtWrite) {
           throw StateError('falha simulada na escrita $i');
@@ -66,9 +67,15 @@ class SyncPc {
     String name,
     Directory tmp, {
     DateTime? start,
+    bool useIsolate = false,
   }) async {
     final t = await TestDb.open(deviceName: name, start: start);
-    return SyncPc._(name, t, p.join(tmp.path, name, 'backups'));
+    return SyncPc._(
+      name,
+      t,
+      p.join(tmp.path, name, 'backups'),
+      useIsolate: useIsolate,
+    );
   }
 
   final String name;

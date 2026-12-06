@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:patrion/application/portfolio/wealth_service.dart';
 import 'package:patrion/core/config/app_info.dart';
 import 'package:patrion/core/config/app_paths.dart';
 import 'package:patrion/presentation/app.dart';
@@ -39,6 +40,14 @@ void main() {
           ),
           databaseProvider.overrideWithValue(t.db),
           syncContextProvider.overrideWithValue(t.sync),
+          // Sem isolate (I-7): o teste roda com relógio falso, como no
+          // AppHarness.
+          wealthServiceProvider.overrideWith(
+            (ref) => WealthService(
+              ref.watch(marketRepositoryProvider),
+              useIsolate: false,
+            ),
+          ),
         ],
         child: const PatrionApp(),
       ),

@@ -256,33 +256,112 @@ abstract final class PortfolioCalculator {
     Map<String, Asset> assets = const {},
     LocalDate? until,
     PositionScope scope = PositionScope.account,
-  }) {
-    final ordered =
-        operations
-            .where((o) => until == null || !o.tradeDate.isAfter(until))
-            .toList()
-          ..sort(Operation.chronological);
-    final balances = _BalanceHistory(valuations);
-    final acc = <(String, String), _Acc>{};
-    final cash = <String, Map<String, Decimal>>{};
-    final issues = <PortfolioIssue>[];
-    final dayTrades = <DayTrade>[];
-    final realizations = <Realization>[];
-    // Compras do dia em curso de cada conta e ativo (day trade, §1.5): o
-    // casamento é por conta mesmo com o estoque por CPF.
-    final dayBuysOf = <(String, String), _DayBuys?>{};
-    String stockAccount(Operation op) {
-      if (scope == PositionScope.account) return op.accountId;
-      final asset = assets[op.assetId];
-      return asset != null && PositionScope.pools(asset.assetClass)
-          ? PositionScope.pooledAccount
-          : op.accountId;
-    }
+  }) => (PortfolioEngine(
+    operations: operations,
+    valuations: valuations,
+    assets: assets,
+    scope: scope,
+  )..advanceTo(until)).state();
 
+  /// Estado no fim de cada uma das [dates], numa única passada pelas
+  /// operações (I-7): igual a [compute] com `until` em cada data, sem
+  /// recalcular desde o início. Sem [withHistory], os estados não trazem
+  /// `dayTrades` nem `realizations`.
+  static Map<LocalDate, PortfolioState> statesAt({
+    required Iterable<Operation> operations,
+    required Iterable<LocalDate> dates,
+    Iterable<ManualValuation> valuations = const [],
+    Map<String, Asset> assets = const {},
+    PositionScope scope = PositionScope.account,
+    bool withHistory = false,
+  }) {
+    final engine = PortfolioEngine(
+      operations: operations,
+      valuations: valuations,
+      assets: assets,
+      scope: scope,
+    );
+    final sorted = dates.toSet().toList()..sort();
+    return {
+      for (final d in sorted)
+        d: (engine..advanceTo(d)).state(withHistory: withHistory),
+    };
+  }
+
+  /// Casa as vendas do dia ([soldQty] cotas, [soldNet] líquidos) com as
+  /// compras do dia ([buys]) pelos preços médios (§1.5): tira da posição a
+  /// quantidade casada pelo custo médio das compras do dia, que assim não
+  /// entra no estoque, e devolve o day trade. Não depende da ordem das
+  /// operações no dia.
+  static DayTrade _settleDayTrade(
+    _Acc p,
+    _DayBuys buys,
+    Decimal soldQty,
+    Decimal soldNet,
+    Operation op,
+  ) {
+    final matched = DecimalMath.min(soldQty, buys.quantity);
+    final cost = matched == buys.quantity
+        ? buys.cost
+        : DecimalMath.divide(buys.cost * matched, buys.quantity);
+    final proceeds = matched == soldQty
+        ? soldNet
+        : DecimalMath.divide(soldNet * matched, soldQty);
+    p.quantity -= matched;
+    p.cost -= cost;
+    return DayTrade(
+      accountId: op.accountId,
+      assetId: p.assetId,
+      date: op.tradeDate,
+      quantity: matched,
+      cost: cost,
+      proceeds: proceeds,
+    );
+  }
+
+  /// Retira [quantity] da posição e devolve o custo correspondente
+  /// (custo × quantidade retirada ÷ quantidade da posição).
+  static Decimal _removeQuantity(
+    _Acc p,
+    Decimal quantity,
+    Operation op,
+    List<PortfolioIssue> issues,
+  ) {
+    if (quantity > p.quantity) {
+      issues.add(
+        PortfolioIssue(PortfolioIssueKind.oversold, op.id, op.tradeDate),
+      );
+    }
+    final Decimal costOut;
+    if (p.quantity <= Decimal.zero) {
+      costOut = Decimal.zero;
+    } else if (quantity >= p.quantity) {
+      costOut = p.cost;
+    } else {
+      costOut = DecimalMath.divide(p.cost * quantity, p.quantity);
+    }
+    p.quantity -= quantity;
+    return costOut;
+  }
+
+  static Decimal _scale(Decimal value) =>
+      DecimalMath.divide(value, Decimal.one);
+}
+
+/// Motor incremental de [PortfolioCalculator] (I-7): ordena as operações
+/// uma vez e as aplica dia a dia. [advanceTo] só avança; [state] devolve o
+/// retrato do ponto atual. Mesmas regras de [PortfolioCalculator.compute].
+class PortfolioEngine {
+  PortfolioEngine({
+    required Iterable<Operation> operations,
+    Iterable<ManualValuation> valuations = const [],
+    this.assets = const {},
+    this.scope = PositionScope.account,
+  }) : _ordered = operations.toList()..sort(Operation.chronological),
+       _balances = _BalanceHistory(valuations) {
     // Vendas com quantidade de cada conta, ativo e dia: quantidade e valor
     // líquido somados (day trade, §1.5).
-    final daySells = <(String, String, LocalDate), (Decimal, Decimal)>{};
-    for (final op in ordered) {
+    for (final op in _ordered) {
       final q = op.quantity;
       if (op.type != OperationType.sell ||
           op.assetId == null ||
@@ -291,20 +370,72 @@ abstract final class PortfolioCalculator {
         continue;
       }
       final key = (op.accountId, op.assetId!, op.tradeDate);
-      final (qty, net) = daySells[key] ?? (Decimal.zero, Decimal.zero);
-      daySells[key] = (qty + q, net + op.amount - op.charges);
+      final (qty, net) = _daySells[key] ?? (Decimal.zero, Decimal.zero);
+      _daySells[key] = (qty + q, net + op.amount - op.charges);
     }
-    // Custo levado pela ponta de saída de cada transferência de ativo.
-    final transferredCost = <String, Decimal>{};
+  }
+
+  final Map<String, Asset> assets;
+  final PositionScope scope;
+  final List<Operation> _ordered;
+  final _BalanceHistory _balances;
+  var _next = 0;
+  final _acc = <(String, String), _Acc>{};
+  final _cash = <String, Map<String, Decimal>>{};
+  final _issues = <PortfolioIssue>[];
+  final _dayTrades = <DayTrade>[];
+  final _realizations = <Realization>[];
+  final _daySells = <(String, String, LocalDate), (Decimal, Decimal)>{};
+
+  // Compras do dia em curso de cada conta e ativo (day trade, §1.5): o
+  // casamento é por conta mesmo com o estoque por CPF.
+  final _dayBuysOf = <(String, String), _DayBuys?>{};
+
+  // Custo levado pela ponta de saída de cada transferência de ativo.
+  final _transferredCost = <String, Decimal>{};
+
+  /// Retrato no ponto atual. Sem [withHistory], sem `dayTrades` nem
+  /// `realizations` (mais barato em séries diárias).
+  PortfolioState state({bool withHistory = true}) => PortfolioState(
+    positions: [for (final p in _acc.values) p.toPosition()],
+    cash: {
+      for (final MapEntry(:key, :value) in _cash.entries) key: {...value},
+    },
+    issues: List.unmodifiable(_issues),
+    dayTrades: withHistory ? List.unmodifiable(_dayTrades) : const [],
+    realizations: withHistory ? List.unmodifiable(_realizations) : const [],
+    scope: scope,
+  );
+
+  /// Aplica as operações até [date], inclusive (nulo = todas). Datas
+  /// anteriores ao ponto atual não fazem nada.
+  void advanceTo(LocalDate? date) {
+    final balances = _balances;
+    final acc = _acc;
+    final issues = _issues;
+    final dayTrades = _dayTrades;
+    final realizations = _realizations;
+    final dayBuysOf = _dayBuysOf;
+    final daySells = _daySells;
+    final transferredCost = _transferredCost;
+    String stockAccount(Operation op) {
+      if (scope == PositionScope.account) return op.accountId;
+      final asset = assets[op.assetId];
+      return asset != null && PositionScope.pools(asset.assetClass)
+          ? PositionScope.pooledAccount
+          : op.accountId;
+    }
 
     void addCash(Operation op, Decimal delta) {
       if (delta == Decimal.zero) return;
-      final byCurrency = cash.putIfAbsent(op.accountId, () => {});
+      final byCurrency = _cash.putIfAbsent(op.accountId, () => {});
       byCurrency[op.currency] =
           (byCurrency[op.currency] ?? Decimal.zero) + delta;
     }
 
-    for (final op in ordered) {
+    while (_next < _ordered.length &&
+        (date == null || !_ordered[_next].tradeDate.isAfter(date))) {
+      final op = _ordered[_next++];
       final amount = op.amount;
       final charges = op.charges;
       final net = amount - charges;
@@ -425,7 +556,13 @@ abstract final class PortfolioCalculator {
             buys.settled = true;
             final (soldQty, soldNet) =
                 daySells[(op.accountId, assetId, op.tradeDate)]!;
-            final dt = _settleDayTrade(p, buys, soldQty, soldNet, op);
+            final dt = PortfolioCalculator._settleDayTrade(
+              p,
+              buys,
+              soldQty,
+              soldNet,
+              op,
+            );
             dayTrades.add(dt);
             p.dayTradeRealized += dt.result;
             p.realized += dt.result;
@@ -439,10 +576,15 @@ abstract final class PortfolioCalculator {
             if (rest == Decimal.zero) break;
             proceeds = soldNet - dt.proceeds;
             soldOut = rest;
-            costOut = _removeQuantity(p, rest, op, issues);
+            costOut = PortfolioCalculator._removeQuantity(p, rest, op, issues);
           } else if (op.quantity != null && quantity > Decimal.zero) {
             soldOut = quantity;
-            costOut = _removeQuantity(p, quantity, op, issues);
+            costOut = PortfolioCalculator._removeQuantity(
+              p,
+              quantity,
+              op,
+              issues,
+            );
           } else {
             // Resgate por valor (sem quantidade): baixa o custo na proporção
             // do valor resgatado sobre o saldo informado; sem saldo, sobre o
@@ -457,7 +599,7 @@ abstract final class PortfolioCalculator {
                 : Decimal.one;
             costOut = fraction == Decimal.one
                 ? p.cost
-                : _scale(p.cost * fraction);
+                : PortfolioCalculator._scale(p.cost * fraction);
             if (fraction == Decimal.one) p.quantity = Decimal.zero;
           }
           p.cost -= costOut;
@@ -465,7 +607,12 @@ abstract final class PortfolioCalculator {
           realize(proceeds, costOut, quantity: soldOut);
 
         case OperationType.transferOut:
-          final costOut = _removeQuantity(p, quantity, op, issues);
+          final costOut = PortfolioCalculator._removeQuantity(
+            p,
+            quantity,
+            op,
+            issues,
+          );
           p.cost -= costOut;
           final group = op.transferGroupId;
           if (group != null) transferredCost[group] = costOut;
@@ -526,75 +673,7 @@ abstract final class PortfolioCalculator {
           break;
       }
     }
-
-    return PortfolioState(
-      positions: [for (final p in acc.values) p.toPosition()],
-      cash: cash,
-      issues: issues,
-      dayTrades: dayTrades,
-      realizations: realizations,
-      scope: scope,
-    );
   }
-
-  /// Casa as vendas do dia ([soldQty] cotas, [soldNet] líquidos) com as
-  /// compras do dia ([buys]) pelos preços médios (§1.5): tira da posição a
-  /// quantidade casada pelo custo médio das compras do dia, que assim não
-  /// entra no estoque, e devolve o day trade. Não depende da ordem das
-  /// operações no dia.
-  static DayTrade _settleDayTrade(
-    _Acc p,
-    _DayBuys buys,
-    Decimal soldQty,
-    Decimal soldNet,
-    Operation op,
-  ) {
-    final matched = DecimalMath.min(soldQty, buys.quantity);
-    final cost = matched == buys.quantity
-        ? buys.cost
-        : DecimalMath.divide(buys.cost * matched, buys.quantity);
-    final proceeds = matched == soldQty
-        ? soldNet
-        : DecimalMath.divide(soldNet * matched, soldQty);
-    p.quantity -= matched;
-    p.cost -= cost;
-    return DayTrade(
-      accountId: op.accountId,
-      assetId: p.assetId,
-      date: op.tradeDate,
-      quantity: matched,
-      cost: cost,
-      proceeds: proceeds,
-    );
-  }
-
-  /// Retira [quantity] da posição e devolve o custo correspondente
-  /// (custo × quantidade retirada ÷ quantidade da posição).
-  static Decimal _removeQuantity(
-    _Acc p,
-    Decimal quantity,
-    Operation op,
-    List<PortfolioIssue> issues,
-  ) {
-    if (quantity > p.quantity) {
-      issues.add(
-        PortfolioIssue(PortfolioIssueKind.oversold, op.id, op.tradeDate),
-      );
-    }
-    final Decimal costOut;
-    if (p.quantity <= Decimal.zero) {
-      costOut = Decimal.zero;
-    } else if (quantity >= p.quantity) {
-      costOut = p.cost;
-    } else {
-      costOut = DecimalMath.divide(p.cost * quantity, p.quantity);
-    }
-    p.quantity -= quantity;
-    return costOut;
-  }
-
-  static Decimal _scale(Decimal value) =>
-      DecimalMath.divide(value, Decimal.one);
 }
 
 class _Acc {

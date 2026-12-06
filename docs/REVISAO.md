@@ -91,6 +91,8 @@ Revisão do `main` em `707ee5d` (1.7.0 mais a correção do "Hoje"). Nenhum cód
 
 ### I-7. Desempenho com muitos lançamentos: recálculos quadráticos e tabelas sem virtualização
 
+> **Resolvido** em 06/12/2026 (`PortfolioEngine` e `PortfolioCalculator.statesAt` na evolução e nos proventos; `_everPriced` por conjunto; XIRR com fluxos agrupados por data e desconto por potências; retrato da carteira com a TIR, proventos e save (gerar, ler e planejar) em isolates; Operações com 100 linhas por página e busca com atraso de 200 ms; DECISIONS D-71; testes em `test/performance/large_portfolio_test.dart` e `test/application/isolates_test.dart`). Medido: evolução de 10 anos com 6,5 mil operações em menos de 1 s.
+
 Não medi. A complexidade indica travamentos ou esperas longas a partir de alguns milhares de operações (por exemplo, a importação de anos de extratos da B3).
 
 - `lib/domain/portfolio/wealth_history.dart:233-240`: `PortfolioCalculator.compute(operations: ops, until: d)` recalcula **todas** as operações, ordenando a cada vez, em cada dia com operação. São O(dias_com_operação × N log N): com 3.000 operações em 1.500 dias, cerca de 4,5 milhões de passos com `Decimal`. Roda em isolate, então não trava a tela, mas o gráfico pode demorar.

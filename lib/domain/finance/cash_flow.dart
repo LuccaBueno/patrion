@@ -69,8 +69,16 @@ abstract final class Xirr {
   ].map(Decimal.parse).toList();
 
   static XirrResult? compute(Iterable<CashFlow> flows) {
-    final list = flows.where((f) => f.amount != Decimal.zero).toList()
-      ..sort((a, b) => a.date.compareTo(b.date));
+    // Fluxos da mesma data somados (I-7): o valor presente é o mesmo e cada
+    // avaliação fica proporcional ao número de datas, não de operações.
+    final byDate = <LocalDate, Decimal>{};
+    for (final f in flows) {
+      byDate[f.date] = (byDate[f.date] ?? Decimal.zero) + f.amount;
+    }
+    final list = [
+      for (final MapEntry(:key, :value) in byDate.entries)
+        if (value != Decimal.zero) CashFlow(key, value),
+    ]..sort((a, b) => a.date.compareTo(b.date));
     if (!list.any((f) => f.amount > Decimal.zero) ||
         !list.any((f) => f.amount < Decimal.zero)) {
       return null;
@@ -78,12 +86,13 @@ abstract final class Xirr {
     final start = list.first.date;
     final terms = [
       for (final f in list)
-        (
+        _Term(
+          f.date.daysSince(start),
           DecimalMath.divide(Decimal.fromInt(f.date.daysSince(start)), _days),
           f.amount,
         ),
     ];
-    if (terms.every((t) => t.$1 == Decimal.zero)) return null;
+    if (terms.every((t) => t.days == 0)) return null;
 
     var signChanges = 0;
     for (var i = 1; i < list.length; i++) {
@@ -118,7 +127,7 @@ abstract final class Xirr {
   /// Newton dentro de [lo, hi]; se o passo sair do intervalo ou não reduzir
   /// o erro, faz bisseção.
   static Decimal _solve(
-    List<(Decimal, Decimal)> terms,
+    List<_Term> terms,
     (Decimal, Decimal, Decimal, Decimal) bracket,
   ) {
     var (lo, hi, fLo, _) = bracket;
@@ -149,28 +158,40 @@ abstract final class Xirr {
   }
 
   /// Valor presente com a taxa [r].
-  static Decimal _npv(List<(Decimal, Decimal)> terms, Decimal r) =>
+  static Decimal _npv(List<_Term> terms, Decimal r) =>
       _npvAndDerivative(terms, r, derivative: false).$1;
 
   /// Valor presente e sua derivada em relação a [r]:
   /// `f = Σ F (1+r)^−t` e `f' = Σ −t F (1+r)^(−t−1)`.
+  ///
+  /// Com `t = dias ÷ 365`, o desconto de cada fluxo é `v^dias`, com
+  /// `v = (1+r)^(−1/365)`: uma exponencial por avaliação e multiplicações
+  /// pelos intervalos entre as datas (I-7), em vez de uma exponencial por
+  /// fluxo.
   static (Decimal, Decimal) _npvAndDerivative(
-    List<(Decimal, Decimal)> terms,
+    List<_Term> terms,
     Decimal r, {
     bool derivative = true,
   }) {
     final base = Decimal.one + r;
     final lnBase = DecimalMath.ln(base, scale: 30);
+    final v = DecimalMath.exp(
+      -DecimalMath.divide(lnBase, _days, scale: 40),
+      scale: 40,
+    );
     var f = Decimal.zero;
     var df = Decimal.zero;
-    for (final (t, amount) in terms) {
-      final discount = t == Decimal.zero
-          ? Decimal.one
-          : DecimalMath.exp(-(t * lnBase), scale: 30);
-      final pv = amount * discount;
+    var day = 0;
+    var discount = Decimal.one;
+    for (final term in terms) {
+      if (term.days != day) {
+        discount = _scale40(discount * _power(v, term.days - day));
+        day = term.days;
+      }
+      final pv = term.amount * discount;
       f += pv;
-      if (derivative && t != Decimal.zero) {
-        df -= DecimalMath.divide(t * pv, base, scale: 30);
+      if (derivative && term.days != 0) {
+        df -= DecimalMath.divide(term.years * pv, base, scale: 30);
       }
     }
     return (
@@ -178,4 +199,29 @@ abstract final class Xirr {
       DecimalMath.rescale(df, scale: 30),
     );
   }
+
+  /// [x] elevado a [n] ≥ 0 por quadrados sucessivos, com 40 casas.
+  static Decimal _power(Decimal x, int n) {
+    var result = Decimal.one;
+    var b = x;
+    var e = n;
+    while (e > 0) {
+      if (e.isOdd) result = _scale40(result * b);
+      e >>= 1;
+      if (e > 0) b = _scale40(b * b);
+    }
+    return result;
+  }
+
+  static Decimal _scale40(Decimal x) => DecimalMath.rescale(x, scale: 40);
+}
+
+/// Um fluxo no XIRR: dias desde o primeiro, os mesmos dias em anos
+/// (÷ 365) e o valor.
+class _Term {
+  const _Term(this.days, this.years, this.amount);
+
+  final int days;
+  final Decimal years;
+  final Decimal amount;
 }

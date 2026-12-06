@@ -65,6 +65,14 @@ abstract final class InvsaveCodec {
     SaveManifest manifest,
     Map<String, List<SyncRow>> tables, {
     MarketRows? market,
+  }) => encodeWithManifest(manifest, tables, market: market).$1;
+
+  /// [encode] e o manifesto gravado no arquivo (com `files` e as contagens
+  /// preenchidos), sem precisar decodificar o arquivo de novo (I-7).
+  static (Uint8List, SaveManifest) encodeWithManifest(
+    SaveManifest manifest,
+    Map<String, List<SyncRow>> tables, {
+    MarketRows? market,
   }) {
     final archive = Archive();
     final files = <String, String>{};
@@ -94,29 +102,25 @@ abstract final class InvsaveCodec {
       files[path] = sha256Hex(bytes);
       archive.addFile(ArchiveFile.bytes(path, bytes));
     }
+    final written = manifest.copyWith(
+      files: files,
+      marketIncluded: market != null,
+      marketCounts: {
+        for (final e in (market ?? const {}).entries) e.key: e.value.length,
+      },
+      formatVersion: market == null
+          ? SaveManifest.formatWithoutMarket
+          : SaveManifest.currentFormatVersion,
+    );
     final manifestBytes = utf8.encode(
-      const JsonEncoder.withIndent('  ').convert(
-        manifest
-            .copyWith(
-              files: files,
-              marketIncluded: market != null,
-              marketCounts: {
-                for (final e in (market ?? const {}).entries)
-                  e.key: e.value.length,
-              },
-              formatVersion: market == null
-                  ? SaveManifest.formatWithoutMarket
-                  : SaveManifest.currentFormatVersion,
-            )
-            .toJson(),
-      ),
+      const JsonEncoder.withIndent('  ').convert(written.toJson()),
     );
     archive
       ..addFile(ArchiveFile.bytes(manifestPath, manifestBytes))
       ..addFile(
         ArchiveFile.string(manifestChecksumPath, sha256Hex(manifestBytes)),
       );
-    return ZipEncoder().encodeBytes(archive);
+    return (ZipEncoder().encodeBytes(archive), written);
   }
 
   /// Lê e valida o arquivo.
