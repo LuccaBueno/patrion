@@ -12,6 +12,7 @@ import '../../domain/portfolio/performance.dart';
 import '../../domain/portfolio/portfolio_calculator.dart';
 import '../../domain/portfolio/portfolio_summary.dart';
 import '../../domain/portfolio/portfolio_valuation.dart';
+import '../../domain/tax/realized_report.dart';
 import '../market/market_price_book.dart';
 import '../settings/portfolio_preferences.dart';
 
@@ -209,6 +210,14 @@ class PortfolioSnapshot {
           positions: valued,
         ),
       );
+
+  /// Livro por CPF (I-3): preço médio único por ativo, somando as contas,
+  /// e o lucro realizado apurado com ele. Calculado na primeira consulta.
+  late final TaxLedger taxLedger = TaxLedger.compute(
+    operations: operations,
+    valuations: valuations,
+    assets: assets,
+  );
 
   /// Ativos com posição aberta sem preço nem saldo (fora do patrimônio).
   late final Set<String> unpricedAssets = {

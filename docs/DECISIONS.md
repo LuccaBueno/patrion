@@ -880,3 +880,11 @@ Detalhes, testes e riscos em `FONTES_DE_DADOS.md`.
 - **Bonificação**: só as ações inteiras; a fração e o custo atribuído ficam com o usuário (a B3 não publica o custo na fonte usada). O mesmo vale para a fração do grupamento, que a tela avisa.
 - O editor de operações ganhou um modelo (`template`) para operações novas preenchidas; a edição de operações existentes não mudou. Sem mudança de schema.
 - Alternativas descartadas: lançar automaticamente (contraria o pedido e a regra de confirmar o que muda a carteira real); alerta por salto na série não ajustada (fica para depois; os eventos guardados já cobrem os casos com fonte).
+
+### 2026-12-06 — D-70: Apuração por CPF ao lado da visão por corretora (REVISAO I-3)
+
+- Decisão: o motor de posições ganhou o parâmetro `PositionScope`. Por corretora (padrão) nada muda. Por CPF, as classes de renda variável e cripto têm um único estoque por ativo, somando as contas, e o lucro realizado sai do preço médio único, como a Receita exige. Renda fixa, Tesouro, produtos bancários e caixa continuam por conta. Regras em `FORMULAS.md` §1.6.
+- **Day trade por corretora.** A IN RFB 1.585/2015 (art. 65, § 1º) define day trade como operações iniciadas e encerradas no mesmo dia, com o mesmo ativo, "em uma mesma instituição intermediadora". O casamento continua por conta; a visão por CPF soma os resultados de todas. Conferir a regra do ano-base antes do relatório do IR (N-1, N-2).
+- **Onde aparece:** aba **Realizado** no Painel, com "Por CPF (IR)" (padrão) e "Por corretora", o ano, os totais (operações comuns e day trade), e as tabelas por mês, por ativo (com o preço médio do CPF) e, na visão por corretora, por conta. Na página do ativo, o preço médio e o lucro realizado por CPF aparecem na nota dos cartões quando diferem da soma por corretora. A Carteira e o Painel continuam por corretora.
+- Cada resultado realizado vira um `Realization` (`PortfolioState.realizations`), base das duas visões e da apuração futura (N-2). Dados derivados, nada é gravado; sem mudança de schema.
+- Alternativas descartadas: trocar a Carteira inteira para o preço médio por CPF (o usuário quer as duas visões, e a da corretora é a que bate com o extrato de cada uma); tratar como uma só conta também o day trade (contraria a definição da Receita); calcular alíquotas, isenção e compensação agora (é a N-2).

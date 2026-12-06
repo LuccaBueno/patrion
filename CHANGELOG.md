@@ -4,6 +4,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 
 ## [Não lançado]
 
+### Adicionado
+
+- Aba **Realizado** no Painel: o lucro realizado e o day trade somados entre todas as corretoras, com um único preço médio por ativo para o CPF, como a Receita apura ("Por CPF (IR)"), ou cada corretora com o seu preço médio ("Por corretora"). Totais por ano ou desde o início, separados em operações comuns e day trade, e tabelas por mês, por ativo e por corretora. Na página do ativo, o preço médio e o lucro realizado por CPF aparecem quando diferem dos da corretora. É um auxílio ao preenchimento: não calcula imposto, isenção nem compensação de prejuízos.
+
 ## [1.7.1] - 2026-12-05
 
 Correções da revisão geral (itens I-1, I-2, I-4 e I-8 de `docs/REVISAO.md`).

@@ -33,6 +33,7 @@ import '../../../domain/portfolio/performance_report.dart';
 import 'market_strip.dart';
 import 'wealth_chart.dart';
 import '../performance/performance_tabs.dart';
+import '../performance/realized_tab.dart';
 import '../portfolio/pending_events_card.dart';
 
 /// Abas do Painel (M-11): a Visão geral e as antigas abas do Desempenho.
@@ -40,7 +41,8 @@ enum DashboardTab {
   overview('Visão geral', 'visao-geral', 'painel-tab-overview'),
   returns('Rentabilidade', 'rentabilidade', 'perf-tab-returns'),
   benchmarks('Comparação', 'comparacao', 'perf-tab-benchmarks'),
-  risk('Risco', 'risco', 'perf-tab-risk');
+  risk('Risco', 'risco', 'perf-tab-risk'),
+  realized('Realizado', 'realizado', 'painel-tab-realized');
 
   const DashboardTab(this.label, this.path, this.key);
 
@@ -171,12 +173,13 @@ class _DashboardState extends ConsumerState<_Dashboard> {
       DashboardTab.returns => PerformanceTab.returns,
       DashboardTab.benchmarks => PerformanceTab.benchmarks,
       DashboardTab.risk => PerformanceTab.risk,
+      DashboardTab.realized => null,
     };
     return PageScaffold(
       title: 'Painel',
       actions: [
         const RefreshButton(),
-        if (currencies.length > 1 && performanceTab == null)
+        if (currencies.length > 1 && widget.tab == DashboardTab.overview)
           SegmentedButton<String>(
             segments: [
               for (final c in currencies)
@@ -210,7 +213,9 @@ class _DashboardState extends ConsumerState<_Dashboard> {
             ),
             const SizedBox(height: 12),
             Expanded(
-              child: performanceTab == null
+              child: widget.tab == DashboardTab.realized
+                  ? RealizedTab(snap: widget.snap)
+                  : performanceTab == null
                   ? _overview(context, currency)
                   : PerformanceTabView(tab: performanceTab),
             ),

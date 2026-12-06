@@ -32,6 +32,7 @@ import '../registry/registry_dialogs.dart';
 import 'asset_price_chart.dart';
 import 'custody_dialog.dart';
 import 'pending_events_card.dart';
+import '../performance/realized_tab.dart';
 import 'trade_dialog.dart';
 
 /// Página do ativo em tela cheia (M-07; SPEC §16): cabeçalho com a posição,
@@ -479,6 +480,8 @@ class _CardsGrid extends StatelessWidget {
             ? snap.marketPrices[asset.id]?.price
             : null);
     final noPosition = h == null || !h.isOpen;
+    // Preço médio único e lucro realizado por CPF (I-3).
+    final tax = taxpayerFigures(snap, asset.id);
     final cards = <Widget>[
       _NumberCard(
         'Total aplicado',
@@ -490,9 +493,12 @@ class _CardsGrid extends StatelessWidget {
         h?.averagePrice == null
             ? const Text('—')
             : Text(Fmt.money(h!.averagePrice!, c)),
-        note: (h?.quantity ?? Decimal.zero) > Decimal.zero
-            ? Units.quantity(h!.quantity, h.asset)
-            : null,
+        note: [
+          if ((h?.quantity ?? Decimal.zero) > Decimal.zero)
+            Units.quantity(h!.quantity, h.asset),
+          if (tax.average != null && tax.average != h?.averagePrice)
+            'Por CPF (IR): ${Fmt.money(tax.average!, c)}',
+        ].join(' · ').emptyToNull,
       ),
       _NumberCard(
         'Cotação atual',
@@ -531,7 +537,10 @@ class _CardsGrid extends StatelessWidget {
           value: h?.realizedPnl ?? Decimal.zero,
           text: Fmt.signedMoney(h?.realizedPnl ?? Decimal.zero, c),
         ),
-        note: 'Vendas, líquidas de custos',
+        note: tax.realized == (h?.realizedPnl ?? Decimal.zero)
+            ? 'Vendas, líquidas de custos'
+            : 'Por corretora; por CPF (IR): '
+                  '${Fmt.signedMoney(tax.realized, c)}',
       ),
       _NumberCard(
         'Proventos recebidos',
@@ -1379,4 +1388,8 @@ class _MarketCard extends ConsumerWidget {
       ),
     );
   }
+}
+
+extension on String {
+  String? get emptyToNull => isEmpty ? null : this;
 }

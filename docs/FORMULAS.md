@@ -77,9 +77,28 @@ Day trade é a compra e a venda do mesmo ativo, na mesma conta, no mesmo dia. El
 - As vendas do dia são apuradas juntas, na primeira delas: a quantidade `D` sai da posição pelo custo médio das compras do dia, e o resto das vendas, `Sq − D`, sai do estoque pelo preço médio (§1.3), com a receita restante `SL × (Sq − D) ÷ Sq`. Se `Bq > Sq`, a sobra das compras fica no estoque pelo custo médio das compras do dia.
 - O resultado do day trade entra no lucro realizado da posição (`realizedPnl`) e também fica separado em `dayTradePnl`. `PortfolioState.dayTrades` guarda um registro por conta, ativo e dia, base para a apuração do IR (N-2).
 - Eventos em ações vêm antes das compras do dia (§1.1), então não interferem. Uma saída de transferência no meio do dia interrompe o casamento: as vendas depois dela saem do estoque.
-- Limitação: a apuração é por conta. A Receita apura o day trade por CPF, somando as corretoras (REVISAO I-3).
+- O casamento é por conta (corretora), como na definição da Receita (§1.6). Na visão por CPF, os resultados do day trade de todas as corretoras são somados.
 
 Exemplo (teste): estoque de 100 a R$ 10; no dia, compra de 100 a R$ 12 e venda de 150 a R$ 13. Day trade de 100: 100 × (13 − 12) = R$ 100. As outras 50 saem do estoque: 50 × (13 − 10) = R$ 150. Ficam 50 cotas a R$ 10, e o lucro realizado é R$ 250, qualquer que seja a ordem de digitação.
+
+### 1.6 Apuração por CPF (`PositionScope.taxpayer`, `TaxLedger`, `RealizedReport`; `lib/domain/tax/realized_report.dart`; REVISAO I-3, 06/12/2026)
+
+A Receita apura o ganho de capital com **um único preço médio por ativo para o CPF**, somando todas as corretoras. O motor da §1 tem duas visões, com as mesmas regras e a mesma ordem:
+
+- **Por corretora** (`PositionScope.account`, o padrão): uma posição por conta e ativo. É o que a Carteira e o Painel mostram.
+- **Por CPF** (`PositionScope.taxpayer`): nas classes de renda variável e cripto (ações, FII, ETF, BDR, ações, ETFs e REITs do exterior, cripto), as posições de todas as contas viram uma só (conta `*`), com custo e quantidade somados. Renda fixa, Tesouro, produtos bancários e caixa continuam por conta, porque cada aplicação tem o seu custo. O caixa continua por conta.
+
+Na visão por CPF:
+
+- O preço médio de um ativo é `Σ custo ÷ Σ quantidade` de todas as contas, e toda venda (de qualquer corretora) baixa o custo por ele.
+- O day trade continua casado **dentro de cada corretora** (compra e venda do mesmo ativo, no mesmo dia, na mesma instituição intermediadora, IN RFB 1.585/2015, art. 65, § 1º). Compra numa corretora e venda em outra no mesmo dia não é day trade: a venda sai do estoque do CPF.
+- Transferência entre corretoras sai e entra pelo mesmo custo médio, então não muda o preço médio.
+
+Cada resultado realizado (venda, resgate, amortização, vencimento e a parte de day trade) vira um `Realization` com conta, ativo, data, quantidade, valor líquido recebido, custo baixado e se é day trade. `RealizedReport` soma por moeda, por mês, por ativo e por conta, separando "operações comuns" (swing trade) e day trade. A soma por conta é igual ao `realizedPnl` das posições (teste).
+
+Exemplo (teste): 100 a R$ 10 na corretora A e 100 a R$ 20 na B; venda de 100 a R$ 25 na B. Por corretora, o custo é R$ 2.000 e o lucro R$ 500. Por CPF, o preço médio é R$ 15, o custo R$ 1.500 e o lucro R$ 1.000; ficam 100 a R$ 15 no CPF.
+
+Auxílio ao preenchimento, não orientação fiscal: não aplica alíquotas, a isenção de vendas até R$ 20 mil, a compensação de prejuízos nem o IRRF (N-2).
 
 ## 2. Valor de mercado (`PortfolioValuator`)
 

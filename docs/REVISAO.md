@@ -57,6 +57,8 @@ Revisão do `main` em `707ee5d` (1.7.0 mais a correção do "Hoje"). Nenhum cód
 
 ### I-3. Lucro realizado por conta não bate com o apurado para o IR (preço médio por CPF)
 
+> **Resolvido** em 06/12/2026 (`PositionScope.taxpayer`, `TaxLedger`, `RealizedReport` e `Realization`; aba Realizado do Painel com "Por CPF (IR)" e "Por corretora"; FORMULAS §1.6; DECISIONS D-70; testes em `test/domain/tax/tax_ledger_test.dart` e `test/presentation/realized_tab_test.dart`). O day trade continua casado por corretora, como a IN RFB 1.585/2015 define, e é somado no CPF. Alíquotas, isenção e compensação de prejuízos ficam para a N-2.
+
 - **Onde:** `lib/domain/portfolio/portfolio_calculator.dart:182-227` (posição por `(conta, ativo)`) e `holdings.dart:46` (o preço médio consolidado só aparece na tela).
 - **Problema:** a Receita usa um único preço médio por ativo para o CPF, somando todas as corretoras. O app baixa o custo pela conta. Exemplo: 100 cotas a R$ 10 na corretora A e 100 a R$ 20 na B. Ao vender 100 na B, o app usa custo R$ 2.000; o IR usa R$ 1.500 (preço médio de R$ 15).
 - **Impacto:** o "lucro realizado" do app não serve para preencher o IR nem calcular DARF. É a base que falta para as funcionalidades N-1 e N-2.

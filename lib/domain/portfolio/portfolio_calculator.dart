@@ -112,6 +112,69 @@ class DayTrade {
   Decimal get result => proceeds - cost;
 }
 
+/// Como o estoque de cada ativo é agrupado (`docs/FORMULAS.md` §1.6).
+enum PositionScope {
+  /// Uma posição por conta e ativo: a visão por corretora.
+  account,
+
+  /// Uma posição por ativo, somando as contas, nas classes de renda
+  /// variável e cripto (preço médio único por CPF, como na apuração do IR).
+  /// Renda fixa, Tesouro, produtos bancários e caixa continuam por conta.
+  /// O day trade continua casado dentro de cada conta.
+  taxpayer;
+
+  /// Conta usada pelas posições somadas em [taxpayer].
+  static const pooledAccount = '*';
+
+  /// Classes cujo estoque é somado entre as contas em [taxpayer].
+  static bool pools(AssetClass assetClass) => switch (assetClass) {
+    AssetClass.fixedIncome ||
+    AssetClass.treasury ||
+    AssetClass.bankProduct ||
+    AssetClass.cash => false,
+    _ => true,
+  };
+}
+
+/// Um resultado realizado: venda, resgate, amortização ou vencimento (ou a
+/// parte de uma venda apurada como day trade). Base das visões do lucro
+/// realizado por corretora e por CPF.
+class Realization {
+  const Realization({
+    required this.operationId,
+    required this.accountId,
+    required this.assetId,
+    required this.currency,
+    required this.date,
+    required this.proceeds,
+    required this.cost,
+    required this.dayTrade,
+    this.quantity,
+  });
+
+  final String operationId;
+
+  /// Conta da operação (mesmo quando o estoque é por CPF).
+  final String accountId;
+  final String assetId;
+  final String currency;
+  final LocalDate date;
+
+  /// Quantidade baixada; nula em resgates por valor e amortizações.
+  final Decimal? quantity;
+
+  /// Valor recebido, líquido de custos e impostos.
+  final Decimal proceeds;
+
+  /// Custo de aquisição baixado.
+  final Decimal cost;
+
+  /// Parte apurada como day trade (§1.5).
+  final bool dayTrade;
+
+  Decimal get result => proceeds - cost;
+}
+
 /// Tipos de inconsistência encontrados ao recalcular a carteira.
 enum PortfolioIssueKind {
   /// Venda, resgate ou transferência maior que a posição na data.
@@ -143,6 +206,8 @@ class PortfolioState {
     required this.cash,
     required this.issues,
     this.dayTrades = const [],
+    this.realizations = const [],
+    this.scope = PositionScope.account,
   });
 
   static const empty = PortfolioState(positions: [], cash: {}, issues: []);
@@ -156,6 +221,12 @@ class PortfolioState {
   /// Vendas (ou partes delas) apuradas como day trade, na ordem do
   /// processamento.
   final List<DayTrade> dayTrades;
+
+  /// Resultados realizados, na ordem do processamento.
+  final List<Realization> realizations;
+
+  /// Agrupamento das posições.
+  final PositionScope scope;
 
   Position? position(String accountId, String assetId) {
     for (final p in positions) {
@@ -184,6 +255,7 @@ abstract final class PortfolioCalculator {
     Iterable<ManualValuation> valuations = const [],
     Map<String, Asset> assets = const {},
     LocalDate? until,
+    PositionScope scope = PositionScope.account,
   }) {
     final ordered =
         operations
@@ -195,6 +267,18 @@ abstract final class PortfolioCalculator {
     final cash = <String, Map<String, Decimal>>{};
     final issues = <PortfolioIssue>[];
     final dayTrades = <DayTrade>[];
+    final realizations = <Realization>[];
+    // Compras do dia em curso de cada conta e ativo (day trade, §1.5): o
+    // casamento é por conta mesmo com o estoque por CPF.
+    final dayBuysOf = <(String, String), _DayBuys?>{};
+    String stockAccount(Operation op) {
+      if (scope == PositionScope.account) return op.accountId;
+      final asset = assets[op.assetId];
+      return asset != null && PositionScope.pools(asset.assetClass)
+          ? PositionScope.pooledAccount
+          : op.accountId;
+    }
+
     // Vendas com quantidade de cada conta, ativo e dia: quantidade e valor
     // líquido somados (day trade, §1.5).
     final daySells = <(String, String, LocalDate), (Decimal, Decimal)>{};
@@ -265,10 +349,12 @@ abstract final class PortfolioCalculator {
           PortfolioIssue(PortfolioIssueKind.unknownAsset, op.id, op.tradeDate),
         );
       }
+      final holder = stockAccount(op);
       final p = acc.putIfAbsent((
-        op.accountId,
+        holder,
         assetId,
-      ), () => _Acc(op.accountId, assetId, op.currency));
+      ), () => _Acc(holder, assetId, op.currency));
+      final dayKey = (op.accountId, assetId);
       if (op.currency != p.currency) {
         issues.add(
           PortfolioIssue(
@@ -286,12 +372,36 @@ abstract final class PortfolioCalculator {
         p.recordTrade(op.tradeDate, op.type.isAcquisition, quantity, amount);
       }
       if (op.type == OperationType.buy && quantity > Decimal.zero) {
-        p.recordDayBuy(op.tradeDate, quantity, amount + charges);
+        dayBuysOf[dayKey] = _DayBuys.add(
+          dayBuysOf[dayKey],
+          op.tradeDate,
+          quantity,
+          amount + charges,
+        );
       } else if (op.type.usesRatio || op.type == OperationType.transferOut) {
         // A quantidade ou o custo do dia mudaram de base: o que vier depois
         // no dia não é casado com as compras de antes.
-        p.dayBuys = null;
+        dayBuysOf[dayKey] = null;
       }
+
+      void realize(
+        Decimal proceeds,
+        Decimal cost, {
+        Decimal? quantity,
+        bool dayTrade = false,
+      }) => realizations.add(
+        Realization(
+          operationId: op.id,
+          accountId: op.accountId,
+          assetId: assetId,
+          currency: op.currency,
+          date: op.tradeDate,
+          quantity: quantity,
+          proceeds: proceeds,
+          cost: cost,
+          dayTrade: dayTrade,
+        ),
+      );
 
       switch (op.type) {
         case OperationType.buy ||
@@ -302,8 +412,9 @@ abstract final class PortfolioCalculator {
 
         case OperationType.sell || OperationType.redemption:
           final Decimal costOut;
+          Decimal? soldOut;
           var proceeds = net;
-          final buys = p.dayBuys;
+          final buys = dayBuysOf[dayKey];
           if (op.type == OperationType.sell &&
               quantity > Decimal.zero &&
               buys != null &&
@@ -318,11 +429,19 @@ abstract final class PortfolioCalculator {
             dayTrades.add(dt);
             p.dayTradeRealized += dt.result;
             p.realized += dt.result;
+            realize(
+              dt.proceeds,
+              dt.cost,
+              quantity: dt.quantity,
+              dayTrade: true,
+            );
             final rest = soldQty - dt.quantity;
             if (rest == Decimal.zero) break;
             proceeds = soldNet - dt.proceeds;
+            soldOut = rest;
             costOut = _removeQuantity(p, rest, op, issues);
           } else if (op.quantity != null && quantity > Decimal.zero) {
+            soldOut = quantity;
             costOut = _removeQuantity(p, quantity, op, issues);
           } else {
             // Resgate por valor (sem quantidade): baixa o custo na proporção
@@ -343,6 +462,7 @@ abstract final class PortfolioCalculator {
           }
           p.cost -= costOut;
           p.realized += proceeds - costOut;
+          realize(proceeds, costOut, quantity: soldOut);
 
         case OperationType.transferOut:
           final costOut = _removeQuantity(p, quantity, op, issues);
@@ -377,6 +497,7 @@ abstract final class PortfolioCalculator {
           final reduction = DecimalMath.min(amount, p.cost);
           p.cost -= reduction;
           p.realized += net - reduction;
+          realize(net, reduction);
 
         case OperationType.bonusShares:
           // Custo atribuído pela empresa, se houver, entra no custo.
@@ -387,6 +508,7 @@ abstract final class PortfolioCalculator {
           p.quantity = Splits.apply(p.quantity, op.ratioFrom!, op.ratioTo!);
 
         case OperationType.maturity:
+          realize(net, p.cost, quantity: p.quantity);
           p.realized += net - p.cost;
           p.quantity = Decimal.zero;
           p.cost = Decimal.zero;
@@ -410,6 +532,8 @@ abstract final class PortfolioCalculator {
       cash: cash,
       issues: issues,
       dayTrades: dayTrades,
+      realizations: realizations,
+      scope: scope,
     );
   }
 
@@ -435,7 +559,7 @@ abstract final class PortfolioCalculator {
     p.quantity -= matched;
     p.cost -= cost;
     return DayTrade(
-      accountId: p.accountId,
+      accountId: op.accountId,
       assetId: p.assetId,
       date: op.tradeDate,
       quantity: matched,
@@ -488,22 +612,6 @@ class _Acc {
   DayActivity? day;
   Decimal dayTradeRealized = Decimal.zero;
 
-  /// Compras do dia em curso (com custos), para casar o day trade.
-  _DayBuys? dayBuys;
-
-  void recordDayBuy(LocalDate date, Decimal q, Decimal cost) {
-    final current = dayBuys;
-    if (current == null || current.date != date) {
-      dayBuys = _DayBuys(date)
-        ..quantity = q
-        ..cost = cost;
-    } else {
-      current
-        ..quantity += q
-        ..cost += cost;
-    }
-  }
-
   void recordTrade(LocalDate date, bool buy, Decimal q, Decimal amount) {
     final current = day != null && day!.date == date ? day! : null;
     day = DayActivity(
@@ -535,8 +643,22 @@ class _Acc {
   );
 }
 
+/// Compras do dia em curso de uma conta e ativo (com custos), para casar o
+/// day trade.
 class _DayBuys {
   _DayBuys(this.date);
+
+  /// [current] mais uma compra em [date] (um dia novo recomeça a soma).
+  static _DayBuys add(_DayBuys? current, LocalDate date, Decimal q, Decimal c) {
+    if (current == null || current.date != date) {
+      return _DayBuys(date)
+        ..quantity = q
+        ..cost = c;
+    }
+    return current
+      ..quantity += q
+      ..cost += c;
+  }
 
   final LocalDate date;
   Decimal quantity = Decimal.zero;
