@@ -4,6 +4,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 
 ## [Não lançado]
 
+## [1.8.0] - 2026-12-06
+
+Correções da revisão geral (itens I-3, I-5, I-6 e I-7 de `docs/REVISAO.md`).
+
 ### Corrigido
 
 - Pasta de dados copiada de um PC para outro: os dois passavam a ter a mesma identidade, e a sincronização podia tratar o save do outro como "deste PC" e deixar edições sem convergir. Agora o Patrion percebe que o banco veio de outro computador e dá a este PC uma identidade nova. O caminho recomendado para montar o segundo PC continua sendo instalar e importar um save.
