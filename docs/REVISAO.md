@@ -22,6 +22,8 @@ Revisão do `main` em `707ee5d` (1.7.0 mais a correção do "Hoje"). Nenhum cód
 
 ### C-1. Dados reais da sua carteira em `docs/PROGRESS.md`, num repositório **público**
 
+> **Resolvido** em 05/12/2026: além da anonimização no `main`, o histórico do Git foi reescrito com `git filter-repo` e enviado com push forçado. Foi aberto o ticket 5102773 no GitHub Support para limpar o cache (visualizações de commits antigos guardadas pelo GitHub).
+
 - **Onde:** `docs/PROGRESS.md` (conferências visuais feitas com a cópia dos seus dados: participação de um ativo na carteira, operação de cripto, ganho total e percentuais, quebra de quantidades e preços médios por corretora, subtotais por corretora, proventos pagos e recebidos em 12 meses, patrimônio e aplicado), além de `CHANGELOG.md`, `docs/DECISIONS.md`, `docs/MUDANCAS.md` e alguns testes que repetiam esses números. `gh repo view` confirma `visibility: PUBLIC`. **Situação:** anonimizado no commit "docs: anonimiza dados da carteira"; os dados continuam no histórico do Git.
 - **Problema:** a regra 7 do CLAUDE.md e o seu pedido proíbem dado real no repositório. Ficaram públicos corretoras, quantidades, preços médios, patrimônio por corretora, proventos e a concentração da carteira. Isso também está em todo o histórico do Git, então apagar no `main` não resolve.
 - **Impacto:** exposição pública da sua situação patrimonial, ligada ao seu nome de usuário do GitHub.
