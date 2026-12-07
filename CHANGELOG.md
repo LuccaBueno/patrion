@@ -11,6 +11,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
   - **Rendimentos** por fonte pagadora: dividendos e rendimentos de FII (isentos) e JCP (tributação exclusiva), com bruto, imposto retido e líquido, a partir dos proventos lançados.
   - **Renda variável:** lucro isento de ações nos meses com vendas até R$ 20 mil (linha 20) e o resumo por mês em ações, day trade, FII, ETF, BDR, exterior e cripto.
   - Botão "Copiar" em cada linha e exportação em CSV e PDF.
+  - Bens e rendimentos no exterior em reais, convertidos pela PTAX de venda do Banco Central na data de cada compra, venda ou recebimento, com o valor em US$ ao lado. Se faltar a cotação de alguma data, o botão "Baixar PTAX" busca o período no Banco Central.
   - Anos de 2025 (regras conferidas no programa IRPF2026 e no "Perguntas e Respostas IRPF 2026") e 2026 (códigos provisórios até a Receita publicar o programa de 2027, com o aviso do JCP a 17,5% e da retenção sobre dividendos acima de R$ 50 mil no mês).
 
 ## [1.8.0] - 2026-12-06

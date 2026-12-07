@@ -111,6 +111,8 @@ final lciTerms = FixedIncomeTerms(
 );
 
 var _seq = 0;
+
+void resetSeq() => _seq = 0;
 Operation op(
   OperationType type,
   String date, {

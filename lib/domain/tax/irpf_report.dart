@@ -6,6 +6,7 @@ import '../portfolio/codes.dart';
 import '../portfolio/entities.dart';
 import '../portfolio/operation_type.dart';
 import '../portfolio/portfolio_calculator.dart';
+import 'brl_conversion.dart';
 import 'cnpj.dart';
 import 'irpf_rules.dart';
 
@@ -68,6 +69,8 @@ class AssetDeclaration {
     required this.description,
     required this.warnings,
     required this.belowThreshold,
+    this.original,
+    this.fxMissing = false,
   });
 
   /// Grupo e código; nulo quando a classe não tem código conhecido.
@@ -106,11 +109,27 @@ class AssetDeclaration {
   /// Abaixo do valor a partir do qual a declaração é obrigatória.
   final bool belowThreshold;
 
+  /// Custo na moeda original, quando o ativo é em moeda estrangeira e foi
+  /// convertido para reais pela PTAX (D-75).
+  final ForeignCost? original;
+
+  /// Falta a PTAX de alguma data: os valores ficam na moeda original.
+  final bool fxMissing;
+
   bool get cnpjMissing => cnpjOwner != CnpjOwner.none && cnpj == null;
 
   /// Preço médio no fim do ano; nulo sem quantidade.
   Decimal? get averagePrice =>
       quantity > Decimal.zero ? DecimalMath.divide(cost, quantity) : null;
+}
+
+/// Custo de um bem em moeda estrangeira, na moeda original.
+class ForeignCost {
+  const ForeignCost(this.currency, this.costBefore, this.cost);
+
+  final String currency;
+  final Decimal costBefore;
+  final Decimal cost;
 }
 
 /// Como um provento entra na declaração.
@@ -123,6 +142,10 @@ enum IncomeTreatment {
 
   /// Tributação exclusiva: juros sobre capital próprio.
   jcp,
+
+  /// Rendimento de aplicação no exterior (Lei 14.754/2023): informado no
+  /// bem, tributado no ajuste anual.
+  foreign,
 
   /// Sem classificação automática (BDR, ETF, exterior, juros, outra
   /// moeda): conferir no informe de rendimentos.
@@ -240,9 +263,30 @@ class IrpfAnnualReport {
     required this.income,
     required this.months,
     required this.stockMonths,
+    required this.missingFx,
+    required this.realized,
+    required this.allRealized,
+    required this.operations,
+    required this.convertedAssets,
   });
 
   final int year;
+
+  /// Moeda → data mais antiga sem PTAX guardada (D-75).
+  final Map<String, LocalDate> missingFx;
+
+  /// Resultados realizados do ano, por CPF, em reais quando convertidos.
+  final List<Realization> realized;
+
+  /// Todos os resultados realizados até 31/12 do ano (para a apuração
+  /// mensal, que leva prejuízos de anos anteriores).
+  final List<Realization> allRealized;
+
+  /// Operações usadas (as de moeda estrangeira convertidas).
+  final List<Operation> operations;
+
+  /// Catálogo usado (ativos convertidos em reais).
+  final Map<String, Asset> convertedAssets;
   final IrpfRules rules;
 
   /// Ficha Bens e Direitos, na ordem de grupo, código e ativo.
@@ -284,15 +328,23 @@ class IrpfAnnualReport {
     required Map<String, Institution> institutions,
     Map<String, FixedIncomeTerms> fixedIncome = const {},
     TaxIds taxIds = const TaxIds(),
+    FxTable? fx,
   }) {
-    final ops = operations.toList();
+    final original = operations.toList();
     final endBefore = LocalDate(year - 1, 12, 31);
     final end = LocalDate(year, 12, 31);
+    // Ativos em moeda estrangeira em reais, pela PTAX de cada data (D-75).
+    final conv = BrlConversion.of(
+      operations: original,
+      assets: assets,
+      fx: fx ?? FxTable.empty,
+    );
+    final ops = conv.operations;
     final taxpayer = PortfolioCalculator.statesAt(
       operations: ops,
       dates: [endBefore, end],
       valuations: valuations,
-      assets: assets,
+      assets: conv.assets,
       scope: PositionScope.taxpayer,
       withHistory: true,
     );
@@ -300,15 +352,42 @@ class IrpfAnnualReport {
       operations: ops,
       dates: [endBefore, end],
       valuations: valuations,
-      assets: assets,
+      assets: conv.assets,
     );
+    final originalCosts = <String, ForeignCost>{};
+    if (conv.converted.isNotEmpty) {
+      final states = PortfolioCalculator.statesAt(
+        operations: original.where(
+          (o) => conv.converted.containsKey(o.assetId),
+        ),
+        dates: [endBefore, end],
+        assets: assets,
+        scope: PositionScope.taxpayer,
+      );
+      Decimal costAt(LocalDate d, String id) => states[d]!.positions
+          .where((p) => p.assetId == id)
+          .fold(Decimal.zero, (s, p) => s + p.totalCost);
+      for (final MapEntry(key: id, value: currency) in conv.converted.entries) {
+        originalCosts[id] = ForeignCost(
+          currency,
+          costAt(endBefore, id),
+          costAt(end, id),
+        );
+      }
+    }
     final builder = _Builder(
       rules: rules,
-      assets: assets,
+      assets: conv.assets,
       accounts: accounts,
       institutions: institutions,
       fixedIncome: fixedIncome,
       taxIds: taxIds,
+      foreignCurrency: {
+        for (final a in assets.values)
+          if (a.currency != 'BRL') a.id: a.currency,
+      },
+      originalCosts: originalCosts,
+      purchases: conv.purchases,
     );
     final declared = builder.declarations(
       before: taxpayer[endBefore]!,
@@ -327,6 +406,11 @@ class IrpfAnnualReport {
       income: builder.income(ops.where((o) => o.tradeDate.year == year)),
       months: months,
       stockMonths: stockMonths,
+      missingFx: conv.missing,
+      realized: realized,
+      allRealized: taxpayer[end]!.realizations,
+      operations: ops,
+      convertedAssets: conv.assets,
     );
   }
 }
@@ -339,7 +423,15 @@ class _Builder {
     required this.institutions,
     required this.fixedIncome,
     required this.taxIds,
+    required this.foreignCurrency,
+    required this.originalCosts,
+    required this.purchases,
   });
+
+  /// Ativo em moeda estrangeira → moeda original.
+  final Map<String, String> foreignCurrency;
+  final Map<String, ForeignCost> originalCosts;
+  final Map<String, List<ConvertedPurchase>> purchases;
 
   final IrpfRules rules;
   final Map<String, Asset> assets;
@@ -509,11 +601,23 @@ class _Builder {
         ? [accountId]
         : [for (final p in custody) p.accountId];
     final selfCustody = holders.isNotEmpty && holders.every(_selfCustody);
-    final (code, owner0, abroad, notes) = _classify(
+    final (code, owner0, abroad0, notes) = _classify(
       asset,
       selfCustody ? holders.first : accountId,
     );
+    // Cripto em exchange no exterior é aplicação no exterior (P&R 473).
+    final cryptoAbroad =
+        asset.assetClass == AssetClass.crypto &&
+        holders.isNotEmpty &&
+        holders.every(
+          (h) =>
+              !_selfCustody(h) &&
+              (_institution(h)?.country.toUpperCase() ?? 'BR') != 'BR',
+        );
+    final abroad = abroad0 || cryptoAbroad;
     final owner = abroad ? CnpjOwner.none : owner0;
+    final original = originalCosts[asset.id];
+    final fxMissing = currency != 'BRL';
     final cnpj = switch (owner) {
       CnpjOwner.issuer || CnpjOwner.fund => taxIds.ofAsset(asset),
       CnpjOwner.custodian => _custodianCnpj(holders),
@@ -522,9 +626,9 @@ class _Builder {
     final warnings = [
       ...notes,
       if (code == null) 'Classe sem código na tabela do ano.',
-      if (currency != 'BRL')
-        'Valores em $currency: a declaração pede reais, convertidos pela '
-            'cotação de cada compra.',
+      if (fxMissing)
+        'Falta a PTAX de alguma data: valores em $currency. Baixe as '
+            'cotações para converter em reais.',
       if (owner == CnpjOwner.custodian && holders.length > 1 && cnpj == null)
         'Mais de uma custodiante: informe cada uma na discriminação.',
     ];
@@ -562,6 +666,8 @@ class _Builder {
       ),
       warnings: warnings,
       belowThreshold: below,
+      original: original,
+      fxMissing: fxMissing,
     );
   }
 
@@ -660,9 +766,37 @@ class _Builder {
         '${_unit(asset.assetClass, Decimal.one)}',
       );
     }
-    buffer.write('. Custo total de aquisição: $money.');
+    final original = originalCosts[asset.id];
+    if (original == null) {
+      buffer.write('. Custo total de aquisição: $money.');
+      return buffer.toString();
+    }
+    buffer.write(
+      '. Custo total de aquisição: '
+      '${TaxText.money(original.cost, original.currency)}, convertido pela '
+      'PTAX de venda da data de cada compra: $money.',
+    );
+    final list = purchases[asset.id] ?? const [];
+    if (list.isNotEmpty) {
+      const shown = 12;
+      final parts = [
+        for (final p in list.take(shown))
+          '${_date(p.date)}: ${TaxText.money(p.amount, original.currency)} '
+              'a ${TaxText.number(p.rate.sell!)}'
+              '${p.rate.date == p.date ? '' : ' (PTAX de ${_date(p.rate.date)})'}',
+      ];
+      buffer.write(' Compras (data, valor e PTAX): ${parts.join('; ')}');
+      if (list.length > shown) {
+        buffer.write('; e mais ${list.length - shown}');
+      }
+      buffer.write('.');
+    }
     return buffer.toString();
   }
+
+  static String _date(LocalDate d) =>
+      '${d.day.toString().padLeft(2, '0')}/'
+      '${d.month.toString().padLeft(2, '0')}/${d.year}';
 
   String _withCnpj(String accountId) {
     final name = _accountName(accountId);
@@ -694,7 +828,7 @@ class _Builder {
             IncomeTreatment.dividends => rules.dividends,
             IncomeTreatment.fiiIncome => rules.otherExempt,
             IncomeTreatment.jcp => rules.jcp,
-            IncomeTreatment.unclassified => null,
+            IncomeTreatment.foreign || IncomeTreatment.unclassified => null,
           },
           assetId: assetId,
           cnpj: taxIds.ofAsset(assets[assetId]),
@@ -713,7 +847,16 @@ class _Builder {
     return out;
   }
 
-  static IncomeTreatment _treatment(Operation o, Asset asset) {
+  bool _isForeign(Asset asset) =>
+      foreignCurrency.containsKey(asset.id) ||
+      const {
+        AssetClass.stockIntl,
+        AssetClass.etfIntl,
+        AssetClass.reit,
+      }.contains(asset.assetClass);
+
+  IncomeTreatment _treatment(Operation o, Asset asset) {
+    if (_isForeign(asset)) return IncomeTreatment.foreign;
     if (o.currency != 'BRL') return IncomeTreatment.unclassified;
     return switch ((o.type, asset.assetClass)) {
       (OperationType.jcp, AssetClass.stockBr) => IncomeTreatment.jcp,
@@ -741,7 +884,9 @@ class _Builder {
       final sales = _grossSale(r, opsById[r.operationId]);
       final key = (r.date.month, category, r.currency);
       (rows[key] ??= _Sum()).add(sales, r.result);
-      if (asset.assetClass == AssetClass.stockBr && r.currency == 'BRL') {
+      if (asset.assetClass == AssetClass.stockBr &&
+          r.currency == 'BRL' &&
+          !_isForeign(asset)) {
         stockSales[r.date.month] =
             (stockSales[r.date.month] ?? Decimal.zero) + sales;
         if (!r.dayTrade) {
@@ -780,21 +925,10 @@ class _Builder {
     return (months, stockMonths);
   }
 
-  static VariableCategory? _category(Realization r, Asset asset) {
+  VariableCategory? _category(Realization r, Asset asset) {
     final c = asset.assetClass;
     if (c == AssetClass.crypto) return VariableCategory.crypto;
-    if (c == AssetClass.stockIntl ||
-        c == AssetClass.etfIntl ||
-        c == AssetClass.reit ||
-        (r.currency != 'BRL' &&
-            const {
-              AssetClass.stockBr,
-              AssetClass.fii,
-              AssetClass.etfBr,
-              AssetClass.bdr,
-            }.contains(c))) {
-      return VariableCategory.foreign;
-    }
+    if (_isForeign(asset)) return VariableCategory.foreign;
     if (r.dayTrade) return VariableCategory.dayTrade;
     return switch (c) {
       AssetClass.stockBr => VariableCategory.stocks,

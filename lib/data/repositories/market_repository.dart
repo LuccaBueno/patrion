@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 
 import '../../core/time/instant_format.dart';
 import '../../core/time/local_date.dart';
+import '../../domain/tax/brl_conversion.dart';
 import '../../domain/market/market_data.dart';
 import '../../domain/portfolio/codes.dart';
 import '../db/app_database.dart';
@@ -393,6 +394,30 @@ class MarketRepository {
     return [
       for (final r in byDate.values)
         if (r.mid != null) (r.refDate, r.mid!),
+    ];
+  }
+
+  /// PTAX de fechamento da moeda (compra e venda), em ordem de data, para
+  /// a conversão do Imposto de Renda (D-75). Só a PTAX do Banco Central:
+  /// a referência do BCE não serve para a Receita.
+  Future<List<PtaxRate>> ptaxRates(String currency) async {
+    final rows =
+        await (_db.select(_db.mktFxRates)
+              ..where(
+                (t) =>
+                    t.base.equals(currency) &
+                    t.quote.equals('BRL') &
+                    t.kind.equals(FxKind.ptaxClose.code),
+              )
+              ..orderBy([(t) => OrderingTerm.asc(t.refDate)]))
+            .get();
+    return [
+      for (final r in rows)
+        PtaxRate(
+          LocalDate.parse(r.refDate),
+          buy: r.bid == null ? null : Decimal.tryParse(r.bid!),
+          sell: r.ask == null ? null : Decimal.tryParse(r.ask!),
+        ),
     ];
   }
 

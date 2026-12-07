@@ -517,6 +517,32 @@ class MarketDataService {
     return result;
   }
 
+  /// PTAX de [currency] de [from] até [to] (o Imposto de Renda converte as
+  /// compras no exterior pela PTAX de cada data, D-75). Só vão ao Banco
+  /// Central a moeda e as datas.
+  Future<RefreshResult> downloadPtax(
+    String currency, {
+    required LocalDate from,
+    required LocalDate to,
+  }) async {
+    final result = RefreshResult();
+    for (final p in _providers.fx) {
+      if (p.code != ProviderCatalog.bcbPtax.code || !p.supports(currency)) {
+        continue;
+      }
+      final rates = await _call(
+        p.code,
+        result,
+        () => p.rates(currency, from: from, to: to),
+      );
+      if (rates != null) {
+        await _repo.saveFx(rates);
+        result.updated += rates.length;
+      }
+    }
+    return result;
+  }
+
   /// CDI, Selic, meta Selic, IPCA e IGP-M desde o último dado guardado
   /// (incluído, para o período nunca ficar vazio: o SGS responde "sem dados"
   /// de formas ambíguas) ou desde o ano inicial.

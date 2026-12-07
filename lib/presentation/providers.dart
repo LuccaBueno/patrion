@@ -687,7 +687,10 @@ final taxIdsProvider = StreamProvider<TaxIds>(
 );
 
 final irpfServiceProvider = Provider<IrpfService>(
-  (ref) => IrpfService(useIsolate: ref.watch(wealthServiceProvider).useIsolate),
+  (ref) => IrpfService(
+    ref.watch(marketRepositoryProvider),
+    useIsolate: ref.watch(wealthServiceProvider).useIsolate,
+  ),
 );
 
 /// Relatório da declaração do ano-calendário; nulo se a tabela de regras
@@ -696,6 +699,8 @@ final irpfReportProvider = FutureProvider.family<IrpfAnnualReport?, int>((
   ref,
   year,
 ) async {
+  // A PTAX baixada entra no recálculo (D-75).
+  ref.watch(marketTickProvider.select((t) => t.value ?? 0));
   final snap = await _holdingsSnapshot(ref);
   final ids = await ref.watch(taxIdsProvider.future);
   return ref.watch(irpfServiceProvider).load(snap, year, ids);

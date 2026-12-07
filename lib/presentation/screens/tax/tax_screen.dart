@@ -9,6 +9,7 @@ import '../../../application/tax/irpf_export.dart';
 import '../../../application/tax/irpf_service.dart';
 import '../../../core/time/local_date.dart';
 import '../../../domain/portfolio/entities.dart';
+import '../../../domain/tax/brl_conversion.dart';
 import '../../../domain/tax/cnpj.dart';
 import '../../../domain/tax/irpf_report.dart';
 import '../../../infrastructure/reports/irpf_pdf.dart';
@@ -318,10 +319,14 @@ class _AssetsTab extends ConsumerWidget {
         Text(
           'Pelo custo de aquisição (preço médio único por CPF nas ações, FIIs, '
           'ETFs, BDRs e cripto; renda fixa por conta). O programa da Receita '
-          'pede o valor em reais.',
+          'pede o valor em reais: os bens em moeda estrangeira são '
+          'convertidos pela PTAX de venda da data de cada compra.',
           style: muted,
         ),
         const SizedBox(height: 8),
+        for (final MapEntry(key: currency, value: from)
+            in report.missingFx.entries)
+          _MissingPtaxCard(currency: currency, from: from),
         ExpansionTile(
           key: const Key('tax-institutions'),
           tilePadding: EdgeInsets.zero,
@@ -458,6 +463,14 @@ class _AssetCard extends ConsumerWidget {
                   label: 'Situação em 31/12/$year',
                   value: Fmt.money(item.cost, item.currency),
                 ),
+                if (item.original case final o?)
+                  _Figure(
+                    key: Key('tax-original-${item.assetId}'),
+                    label: 'Em ${o.currency} (31/12/${year - 1} → $year)',
+                    value:
+                        '${Fmt.money(o.costBefore, o.currency)} → '
+                        '${Fmt.money(o.cost, o.currency)}',
+                  ),
                 if (item.ticker != null)
                   _Figure(label: 'Código de negociação', value: item.ticker!),
                 if (item.cnpjOwner != CnpjOwner.none)
@@ -523,7 +536,7 @@ class _AssetCard extends ConsumerWidget {
 }
 
 class _Figure extends StatelessWidget {
-  const _Figure({required this.label, required this.value});
+  const _Figure({required this.label, required this.value, super.key});
 
   final String label;
   final String value;
@@ -619,6 +632,66 @@ class _CnpjDialogState extends State<_CnpjDialog> {
   );
 }
 
+/// Falta PTAX para converter compras em [currency] a partir de [from].
+class _MissingPtaxCard extends ConsumerStatefulWidget {
+  const _MissingPtaxCard({required this.currency, required this.from});
+
+  final String currency;
+  final LocalDate from;
+
+  @override
+  ConsumerState<_MissingPtaxCard> createState() => _MissingPtaxCardState();
+}
+
+class _MissingPtaxCardState extends ConsumerState<_MissingPtaxCard> {
+  bool _busy = false;
+
+  Future<void> _download() async {
+    setState(() => _busy = true);
+    final messenger = ScaffoldMessenger.of(context);
+    final today = LocalDate.fromDateTime(ref.read(wallClockProvider).now());
+    final result = await ref
+        .read(marketDataServiceProvider)
+        .downloadPtax(
+          widget.currency,
+          from: widget.from.addDays(-FxTable.lookbackDays),
+          to: today,
+        );
+    if (!mounted) return;
+    setState(() => _busy = false);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          result.updated > 0
+              ? 'PTAX baixada: ${result.updated} dias.'
+              : 'Não foi possível baixar a PTAX agora.',
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: MessageCard(
+      key: Key('tax-missing-ptax-${widget.currency}'),
+      icon: Icons.currency_exchange,
+      title: 'Falta a PTAX de ${widget.currency}',
+      message:
+          'Há operações desde ${Fmt.date(widget.from)} sem a cotação do '
+          'Banco Central guardada. Esses ativos ficam na moeda original até '
+          'a cotação ser baixada (vão ao Banco Central só a moeda e as '
+          'datas).',
+      action: FilledButton.tonalIcon(
+        key: Key('tax-download-ptax-${widget.currency}'),
+        onPressed: _busy ? null : _download,
+        icon: const Icon(Icons.download_outlined),
+        label: Text(_busy ? 'Baixando...' : 'Baixar PTAX'),
+      ),
+    ),
+  );
+}
+
 // -- Rendimentos --------------------------------------------------------------
 
 class _IncomeTab extends ConsumerWidget {
@@ -685,10 +758,23 @@ class _IncomeTab extends ConsumerWidget {
           export: export,
         ),
         _IncomeSection(
+          key: const Key('tax-income-foreign'),
+          title: 'Exterior (Lei 14.754/2023)',
+          note:
+              'Dividendos e outros rendimentos de aplicações no exterior, em '
+              'reais pela PTAX de venda do dia do recebimento; o imposto pago '
+              'lá fora, pela PTAX de compra. Vão no quadro "Aplicação '
+              'Financeira" do bem e são tributados a 15% no ajuste anual '
+              '(aba Exterior).',
+          lines: of(IncomeTreatment.foreign),
+          snap: snap,
+          export: export,
+        ),
+        _IncomeSection(
           key: const Key('tax-income-other'),
           title: 'Sem classificação automática',
           note:
-              'BDRs, ETFs, exterior, juros e outras moedas têm regras '
+              'BDRs, ETFs, juros e outras moedas têm regras '
               'próprias: confira no informe de rendimentos.',
           lines: of(IncomeTreatment.unclassified),
           snap: snap,

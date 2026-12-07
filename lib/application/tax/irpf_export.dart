@@ -68,6 +68,10 @@ class IrpfExport {
       'Discriminação: ${b.description}',
       'Situação em 31/12/${_year - 1}: ${_amount(b.costBefore, b.currency)}',
       'Situação em 31/12/$_year: ${_amount(b.cost, b.currency)}',
+      if (b.original case final o?)
+        'Em ${o.currency}: ${TaxText.money(o.costBefore, o.currency)} em '
+            '31/12/${_year - 1} e ${TaxText.money(o.cost, o.currency)} em '
+            '31/12/$_year (convertido pela PTAX de venda de cada compra)',
     ].join('\n');
   }
 
@@ -96,6 +100,7 @@ class IrpfExport {
     IncomeTreatment.dividends => 'Isento',
     IncomeTreatment.fiiIncome => 'Isento',
     IncomeTreatment.jcp => 'Tributação exclusiva',
+    IncomeTreatment.foreign => 'Exterior (Lei 14.754/2023)',
     IncomeTreatment.unclassified => 'Conferir no informe',
   };
 
@@ -117,6 +122,9 @@ class IrpfExport {
         'Moeda',
         'Situação em 31/12/${_year - 1}',
         'Situação em 31/12/$_year',
+        'Moeda original',
+        'Original em 31/12/${_year - 1}',
+        'Original em 31/12/$_year',
         'Observações',
       ],
       [
@@ -133,6 +141,9 @@ class IrpfExport {
             b.currency,
             TaxText.amount(b.costBefore),
             TaxText.amount(b.cost),
+            b.original?.currency ?? '',
+            b.original == null ? '' : TaxText.amount(b.original!.costBefore),
+            b.original == null ? '' : TaxText.amount(b.original!.cost),
             [
               ...b.warnings,
               if (b.cnpjMissing) '${b.cnpjOwner.label} não informado.',

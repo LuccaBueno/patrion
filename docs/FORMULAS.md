@@ -562,3 +562,10 @@ Proventos com data no ano, somados por fonte pagadora (o ativo) e tratamento: di
 - Ações (classe ação brasileira, em reais), por mês: vendas = soma das vendas de ações do mês, **inclusive as de day trade** (critério conservador: ninguém vê como isento um mês que pode não ser); resultado = soma dos resultados das operações comuns. O mês é isento se `vendas ≤ R$ 20.000` (Lei 11.033/2004, art. 3º, I); lucro isento = `máx(0, resultado)` nos meses isentos. A soma vai para a linha 20 dos Rendimentos Isentos.
 - Exemplo (teste): estoque de 1.000 a R$ 10; no dia, compra de 1.000 a R$ 12 e venda de 1.500 a R$ 13. Vendas de ações do mês: 19.500 (isento); day trade: vendas de 13.000 e resultado de 1.000; comum: vendas de 6.500 e lucro isento de 1.500.
 - Apuração mensal com alíquotas, compensação de prejuízos, IRRF e DARF: parte B.
+
+### 19.4 Moeda estrangeira em reais (`BrlConversion`, `FxTable`; `lib/domain/tax/brl_conversion.dart`; D-75)
+
+- Cada operação de um ativo em moeda estrangeira vira uma operação em reais: preço, valor, custos e impostos × `PTAX_venda(data)`. O imposto retido num provento usa `PTAX_compra(data)`. Quantidades e proporções não mudam.
+- `PTAX(data)` = a do dia ou, se não houver, a do último dia anterior com cotação, até 7 dias antes. Sem ela, o ativo fica na moeda original e aparece em "falta PTAX".
+- O motor por CPF (§1.6) roda sobre as operações convertidas. Custo em reais = soma das compras convertidas, baixado pelo preço médio em reais nas vendas. Ganho na venda = `L × PTAX_venda(venda) − custo médio em reais`, que inclui a variação cambial.
+- Exemplo (teste): compra de 1 a US$ 100 com PTAX de 5,00 e venda de 1 a US$ 100 com PTAX de 6,00. O custo é R$ 500, a venda R$ 600 e o ganho R$ 100, todo de câmbio.

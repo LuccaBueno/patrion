@@ -1,5 +1,7 @@
 import 'dart:isolate';
 
+import '../../data/repositories/market_repository.dart';
+import '../../domain/tax/brl_conversion.dart';
 import '../../domain/tax/irpf_report.dart';
 import '../../domain/tax/irpf_rules.dart';
 import '../portfolio/portfolio_query.dart';
@@ -8,9 +10,19 @@ import '../portfolio/portfolio_query.dart';
 /// carteira (IR parte A). O cálculo roda fora da tela (I-7) quando
 /// [useIsolate].
 class IrpfService {
-  const IrpfService({this.useIsolate = true});
+  const IrpfService(this._market, {this.useIsolate = true});
 
+  final MarketRepository _market;
   final bool useIsolate;
+
+  /// PTAX guardadas das moedas dos ativos em moeda estrangeira (D-75).
+  Future<FxTable> fxFor(PortfolioSnapshot snap) async {
+    final currencies = {
+      for (final a in snap.assets.values)
+        if (a.currency != 'BRL') a.currency,
+    };
+    return FxTable({for (final c in currencies) c: await _market.ptaxRates(c)});
+  }
 
   /// Anos que a tela oferece: os da tabela de regras.
   static List<int> get years => IrpfRules.years;
@@ -20,9 +32,10 @@ class IrpfService {
     PortfolioSnapshot snap,
     int year,
     TaxIds taxIds,
-  ) {
+  ) async {
     final rules = IrpfRules.forYear(year);
-    if (rules == null) return Future.value();
+    if (rules == null) return null;
+    final fx = await fxFor(snap);
     final operations = snap.operations;
     final valuations = snap.valuations;
     final assets = snap.assets;
@@ -39,7 +52,8 @@ class IrpfService {
       institutions: institutions,
       fixedIncome: fixedIncome,
       taxIds: taxIds,
+      fx: fx,
     );
-    return useIsolate ? Isolate.run(run) : Future.value(run());
+    return useIsolate ? Isolate.run(run) : run();
   }
 }
