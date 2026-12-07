@@ -4,6 +4,15 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 
 ## [Não lançado]
 
+### Adicionado
+
+- Tela **Imposto (IR)**, um auxílio ao preenchimento da declaração anual a partir da apuração por CPF, com o aviso fixo "Confira com o informe da corretora e com a Receita". Ela não substitui o contador nem o programa da Receita.
+  - **Bens e Direitos** em 31/12: grupo e código do programa da Receita, CNPJ da emissora, do fundo ou da custodiante (você informa uma vez e ele vale nos dois PCs), código de negociação, discriminação pronta para copiar (quantidade, ativo, corretoras e custo médio) e a situação em 31/12 do ano anterior e do ano escolhido, pelo custo de aquisição.
+  - **Rendimentos** por fonte pagadora: dividendos e rendimentos de FII (isentos) e JCP (tributação exclusiva), com bruto, imposto retido e líquido, a partir dos proventos lançados.
+  - **Renda variável:** lucro isento de ações nos meses com vendas até R$ 20 mil (linha 20) e o resumo por mês em ações, day trade, FII, ETF, BDR, exterior e cripto.
+  - Botão "Copiar" em cada linha e exportação em CSV e PDF.
+  - Anos de 2025 (regras conferidas no programa IRPF2026 e no "Perguntas e Respostas IRPF 2026") e 2026 (códigos provisórios até a Receita publicar o programa de 2027, com o aviso do JCP a 17,5% e da retenção sobre dividendos acima de R$ 50 mil no mês).
+
 ## [1.8.0] - 2026-12-06
 
 Correções da revisão geral (itens I-3, I-5, I-6 e I-7 de `docs/REVISAO.md`).
