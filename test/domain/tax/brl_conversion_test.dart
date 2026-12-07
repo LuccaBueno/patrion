@@ -1,4 +1,3 @@
-import 'package:decimal/decimal.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:patrion/core/time/local_date.dart';
 import 'package:patrion/domain/portfolio/operation_type.dart';
