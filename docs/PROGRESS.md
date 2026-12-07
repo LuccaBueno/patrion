@@ -27,7 +27,7 @@ Atualizado pelo Claude ao final de cada fase ou sessão.
    - ETF de renda fixa aparece como ETF de ações (07.06) com aviso para usar 07.08; o app não distingue os dois.
    - Só os anos 2025 e 2026 estão na tabela.
 5. **Pendências:** a sua aprovação da parte A; depois, a parte B (apuração mensal por categoria, compensação de prejuízos, IRRF, DARF com código, vencimento e histórico de pagamento).
-6. **Como testar:** `flutter run -d windows` (ou `build\windowsdunner\Release\patrion.exe`) numa **cópia** da pasta de dados; roteiro na resposta desta sessão.
+6. **Como testar:** `flutter run -d windows` (ou `build\windows\x64\runner\Release\patrion.exe`) numa **cópia** da pasta de dados; roteiro na resposta desta sessão.
 
 ### Revisão: itens I-3, I-7, I-5 e I-6 — versão 1.8.0 (06/12/2026)
 
