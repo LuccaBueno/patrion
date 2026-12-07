@@ -114,8 +114,16 @@ void main() {
       expect(
         [for (final d in rail.destinations) (d.label as Text).data],
         // Cadastros saiu do menu (M-06), o Desempenho virou abas do
-        // Painel (M-11) e as Simulações entraram na F9.
-        ['Painel', 'Carteira', 'Renda passiva', 'Simulações', 'Operações'],
+        // Painel (M-11), as Simulações entraram na F9 e o Imposto de Renda
+        // na parte A do IR.
+        [
+          'Painel',
+          'Carteira',
+          'Renda passiva',
+          'Imposto (IR)',
+          'Simulações',
+          'Operações',
+        ],
       );
       final sync = tester.getCenter(find.byKey(const Key('nav-Sincronizar')));
       final settings = tester.getCenter(

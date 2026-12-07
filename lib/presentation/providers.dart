@@ -8,6 +8,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pub_semver/pub_semver.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../application/tax/irpf_service.dart';
+import '../application/tax/tax_ids_preferences.dart';
 import '../application/backup/backup_service.dart';
 import '../application/market/history_backfill.dart';
 import '../application/market/market_data_service.dart';
@@ -58,6 +60,7 @@ import '../data/sync/sync_tables_gateway.dart';
 import '../domain/backup/backup_metadata.dart';
 import '../domain/imports/b3_import_plan.dart';
 import '../domain/security/key_file.dart';
+import '../domain/tax/irpf_report.dart';
 import '../infrastructure/backup/local_backup_file_system.dart';
 import '../infrastructure/imports/xlsx_reader.dart';
 import '../infrastructure/market/market_http.dart';
@@ -670,4 +673,30 @@ final classViewsProvider = FutureProvider<ClassViewsData>((ref) async {
         if (value.mid != null) key: value.mid!,
     },
   );
+});
+
+// -- Imposto de Renda (IR parte A) ---------------------------------------------
+
+final taxIdsPreferencesProvider = Provider<TaxIdsPreferences>(
+  (ref) => TaxIdsPreferences(ref.watch(sharedSettingsRepositoryProvider)),
+);
+
+/// CNPJs informados para a declaração (vão no save).
+final taxIdsProvider = StreamProvider<TaxIds>(
+  (ref) => ref.watch(taxIdsPreferencesProvider).watch(),
+);
+
+final irpfServiceProvider = Provider<IrpfService>(
+  (ref) => IrpfService(useIsolate: ref.watch(wealthServiceProvider).useIsolate),
+);
+
+/// Relatório da declaração do ano-calendário; nulo se a tabela de regras
+/// não tem o ano. Recalculado quando a carteira ou os CNPJs mudam.
+final irpfReportProvider = FutureProvider.family<IrpfAnnualReport?, int>((
+  ref,
+  year,
+) async {
+  final snap = await _holdingsSnapshot(ref);
+  final ids = await ref.watch(taxIdsProvider.future);
+  return ref.watch(irpfServiceProvider).load(snap, year, ids);
 });

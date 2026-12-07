@@ -17,6 +17,7 @@ import '../screens/operations/operations_screen.dart';
 import '../screens/portfolio/asset_detail_screen.dart';
 import '../screens/portfolio/portfolio_screen.dart';
 import '../screens/settings_screen.dart';
+import '../screens/tax/tax_screen.dart';
 import '../shell/app_shell.dart';
 
 /// Endereços das telas.
@@ -28,6 +29,9 @@ abstract final class Routes {
   /// `/painel/comparacao` e `/painel/risco`.
   static String dashboardTab(String tab) => '/painel/$tab';
   static const income = '/renda';
+
+  /// Imposto de Renda: auxílio à declaração anual (IR parte A).
+  static const tax = '/imposto-de-renda';
 
   /// Carteiras hipotéticas e backtest (F9).
   static const hypos = '/simulacoes';
@@ -87,6 +91,12 @@ const navDestinations = [
     label: 'Renda passiva',
     icon: Icons.payments_outlined,
     selectedIcon: Icons.payments,
+  ),
+  NavDestination(
+    path: Routes.tax,
+    label: 'Imposto (IR)',
+    icon: Icons.account_balance_outlined,
+    selectedIcon: Icons.account_balance,
   ),
   NavDestination(
     path: Routes.hypos,
@@ -168,6 +178,10 @@ GoRouter createRouter({String initialLocation = Routes.dashboard}) {
           GoRoute(
             path: Routes.income,
             pageBuilder: (context, state) => _page(const IncomeScreen()),
+          ),
+          GoRoute(
+            path: Routes.tax,
+            pageBuilder: (context, state) => _page(const TaxScreen()),
           ),
           GoRoute(
             path: Routes.hypos,
