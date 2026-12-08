@@ -121,6 +121,15 @@ var
   // O app não fechou nem encerrado: não instala nem "reabre" (ele já está
   // aberto).
   AppStillOpen: Boolean;
+  // Já reaberto no fim da instalação (ssDone): o DeinitializeSetup não
+  // reabre de novo.
+  Relaunched: Boolean;
+
+const
+  ASFW_ANY = $FFFFFFFF;
+
+function AllowSetForegroundWindow(dwProcessId: DWORD): BOOL;
+  external 'AllowSetForegroundWindow@user32.dll stdcall';
 
 function HasParam(const Name: String): Boolean;
 var
@@ -170,6 +179,7 @@ var
 begin
   Result := True;
   AppStillOpen := False;
+  Relaunched := False;
   if not HasParam('/WAITAPP') then
     Exit;
   Log('Esperou o app fechar por ' + IntToStr(WaitAppClosed(WaitAppTries) * 200) + ' ms');
@@ -219,19 +229,20 @@ end;
 // entrada de lá (postinstall, skipifsilent) é a do assistente normal.
 // --apos-atualizacao traz a janela para a frente (D-84); versões que não a
 // conhecem ignoram a opção.
-procedure DeinitializeSetup();
+procedure Relaunch();
 var
   Exe, DataDir, CacheDir, Args: String;
   Code: Integer;
 begin
   Exe := ExpandConstant('{param:RELAUNCH|}');
-  if Exe = '' then
+  if (Exe = '') or Relaunched then
     Exit;
   if AppStillOpen then
   begin
     Log('Não reabre: o app continua aberto');
     Exit;
   end;
+  Relaunched := True;
   if not FileExists(Exe) then
     Exe := ExpandConstant('{app}\{#AppExe}');
   Args := ' --apos-atualizacao';
@@ -242,10 +253,26 @@ begin
   if CacheDir <> '' then
     Args := Args + ' --cache-dir "' + CacheDir + '"';
   Log('Reabrindo ' + Exe + Args);
+  // Com /SILENT, a janela do instalador tem o foco: deixa o app reaberto
+  // tomá-lo, para não abrir atrás das outras janelas (D-84).
+  AllowSetForegroundWindow(ASFW_ANY);
   if ExecAsOriginalUser(Exe, Args, '', SW_SHOW, ewNoWait, Code) then
     Log('App reaberto')
   else
     Log('Não reabriu o app: ' + SysErrorMessage(Code));
+end;
+
+// Instalou: reabre já, com a janela do instalador (/SILENT) ainda aberta.
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssDone then
+    Relaunch();
+end;
+
+// Não instalou (erro ou cancelado): reabre a versão anterior, que avisa.
+procedure DeinitializeSetup();
+begin
+  Relaunch();
 end;
 
 // Ao terminar a desinstalação, lembra onde os dados ficaram (não são

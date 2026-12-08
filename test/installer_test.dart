@@ -82,6 +82,11 @@ void main() {
       // O [Run] do assistente normal não roda em modo silencioso: quem
       // reabre é o DeinitializeSetup, uma vez só.
       expect(section('Run').join(' '), contains('skipifsilent'));
+      // Reabre ao terminar de instalar, com a janela do instalador ainda
+      // aberta, e libera o foco para o app; sem instalar, no fim.
+      expect(iss, contains('if CurStep = ssDone then'));
+      expect(iss, contains('AllowSetForegroundWindow(ASFW_ANY);'));
+      expect(iss, contains("if (Exe = '') or Relaunched then"));
       // Mesmo mutex do AppMutex.
       final declared = RegExp(
         r'^AppMutex=(.+)$',
