@@ -321,37 +321,43 @@ void main() {
   });
 
   group('ajustes do IR (D-82)', () {
-    test('IRRF de 0,005%: o mínimo de R\$ 1,00 vale por nota (dia e '
-        'corretora), não por venda', () {
-      final l = ledger([
-        op(OperationType.buy, '2024-01-02', qty: '10000', price: '10'),
-        op(
-          OperationType.buy,
-          '2024-01-02',
-          account: accB,
-          qty: '5000',
-          price: '10',
-        ),
-        // Jan: duas vendas de 12.000 na mesma nota (0,60 + 0,60 = 1,20).
-        op(OperationType.sell, '2025-01-10', qty: '1200', price: '10'),
-        op(OperationType.sell, '2025-01-10', qty: '1200', price: '10'),
-        // Fev: 12.000 em dois dias diferentes: 0,60 por nota, dispensado.
-        op(OperationType.sell, '2025-02-10', qty: '1200', price: '10'),
-        op(OperationType.sell, '2025-02-11', qty: '1200', price: '10'),
-        // Mar: 12.000 em cada corretora no mesmo dia: duas notas de 0,60.
-        op(OperationType.sell, '2025-03-10', qty: '1200', price: '10'),
-        op(
-          OperationType.sell,
-          '2025-03-10',
-          account: accB,
-          qty: '1200',
-          price: '10',
-        ),
-      ]);
-      expect(month(l, 2025, 1).irrfEstimated, d('1.2'));
-      expect(month(l, 2025, 2).irrfEstimated, Decimal.zero);
-      expect(month(l, 2025, 3).irrfEstimated, Decimal.zero);
-    });
+    test(
+      'IRRF de 0,005%: o mínimo de R\$ 1,00 vale para a soma do mês '
+      'em cada corretora (Lei 11.033, art. 2º, §§ 4º a 6º), não por venda',
+      () {
+        final l = ledger([
+          op(OperationType.buy, '2024-01-02', qty: '10000', price: '10'),
+          op(
+            OperationType.buy,
+            '2024-01-02',
+            account: accB,
+            qty: '5000',
+            price: '10',
+          ),
+          // Jan: duas vendas de 12.000 no mesmo dia (0,60 + 0,60 = 1,20).
+          op(OperationType.sell, '2025-01-10', qty: '1200', price: '10'),
+          op(OperationType.sell, '2025-01-10', qty: '1200', price: '10'),
+          // Fev: 12.000 em dois dias do mês, mesma corretora: soma 1,20.
+          op(OperationType.sell, '2025-02-10', qty: '1200', price: '10'),
+          op(OperationType.sell, '2025-02-20', qty: '1200', price: '10'),
+          // Mar: 12.000 em cada corretora: 0,60 em cada, dispensados.
+          op(OperationType.sell, '2025-03-10', qty: '1200', price: '10'),
+          op(
+            OperationType.sell,
+            '2025-03-10',
+            account: accB,
+            qty: '1200',
+            price: '10',
+          ),
+          // Abr: uma só venda de 12.000: 0,60, dispensado.
+          op(OperationType.sell, '2025-04-10', qty: '1200', price: '10'),
+        ]);
+        expect(month(l, 2025, 1).irrfEstimated, d('1.2'));
+        expect(month(l, 2025, 2).irrfEstimated, d('1.2'));
+        expect(month(l, 2025, 3).irrfEstimated, Decimal.zero);
+        expect(month(l, 2025, 4).irrfEstimated, Decimal.zero);
+      },
+    );
 
     test('isenção de R\$ 20 mil só para ações: ETF, BDR e FII não contam no '
         'limite nem ficam isentos', () {

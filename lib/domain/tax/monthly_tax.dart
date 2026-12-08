@@ -272,7 +272,9 @@ class IrrfYear {
   /// Descontado dos DARFs do ano.
   final Decimal used;
 
-  /// Não compensado até dezembro (P&R 715).
+  /// Não compensado até dezembro: o do 0,005% pode ser compensado na
+  /// declaração (Lei 11.033/2004, art. 2º, § 7º, III); o do day trade pode
+  /// ser pedido em restituição (P&R IRPF 2026, 715).
   final Decimal leftover;
 
   Decimal get total => months.fold(Decimal.zero, (s, m) => s + m.$2);
@@ -289,8 +291,8 @@ class TaxLedgerMonthly {
   /// Exterior por ano, a partir de 2024.
   final List<ForeignYear> foreign;
 
-  /// Ano → IRRF não compensado até dezembro (pode ser pedido na
-  /// declaração, P&R 715).
+  /// Ano → IRRF não compensado até dezembro (Lei 11.033/2004, art. 2º,
+  /// § 7º, III; P&R IRPF 2026, 715).
   final Map<int, Decimal> irrfLeftover;
 
   Iterable<MonthTax> ofYear(int year) => months.where((m) => m.year == year);
@@ -398,14 +400,15 @@ class TaxLedgerMonthly {
         final results = {for (final b in TaxBucket.monthly) b: Decimal.zero};
         var stockSales = Decimal.zero;
         var stockSwing = Decimal.zero;
-        // Vendas comuns por nota (dia e conta): o 0,005% e o mínimo de
-        // R\$ 1,00 valem para a nota, não para cada venda (D-82).
-        final swingSalesForIrrf = <(String, LocalDate), Decimal>{};
+        // Vendas comuns do mês por corretora: o mínimo de R\$ 1,00 vale
+        // para a soma do mês (Lei 11.033/2004, art. 2º, §§ 4º e 5º), e quem
+        // retém é a corretora que recebe a ordem (§ 6º) (D-82).
+        final swingSalesForIrrf = <String, Decimal>{};
         final dayTradeByDay = <(String, LocalDate), Decimal>{};
         var cryptoSales = Decimal.zero;
         final cryptoByAsset = <String, Decimal>{};
         void addSwing(Realization r, Decimal sale) {
-          final k = (r.accountId, r.date);
+          final k = accounts[r.accountId]?.institutionId ?? r.accountId;
           swingSalesForIrrf[k] = (swingSalesForIrrf[k] ?? Decimal.zero) + sale;
         }
 

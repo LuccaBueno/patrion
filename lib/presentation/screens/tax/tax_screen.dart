@@ -1163,13 +1163,13 @@ class _IrrfCard extends StatelessWidget {
               Text(
                 'IRRF de $year: ${Fmt.money(summary.total, 'BRL')}; '
                 'descontado dos DARFs no ano: '
-                '${Fmt.money(summary.used, 'BRL')}. Na ficha Renda Variável, '
-                'informe o IRRF de cada mês (tabela abaixo) no campo do '
-                'imposto retido na fonte (Lei 11.033/2004) de operações '
-                'comuns, day trade ou FII. O programa da Receita leva o '
-                'saldo não compensado para o imposto pago, que reduz o '
-                'imposto a pagar ou aumenta a restituição. Ele não passa '
-                'para o ano seguinte. Confira com o informe da corretora.',
+                '${Fmt.money(summary.used, 'BRL')}. Informe o IRRF de cada '
+                'mês no Demonstrativo de Apuração de Ganhos – Renda Variável. '
+                'O saldo do 0,005% pode ser compensado na declaração de '
+                'ajuste anual (Lei 11.033/2004, art. 2º, § 7º, III); o do '
+                'day trade (1%) não passa para o ano seguinte, mas pode ser '
+                'pedido em restituição (Perguntas e Respostas IRPF 2026, '
+                '715). Confira com o informe da corretora.',
                 style: muted,
               ),
               const SizedBox(height: 4),

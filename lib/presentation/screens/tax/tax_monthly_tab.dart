@@ -80,7 +80,7 @@ class TaxMonthlyTab extends ConsumerWidget {
               Text(
                 'IRRF não compensado até dezembro: '
                 '${Fmt.money(leftover, 'BRL')}. Ele não passa para o ano '
-                'seguinte; pode ser pedido na declaração.',
+                'seguinte; veja a aba Renda variável para a declaração.',
                 key: const Key('tax-irrf-leftover'),
                 style: muted,
               ),
