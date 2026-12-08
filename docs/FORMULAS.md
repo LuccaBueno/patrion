@@ -569,3 +569,40 @@ Proventos com data no ano, somados por fonte pagadora (o ativo) e tratamento: di
 - `PTAX(data)` = a do dia ou, se não houver, a do último dia anterior com cotação, até 7 dias antes. Sem ela, o ativo fica na moeda original e aparece em "falta PTAX".
 - O motor por CPF (§1.6) roda sobre as operações convertidas. Custo em reais = soma das compras convertidas, baixado pelo preço médio em reais nas vendas. Ganho na venda = `L × PTAX_venda(venda) − custo médio em reais`, que inclui a variação cambial.
 - Exemplo (teste): compra de 1 a US$ 100 com PTAX de 5,00 e venda de 1 a US$ 100 com PTAX de 6,00. O custo é R$ 500, a venda R$ 600 e o ganho R$ 100, todo de câmbio.
+
+## 20. Imposto de Renda: apuração mensal, DARF e exterior (`TaxLedgerMonthly`, `lib/domain/tax/monthly_tax.dart`; IR parte B, D-78)
+
+Auxílio, não orientação fiscal. Usa os resultados realizados por CPF (§1.6), com o exterior em reais (§19.4), de todos os meses até dezembro do ano escolhido, porque os prejuízos passam de um ano para o outro.
+
+### 20.1 Grupos e alíquotas (bolsa, DARF 6015)
+
+| Grupo | O que entra | Alíquota | Prejuízo compensa com |
+|---|---|---|---|
+| Operações comuns | ações (fora do lucro dos meses isentos), ETF de renda variável e BDR | 15% | operações comuns |
+| Day trade | day trade de ações, ETF e BDR | 20% | day trade |
+| FII e Fiagro | cotas de FII (comum e day trade) | 20% | FII |
+
+- Ações: o mês é isento se as vendas de ações ficam até R$ 20.000 (§19.3, com a opção do day trade). No mês isento, o **lucro** das operações comuns com ações fica fora; o **prejuízo** entra nas operações comuns e compensa depois (P&R 729).
+- ETF de renda fixa e renda fixa não entram (tributados na fonte).
+- Por grupo, a cada mês: se o resultado `R > 0`, compensado `c = mín(P, R)`, base `R − c` e `P −= c`; se `R ≤ 0`, `P += −R`. `P` começa com o prejuízo informado nas configurações (D-77).
+- Imposto do mês = Σ base × alíquota.
+
+### 20.2 IRRF, DARF mínimo e vencimento
+
+- IRRF do mês = o lançado (operações do tipo "retenção" em ativos da bolsa) ou, sem lançamento, o calculado: 0,005% do valor de cada venda comum, só quando passa de R$ 1,00, mais 1% do lucro de day trade de cada dia e corretora (P&R 706 e 712).
+- Disponível = IRRF do mês + saldo dos meses anteriores do mesmo ano; usado = `mín(disponível, imposto)`. O saldo de dezembro não passa de ano: pode ser pedido na declaração (P&R 714 e 715).
+- A pagar = imposto − IRRF usado + o que ficou abaixo do mínimo antes. Abaixo de R$ 10,00 não há DARF e o valor passa para o mês seguinte (Lei 9.430/1996, art. 68).
+- Vencimento: último dia útil do mês seguinte (P&R 730), pelo calendário nacional (§5). O 31/12 não conta, porque não há expediente bancário ao público.
+
+### 20.3 Cripto no Brasil (ganho de capital, DARF 4600)
+
+- Vendas do mês = todas as alienações de cripto, no Brasil e no exterior (P&R 653). Até R$ 35.000, isento.
+- Ganho = soma, por ativo, dos resultados positivos do mês. As perdas não compensam, porque é ganho de capital. Imposto pelas alíquotas progressivas (15% até R$ 5 milhões, 17,5% até 10, 20% até 30 e 22,5% acima; P&R 574). Mesmo mínimo de R$ 10,00 e o mesmo vencimento, com saldo pendente próprio do código 4600.
+- Cripto em exchange no exterior vai para o exterior (§20.4). Na autocustódia, conta como Brasil.
+
+### 20.4 Exterior (Lei 14.754/2023, ajuste anual)
+
+- A partir de 2024, por ano: ganhos e perdas das vendas (em reais, com a variação cambial, §19.4), mais os dividendos e outros rendimentos convertidos pela PTAX de venda do dia.
+- Base = `máx(0, ganhos − perdas + rendimentos − perdas de anos anteriores)`. A sobra de perda passa para os anos seguintes (art. 9º). Imposto = base × 15% (art. 2º, § 1º).
+- Dedução do imposto pago no exterior (PTAX de compra do dia, art. 4º, § 2º) até o valor do imposto. Só vale com acordo ou reciprocidade com o país (art. 4º): a conferir. O imposto não deduzido não passa de ano.
+- Exemplo (teste): ganho de R$ 500, perda de R$ 500 e dividendo de R$ 100 com R$ 30 retidos lá fora. Base de R$ 100, imposto de R$ 15, dedução de R$ 15 e nada a pagar.

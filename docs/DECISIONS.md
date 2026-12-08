@@ -951,3 +951,18 @@ Detalhes, testes e riscos em `FONTES_DE_DADOS.md`.
 
 - Decisão: o critério "vendas de day trade contam no limite de R$ 20 mil" (D-74) virou uma opção em **Configurações do IR** (engrenagem na tela Imposto), **ligada por padrão**, com uma explicação curta. Desligada, o limite soma só as vendas das operações comuns de ações. O lucro isento continua sendo só o das operações comuns.
 - As configurações ficam em `shared_settings`, chave `tax.settings` (JSON), e vão no save. Não muda o schema. A mesma chave guarda os prejuízos de antes do app, usados na parte B (D-78).
+
+### 2026-12-08 — D-78: IR parte B, apuração mensal, DARF e exterior
+
+- Decisão: apuração mensal em três grupos com prejuízos próprios: operações comuns (ações, ETF de renda variável e BDR, a 15%), day trade (20%) e FII e Fiagro (20%, comum e day trade juntos, como no demonstrativo próprio do programa). Mais a cripto no Brasil (ganho de capital, DARF 4600) e o exterior (Lei 14.754/2023, ajuste anual a 15%). Fórmulas em FORMULAS §20.
+- **Fontes (consultadas entre 07 e 08/12/2026):**
+  - "Perguntas e Respostas IRPF 2026": 473 e 653 (cripto, isenção de R$ 35.000 para o conjunto alienado no Brasil ou no exterior, DARF 4600, exterior pela Lei 14.754); 474, 476, 640 e 641 (exterior: 15% no ajuste, sem isenção, perdas compensam no ano e nos seguintes); 574 (alíquotas progressivas; FII a 20%, Lei 8.668/1993, art. 18); 705 a 715 (day trade por instituição, 15% e 20%, IRRF de 0,005% acima de R$ 1,00 e de 1% no day trade, compensação de perdas por espécie, IRRF só até dezembro); 729 (perdas de operações isentas compensam ganhos tributáveis); 730 (DARF 6015, último dia útil do mês seguinte).
+  - Ajuda do programa IRPF2026: demonstrativo próprio para FII e Fiagro, com "Resultado negativo até o mês anterior" e alíquota de 20%.
+  - Lei 14.754/2023 (Planalto): art. 2º, § 1º (15%); art. 3º (rendimentos, inclusive dividendos e variação cambial); art. 4º (dedução do imposto pago no exterior com acordo ou reciprocidade, limitada; § 2º, PTAX de compra; § 4º, sem passar de ano); art. 9º (perdas); art. 15 (PTAX de venda na data do fato gerador).
+  - Lei 9.430/1996, art. 68 (DARF abaixo de R$ 10 acumula com o do mesmo código). Li o resumo da página do Planalto, não o texto literal: conferir. A Ajuda do IRPF2026 confirma o mínimo de R$ 10,00 para DARF.
+- **IRRF:** usa as operações do tipo "retenção" lançadas no mês. Sem nenhuma, calcula pelas regras e mostra como "calculado". O limite de R$ 1,00 do 0,005% é aplicado por venda, uma aproximação (a retenção é feita por nota de corretagem).
+- **Day trade de FII** entra no grupo FII (alíquota de 20% e o demonstrativo próprio), não no day trade.
+- **Cripto no Brasil:** o ganho do mês soma os resultados positivos por ativo. A regra de somar "alienações em partes do mesmo bem" para a faixa da alíquota progressiva não foi feita (só importa acima de R$ 5 milhões). Venda de cripto trocada por outra cripto depende de como a operação foi lançada.
+- **Exterior:** a dedução do imposto pago lá fora é limitada ao imposto do ano, sem checar acordo ou reciprocidade com o país (aviso na tela). Perdas de 2024 em diante.
+- **Anos sem regra na tabela** (antes de 2025): para levar os prejuízos, usam as regras do ano conferido mais recente, e o mês aparece como "regras não conferidas". Prejuízos de antes das operações lançadas entram pelas Configurações do IR (D-77).
+- **Vencimento:** calendário nacional (feriados nacionais). O 31/12 não conta. Feriados estaduais e municipais ficam de fora.

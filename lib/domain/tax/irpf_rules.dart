@@ -76,6 +76,11 @@ class IrpfRules {
     required this.minDeclareStocks,
     required this.minDeclareCrypto,
     required this.minDeclareBalance,
+    required this.fiiRate,
+    required this.cryptoBrackets,
+    required this.cryptoDarfCode,
+    required this.darfMinimum,
+    required this.foreignRate,
   });
 
   final int calendarYear;
@@ -167,6 +172,36 @@ class IrpfRules {
 
   /// Contas e aplicações com saldo acima deste valor.
   final Decimal minDeclareBalance;
+
+  /// Ganho na venda de cotas de FII e Fiagro em bolsa (comum e day trade).
+  final Decimal fiiRate;
+
+  /// Ganho de capital (cripto no Brasil): (limite superior da faixa,
+  /// alíquota); o último limite é nulo (sem teto).
+  final List<(Decimal?, Decimal)> cryptoBrackets;
+
+  /// DARF do ganho de capital em cripto.
+  final String cryptoDarfCode;
+
+  /// Abaixo deste valor o DARF não é pago e acumula para o mês seguinte.
+  final Decimal darfMinimum;
+
+  /// Aplicações no exterior (Lei 14.754/2023), no ajuste anual.
+  final Decimal foreignRate;
+
+  /// Imposto progressivo do ganho de capital sobre [gain] (`cryptoBrackets`).
+  Decimal capitalGainTax(Decimal gain) {
+    var tax = Decimal.zero;
+    var floor = Decimal.zero;
+    for (final (ceiling, rate) in cryptoBrackets) {
+      if (gain <= floor) break;
+      final top = ceiling == null || gain < ceiling ? gain : ceiling;
+      tax += (top - floor) * rate;
+      if (ceiling == null) break;
+      floor = ceiling;
+    }
+    return tax;
+  }
 
   /// Regras do ano-calendário [year], ou nulo se a tabela não o tem.
   static IrpfRules? forYear(int year) => _byYear[year];
@@ -275,6 +310,20 @@ final _y2025 = IrpfRules(
   minDeclareStocks: _d('1000'),
   minDeclareCrypto: _d('5000'),
   minDeclareBalance: _d('140'),
+  // P&R 574 (Lei 8.668/1993, art. 18; Lei 8.981/1995, art. 21, com a Lei
+  // 13.259/2016), P&R 653 (cripto: DARF 4600, isenção de R$ 35.000 no
+  // mês), Lei 9.430/1996, art. 68 (DARF abaixo de R$ 10 acumula) e Lei
+  // 14.754/2023, art. 2º, § 1º (15% no ajuste anual).
+  fiiRate: _d('0.20'),
+  cryptoBrackets: [
+    (_d('5000000'), _d('0.15')),
+    (_d('10000000'), _d('0.175')),
+    (_d('30000000'), _d('0.20')),
+    (null, _d('0.225')),
+  ],
+  cryptoDarfCode: '4600',
+  darfMinimum: _d('10'),
+  foreignRate: _d('0.15'),
 );
 
 // Ano-calendário 2026 (exercício 2027): o programa IRPF2027 ainda não foi
@@ -332,6 +381,11 @@ final _y2026 = IrpfRules(
   minDeclareStocks: _y2025.minDeclareStocks,
   minDeclareCrypto: _y2025.minDeclareCrypto,
   minDeclareBalance: _y2025.minDeclareBalance,
+  fiiRate: _y2025.fiiRate,
+  cryptoBrackets: _y2025.cryptoBrackets,
+  cryptoDarfCode: _y2025.cryptoDarfCode,
+  darfMinimum: _y2025.darfMinimum,
+  foreignRate: _y2025.foreignRate,
 );
 
 final _byYear = {2025: _y2025, 2026: _y2026};
