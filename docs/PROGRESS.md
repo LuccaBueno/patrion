@@ -8,6 +8,14 @@ Atualizado pelo Claude ao final de cada fase ou sessão.
 
 ## Concluído
 
+### Ajustes do IR depois da 1.9.0 (08/12/2026; sem versão, sem push)
+
+1. **Conferido na 1.9.0:** dos quatro ajustes pedidos, nenhum estava completo. O saldo de IRRF era calculado, mas só aparecia como nota na aba "Apuração mensal e DARF" (não na parte da declaração anual nem na exportação); a opção por país não existia (só um texto "confira"); o mínimo de R$ 1,00 era aplicado por venda (limitação registrada na parte B); não havia teste específico da isenção só para ações (o código já estava certo).
+2. **Implementado** (D-82; FORMULAS §20.1, §20.2 e §20.4): IRRF de 0,005% com o mínimo de R$ 1,00 por nota (dia e corretora); cartão "IRRF não compensado até dezembro" na aba Renda variável, com os meses, "Copiar" e tabela no CSV/PDF; países com acordo ou reciprocidade nas Configurações do IR (EUA marcado por padrão; configuração antiga fica com os EUA), com o imposto de outros países separado e sem dedução; teste da isenção só para ações.
+3. **Arquivos:** `monthly_tax.dart` (`IrrfYear`, IRRF por nota, imposto do exterior por país), `tax_settings.dart` (`creditCountries`), `irpf_rules.dart` (`withholdingMinimum`), `irpf_export.dart`, `tax_screen.dart`, `tax_monthly_tab.dart`; testes em `test/domain/tax/monthly_tax_test.dart` (5 novos) e `test/presentation/tax_monthly_test.dart` (1 novo).
+4. **Testes** (dados fictícios, datas fixas): `dart format` sem mudanças; `flutter analyze` sem problemas; `flutter test` com **893 passando** e 8 pulados; `flutter build windows --release` compilou. Não abri o `.exe` com dados.
+5. **Pendências:** o seu teste; push e versão (1.9.1) quando você pedir.
+
 ### M-14 reativado (atualizar com um clique) e versão pelo SemVer — versão 1.9.0 (08/12/2026)
 
 1. **Implementado:**

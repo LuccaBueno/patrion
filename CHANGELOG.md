@@ -4,6 +4,15 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 
 ## [Não lançado]
 
+### Adicionado
+
+- Imposto (IR), Renda variável: o IRRF ("dedo-duro") de cada mês, o descontado nos DARFs e o **saldo não compensado até dezembro**, para pedir na declaração anual, com "Copiar" e na exportação em CSV e PDF.
+- Configurações do IR: **países com acordo ou reciprocidade** para a dedução do imposto pago no exterior. Os EUA vêm marcados; o imposto pago em países não marcados aparece separado e não é deduzido.
+
+### Corrigido
+
+- IRRF calculado de 0,005%: o mínimo de R$ 1,00 agora vale por nota (mesmo dia e mesma corretora), e não por venda. Várias vendas pequenas no mesmo dia passam a ter a retenção contada.
+
 ## [1.9.0] - 2026-12-08
 
 Imposto de renda (declaração anual, apuração mensal e DARF) e atualização do app com um clique.
