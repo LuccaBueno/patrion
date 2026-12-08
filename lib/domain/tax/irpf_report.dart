@@ -14,8 +14,34 @@ import 'irpf_rules.dart';
 /// chave natural do ativo (emissora ou fundo) e da instituição
 /// (custodiante), para valerem nos dois PCs mesmo antes de a mesclagem
 /// unificar os ids.
+/// Tipo de ETF da B3 para o IR (D-76): o de renda fixa tem código e
+/// tributação próprios.
+enum EtfKind {
+  equity('equity', 'Renda variável'),
+  fixedIncome('fixed_income', 'Renda fixa');
+
+  const EtfKind(this.code, this.label);
+
+  final String code;
+  final String label;
+
+  static EtfKind? byCode(String? code) =>
+      values.where((k) => k.code == code).firstOrNull;
+}
+
 class TaxIds {
-  const TaxIds({this.assets = const {}, this.institutions = const {}});
+  const TaxIds({
+    this.assets = const {},
+    this.institutions = const {},
+    this.etfKinds = const {},
+  });
+
+  /// Chave natural do ETF (`Asset.naturalKey`) → tipo informado no
+  /// cadastro.
+  final Map<String, EtfKind> etfKinds;
+
+  EtfKind? etfKindOf(Asset? asset) =>
+      asset == null ? null : etfKinds[asset.naturalKey];
 
   /// Chave natural do ativo (`Asset.naturalKey`) → CNPJ limpo.
   final Map<String, String> assets;
@@ -514,15 +540,24 @@ class _Builder {
       AssetClass.stockBr => (r.stocks, CnpjOwner.issuer, false, const []),
       AssetClass.bdr => (r.listedOther, CnpjOwner.issuer, false, const []),
       AssetClass.fii => (r.fii, CnpjOwner.fund, false, const []),
-      AssetClass.etfBr => (
-        r.etf,
-        CnpjOwner.fund,
-        false,
-        [
-          'ETF de renda fixa usa o código ${r.fixedIncomeEtf.group}.'
-              '${r.fixedIncomeEtf.code}.',
-        ],
-      ),
+      AssetClass.etfBr => switch (taxIds.etfKindOf(asset)) {
+        EtfKind.fixedIncome => (
+          r.fixedIncomeEtf,
+          CnpjOwner.fund,
+          false,
+          const <String>[],
+        ),
+        EtfKind.equity => (r.etf, CnpjOwner.fund, false, const <String>[]),
+        null => (
+          r.etf,
+          CnpjOwner.fund,
+          false,
+          [
+            'Tipo de ETF não informado no cadastro do ativo: considerado de '
+                'renda variável.',
+          ],
+        ),
+      },
       AssetClass.stockIntl => (r.foreignStocks, CnpjOwner.none, true, const []),
       AssetClass.etfIntl || AssetClass.reit => (
         r.foreignFunds,
@@ -929,6 +964,11 @@ class _Builder {
     final c = asset.assetClass;
     if (c == AssetClass.crypto) return VariableCategory.crypto;
     if (_isForeign(asset)) return VariableCategory.foreign;
+    // ETF de renda fixa é tributado na fonte, como renda fixa (D-76).
+    if (c == AssetClass.etfBr &&
+        taxIds.etfKindOf(asset) == EtfKind.fixedIncome) {
+      return null;
+    }
     if (r.dayTrade) return VariableCategory.dayTrade;
     return switch (c) {
       AssetClass.stockBr => VariableCategory.stocks,

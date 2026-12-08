@@ -47,6 +47,8 @@ final assets = {
   'acao2': _asset('acao2', AssetClass.stockBr),
   'fii1': _asset('fii1', AssetClass.fii),
   'bdr1': _asset('bdr1', AssetClass.bdr),
+  'etf1': _asset('etf1', AssetClass.etfBr),
+  'etfrf': _asset('etfrf', AssetClass.etfBr),
   'lci1': _asset('lci1', AssetClass.fixedIncome),
   'btc': _asset('btc', AssetClass.crypto, symbol: 'BTC'),
   'usdt': _asset('usdt', AssetClass.crypto, symbol: 'USDT'),
@@ -311,6 +313,67 @@ void main() {
       ]);
       expect(bem(r, 'acao1').belowThreshold, isTrue);
     });
+  });
+
+  test('tipo de ETF: 07.06 (renda variável) e 07.08 (renda fixa); o de '
+      'renda fixa fica fora da renda variável', () {
+    final ids = TaxIds(
+      etfKinds: {
+        assets['etf1']!.naturalKey: EtfKind.equity,
+        assets['etfrf']!.naturalKey: EtfKind.fixedIncome,
+      },
+    );
+    final r = report([
+      op(
+        OperationType.buy,
+        '2025-01-02',
+        asset: 'etf1',
+        qty: '10',
+        price: '100',
+      ),
+      op(
+        OperationType.buy,
+        '2025-01-02',
+        asset: 'etfrf',
+        qty: '10',
+        price: '100',
+      ),
+      op(
+        OperationType.sell,
+        '2025-02-03',
+        asset: 'etf1',
+        qty: '5',
+        price: '110',
+      ),
+      op(
+        OperationType.sell,
+        '2025-02-03',
+        asset: 'etfrf',
+        qty: '5',
+        price: '110',
+      ),
+    ], taxIds: ids);
+    String code(String id) {
+      final c = bem(r, id).code!;
+      return '${c.group}.${c.code}';
+    }
+
+    expect(code('etf1'), '07.06');
+    expect(code('etfrf'), '07.08');
+    expect(bem(r, 'etf1').warnings, isEmpty);
+    expect(bem(r, 'etfrf').warnings, isEmpty);
+    expect(r.months.single.category, VariableCategory.etf);
+    // Sem o tipo no cadastro: renda variável, com o aviso específico.
+    final unset = report([
+      op(
+        OperationType.buy,
+        '2025-01-02',
+        asset: 'etf1',
+        qty: '10',
+        price: '100',
+      ),
+    ]);
+    expect(bem(unset, 'etf1').warnings.single, contains('não informado'));
   });
 
   group('Rendimentos', () {

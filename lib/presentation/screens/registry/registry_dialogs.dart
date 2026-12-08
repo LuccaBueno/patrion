@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../domain/tax/irpf_report.dart';
 import '../../../domain/market/market_price.dart';
 import '../../../domain/market/tickers.dart';
 import '../../../domain/portfolio/codes.dart';
@@ -263,6 +264,11 @@ class _AssetDialogState extends ConsumerState<_AssetDialog> {
   late Market? _market = _a?.market ?? Market.b3;
   late Liquidity? _liquidity = _a?.liquidity;
 
+  /// Tipo de ETF para o IR (D-76); guardado nas preferências do IR.
+  late EtfKind? _etfKind = _a == null
+      ? EtfKind.equity
+      : ref.read(taxIdsProvider).value?.etfKindOf(_a) ?? EtfKind.equity;
+
   /// Escolhida pelo usuário; sem escolha, a sugerida pela classe.
   late PriceSource? _priceSource = _a?.priceSource;
 
@@ -362,6 +368,12 @@ class _AssetDialogState extends ConsumerState<_AssetDialog> {
       } else {
         await service.updateAsset(asset, terms: terms);
       }
+      await ref
+          .read(taxIdsPreferencesProvider)
+          .setEtfKind(
+            asset,
+            asset.assetClass == AssetClass.etfBr ? _etfKind : null,
+          );
       // Ativo novo ou que passou a usar cotações: o histórico que falta,
       // em segundo plano (M-08).
       if (asset.priceSource == PriceSource.market) startHistoryBackfill(ref);
@@ -416,6 +428,15 @@ class _AssetDialogState extends ConsumerState<_AssetDialog> {
             ),
           ],
         ),
+        if (_class == AssetClass.etfBr)
+          Choice<EtfKind>(
+            fieldKey: const Key('asset-etf-kind'),
+            label: 'Tipo de ETF',
+            value: _etfKind,
+            items: EtfKind.values,
+            labelOf: (k) => k.label,
+            onChanged: (v) => setState(() => _etfKind = v),
+          ),
         Row(
           children: [
             Expanded(

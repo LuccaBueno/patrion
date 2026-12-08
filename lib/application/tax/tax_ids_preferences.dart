@@ -16,11 +16,37 @@ class TaxIdsPreferences {
 
   static const key = 'tax.cnpjs';
 
+  /// Tipo de cada ETF da B3 (D-76): `{"BOVA11|B3": "equity"}`.
+  static const etfKey = 'tax.etf_kinds';
+
   final SharedSettingsRepository _settings;
 
   Stream<TaxIds> watch() => _settings.watchAll().map(_from);
 
-  Future<TaxIds> read() async => _parse((await _settings.get(key))?.valueJson);
+  Future<TaxIds> read() async => _parse(
+    (await _settings.get(key))?.valueJson,
+    (await _settings.get(etfKey))?.valueJson,
+  );
+
+  /// Grava o tipo do ETF; nulo apaga.
+  Future<void> setEtfKind(Asset asset, EtfKind? kind) async {
+    final current = Map.of((await read()).etfKinds);
+    if (kind == null) {
+      current.remove(asset.naturalKey);
+    } else {
+      current[asset.naturalKey] = kind;
+    }
+    if (current.isEmpty) {
+      await _settings.remove(etfKey);
+    } else {
+      await _settings.put(
+        etfKey,
+        jsonEncode({
+          for (final MapEntry(:key, :value) in current.entries) key: value.code,
+        }),
+      );
+    }
+  }
 
   /// Grava o CNPJ do ativo; vazio apaga. Lança [FormatException] se o CNPJ
   /// for inválido.
@@ -66,18 +92,29 @@ class TaxIdsPreferences {
     return out;
   }
 
-  static TaxIds _from(List<SharedSetting> all) =>
-      _parse(all.where((s) => s.key == key).firstOrNull?.valueJson);
+  static TaxIds _from(List<SharedSetting> all) => _parse(
+    all.where((s) => s.key == key).firstOrNull?.valueJson,
+    all.where((s) => s.key == etfKey).firstOrNull?.valueJson,
+  );
 
-  static TaxIds _parse(String? json) {
-    if (json == null) return const TaxIds();
-    final Object? value;
+  static Object? _decode(String? json) {
+    if (json == null) return null;
     try {
-      value = jsonDecode(json);
+      return jsonDecode(json);
     } on FormatException {
-      return const TaxIds();
+      return null;
     }
-    if (value is! Map<String, Object?>) return const TaxIds();
+  }
+
+  static TaxIds _parse(String? json, String? etfJson) {
+    final etf = _decode(etfJson);
+    final etfKinds = {
+      if (etf is Map<String, Object?>)
+        for (final MapEntry(:key, :value) in etf.entries)
+          key: ?EtfKind.byCode(value is String ? value : null),
+    };
+    final value = _decode(json);
+    if (value is! Map<String, Object?>) return TaxIds(etfKinds: etfKinds);
     Map<String, String> map(Object? m) => {
       if (m is Map<String, Object?>)
         for (final MapEntry(:key, :value) in m.entries)
@@ -86,6 +123,7 @@ class TaxIdsPreferences {
     return TaxIds(
       assets: map(value['assets']),
       institutions: map(value['institutions']),
+      etfKinds: etfKinds,
     );
   }
 }

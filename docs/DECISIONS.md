@@ -938,3 +938,11 @@ Detalhes, testes e riscos em `FONTES_DE_DADOS.md`.
 - **Cripto em exchange no exterior** (instituição com país diferente de BR) passa a ser bem no exterior, conforme a pergunta 473. Na autocustódia vale a residência do contribuinte (Brasil).
 - Rendimentos de ativos do exterior saem dos "sem classificação" e vão para a seção "Exterior (Lei 14.754/2023)", que alimenta a apuração anual da parte B.
 - Alternativa descartada: converter o custo médio em US$ pela PTAX de 31/12. Contraria a pergunta 474 e esconderia a variação cambial na venda.
+
+### 2026-12-08 — D-76: Tipo de ETF no cadastro do ativo (ajuste 2 da parte A do IR)
+
+- Decisão: o cadastro do ativo ganha o campo **"Tipo de ETF"** (renda variável ou renda fixa), visível quando a classe é ETF da B3. Ativo novo começa como renda variável. ETF de renda variável vai para o código **07.06** e ETF de renda fixa para o **07.08** da ficha Bens e Direitos. O aviso genérico saiu; fica só um aviso específico nos ETFs antigos sem o tipo informado, considerados de renda variável.
+- **Código 07.09:** não existe na tabela do programa IRPF2026 v1.5 (`tipoBens.xml`, grupo 07: 01, 02, 03, 04, 06, 07, 08, 10, 12, 13 e 99). O ETF de ações está no 07.06 ("... ETF - Entidade de investimento - Lei 14.754/2023"). Usei 07.06; se o programa de 2027 mudar o código, basta trocar em `IrpfRules`.
+- **Renda fixa:** o ganho do ETF de renda fixa é tributado na fonte, como aplicação de renda fixa (Perguntas e Respostas IRPF 2026, pergunta 736, item 2; Lei 13.043/2014, art. 2º). Por isso ele sai do resumo da renda variável e da apuração mensal.
+- **Onde fica:** em `shared_settings` (chave `tax.etf_kinds`, pela chave natural do ativo), como os CNPJs (D-74). Não muda o schema, e o outro PC na 1.8.0 continua lendo o save. A 1.8.0 ignora a chave e não mostra o campo.
+- Alternativa descartada: coluna nova em `assets`. Seria uma mudança de schema, e uma edição do ativo na 1.8.0 apagaria o tipo na mesclagem.
