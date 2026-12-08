@@ -12,6 +12,7 @@ import '../../../domain/portfolio/entities.dart';
 import '../../../domain/tax/brl_conversion.dart';
 import '../../../domain/tax/cnpj.dart';
 import '../../../domain/tax/irpf_report.dart';
+import '../../../domain/tax/tax_settings.dart';
 import '../../../infrastructure/reports/irpf_pdf.dart';
 import '../../format/formatters.dart';
 import '../../providers.dart';
@@ -51,6 +52,15 @@ class _TaxScreenState extends ConsumerState<TaxScreen> {
           'Auxílio ao preenchimento da declaração anual, pela apuração '
           'por CPF',
       actions: [
+        IconButton(
+          key: const Key('tax-settings'),
+          tooltip: 'Configurações do IR',
+          icon: const Icon(Icons.settings_outlined),
+          onPressed: () => showDialog<void>(
+            context: context,
+            builder: (_) => const TaxSettingsDialog(),
+          ),
+        ),
         DropdownButton<int>(
           key: const Key('tax-year'),
           value: _year,
@@ -692,6 +702,77 @@ class _MissingPtaxCardState extends ConsumerState<_MissingPtaxCard> {
   );
 }
 
+/// Configurações do IR (D-77): o critério do limite de isenção e os
+/// prejuízos de antes do app (parte B).
+class TaxSettingsDialog extends ConsumerStatefulWidget {
+  const TaxSettingsDialog({super.key});
+
+  @override
+  ConsumerState<TaxSettingsDialog> createState() => _TaxSettingsDialogState();
+}
+
+class _TaxSettingsDialogState extends ConsumerState<TaxSettingsDialog> {
+  late TaxSettings _settings =
+      ref.read(taxSettingsProvider).value ?? const TaxSettings();
+  bool _saving = false;
+
+  Future<void> _save() async {
+    setState(() => _saving = true);
+    await ref.read(taxSettingsPreferencesProvider).save(_settings);
+    if (mounted) Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = Theme.of(context).textTheme.bodySmall
+        ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
+    return AlertDialog(
+      title: const Text('Configurações do IR'),
+      content: SizedBox(
+        width: 520,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SwitchListTile(
+                key: const Key('tax-daytrade-in-limit'),
+                contentPadding: EdgeInsets.zero,
+                title: const Text(
+                  'Vendas de day trade contam no limite de R\$ 20 mil',
+                ),
+                subtitle: Text(
+                  'A Receita diz que o day trade não tem a isenção, mas não '
+                  'deixa claro se as vendas dele contam para o limite mensal '
+                  'das ações. Ligado (padrão), o app soma essas vendas e '
+                  'nunca mostra como isento um mês que pode não ser. Na '
+                  'dúvida, confirme com o contador.',
+                  style: muted,
+                ),
+                value: _settings.dayTradeInLimit,
+                onChanged: (v) => setState(
+                  () => _settings = _settings.copyWith(dayTradeInLimit: v),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _saving ? null : () => Navigator.pop(context),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          key: const Key('tax-settings-save'),
+          onPressed: _saving ? null : _save,
+          child: const Text('Salvar'),
+        ),
+      ],
+    );
+  }
+}
+
 // -- Rendimentos --------------------------------------------------------------
 
 class _IncomeTab extends ConsumerWidget {
@@ -947,9 +1028,9 @@ class _VariableTab extends StatelessWidget {
                       Text(
                         'Soma do lucro das operações comuns com ações nos '
                         'meses em que as vendas de ações ficaram até $limit. '
-                        'Para o limite, contam todas as vendas de ações do '
-                        'mês, inclusive day trade (critério conservador). '
-                        'Day trade, FII, ETF e BDR não têm essa isenção.',
+                        '${report.dayTradeInLimit ? 'Para o limite, contam todas as vendas de ações do mês, inclusive as de day trade (critério conservador).' : 'Para o limite, contam só as vendas de operações comuns (as de day trade ficam de fora).'} '
+                        'Day trade, FII, ETF e BDR não têm essa isenção. '
+                        'Mude o critério em Configurações do IR.',
                         style: muted,
                       ),
                     ],

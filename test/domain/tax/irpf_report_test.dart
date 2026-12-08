@@ -7,6 +7,7 @@ import 'package:patrion/domain/portfolio/operation_type.dart';
 import 'package:patrion/domain/tax/cnpj.dart';
 import 'package:patrion/domain/tax/irpf_report.dart';
 import 'package:patrion/domain/tax/irpf_rules.dart';
+import 'package:patrion/domain/tax/tax_settings.dart';
 
 /// Relatório para a declaração anual (IR parte A; FORMULAS §19). Dados
 /// fictícios, datas fixas; os CNPJs são números de exemplo com dígitos
@@ -144,7 +145,9 @@ IrpfAnnualReport report(
   List<Operation> ops, {
   int year = 2025,
   TaxIds taxIds = const TaxIds(),
+  TaxSettings settings = const TaxSettings(),
 }) => IrpfAnnualReport.compute(
+  settings: settings,
   year: year,
   rules: IrpfRules.forYear(year)!,
   operations: ops,
@@ -474,6 +477,27 @@ void main() {
         (m) => m.category == VariableCategory.stocks,
       );
       expect(swing.sales, d('6500'));
+    });
+
+    test('com a opção desligada, o day trade não conta no limite', () {
+      final ops = [
+        op(OperationType.buy, '2024-01-02', qty: '2000', price: '10'),
+        // Day trade de 1.000 a 12 → 13 (13.000 de vendas) e 1.000 do
+        // estoque a 13 (13.000): 26.000 com o day trade, 13.000 sem.
+        op(OperationType.buy, '2025-05-05', qty: '1000', price: '12'),
+        op(OperationType.sell, '2025-05-05', qty: '2000', price: '13'),
+      ];
+      final on = report(ops);
+      expect(on.stockMonths.single.exempt, isFalse);
+      expect(on.dayTradeInLimit, isTrue);
+      resetSeq();
+      final off = report(
+        ops,
+        settings: const TaxSettings(dayTradeInLimit: false),
+      );
+      expect(off.stockMonths.single.sales, d('13000'));
+      expect(off.stockMonths.single.exempt, isTrue);
+      expect(off.exemptStockGains, d('3000'));
     });
 
     test('prejuízo no mês isento não vira lucro isento', () {

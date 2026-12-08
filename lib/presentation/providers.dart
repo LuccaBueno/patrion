@@ -10,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../application/tax/irpf_service.dart';
 import '../application/tax/tax_ids_preferences.dart';
+import '../application/tax/tax_settings_preferences.dart';
 import '../application/backup/backup_service.dart';
 import '../application/market/history_backfill.dart';
 import '../application/market/market_data_service.dart';
@@ -61,6 +62,7 @@ import '../domain/backup/backup_metadata.dart';
 import '../domain/imports/b3_import_plan.dart';
 import '../domain/security/key_file.dart';
 import '../domain/tax/irpf_report.dart';
+import '../domain/tax/tax_settings.dart';
 import '../infrastructure/backup/local_backup_file_system.dart';
 import '../infrastructure/imports/xlsx_reader.dart';
 import '../infrastructure/market/market_http.dart';
@@ -686,6 +688,15 @@ final taxIdsProvider = StreamProvider<TaxIds>(
   (ref) => ref.watch(taxIdsPreferencesProvider).watch(),
 );
 
+final taxSettingsPreferencesProvider = Provider<TaxSettingsPreferences>(
+  (ref) => TaxSettingsPreferences(ref.watch(sharedSettingsRepositoryProvider)),
+);
+
+/// Configurações do IR (D-77; vão no save).
+final taxSettingsProvider = StreamProvider<TaxSettings>(
+  (ref) => ref.watch(taxSettingsPreferencesProvider).watch(),
+);
+
 final irpfServiceProvider = Provider<IrpfService>(
   (ref) => IrpfService(
     ref.watch(marketRepositoryProvider),
@@ -703,5 +714,8 @@ final irpfReportProvider = FutureProvider.family<IrpfAnnualReport?, int>((
   ref.watch(marketTickProvider.select((t) => t.value ?? 0));
   final snap = await _holdingsSnapshot(ref);
   final ids = await ref.watch(taxIdsProvider.future);
-  return ref.watch(irpfServiceProvider).load(snap, year, ids);
+  final settings = await ref.watch(taxSettingsProvider.future);
+  return ref
+      .watch(irpfServiceProvider)
+      .load(snap, year, ids, settings: settings);
 });

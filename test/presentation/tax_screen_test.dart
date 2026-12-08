@@ -152,6 +152,15 @@ void main() {
           'R\$ 7.500,00',
         );
 
+        // Configurações do IR: o day trade no limite vem ligado.
+        expect(find.textContaining('inclusive as de day trade'), findsOne);
+        await app.tap(find.byKey(const Key('tax-settings')));
+        final toggle = find.byKey(const Key('tax-daytrade-in-limit'));
+        expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+        await app.tap(toggle);
+        await tester.tap(find.byKey(const Key('tax-settings-save')));
+        await app.pumpUntil(find.textContaining('contam só as vendas'));
+
         await app.tap(find.byKey(const Key('tax-export-csv')));
         final csv = utf8.decode(
           dialogs.saved['patrion-imposto-de-renda-2025.csv']!.sublist(3),

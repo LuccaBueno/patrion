@@ -9,6 +9,7 @@ import '../portfolio/portfolio_calculator.dart';
 import 'brl_conversion.dart';
 import 'cnpj.dart';
 import 'irpf_rules.dart';
+import 'tax_settings.dart';
 
 /// CNPJs informados pelo usuário (`shared_settings`, DECISIONS D-74), pela
 /// chave natural do ativo (emissora ou fundo) e da instituição
@@ -290,6 +291,7 @@ class IrpfAnnualReport {
     required this.months,
     required this.stockMonths,
     required this.missingFx,
+    required this.dayTradeInLimit,
     required this.realized,
     required this.allRealized,
     required this.operations,
@@ -297,6 +299,9 @@ class IrpfAnnualReport {
   });
 
   final int year;
+
+  /// Critério usado no limite de isenção das ações (D-77).
+  final bool dayTradeInLimit;
 
   /// Moeda → data mais antiga sem PTAX guardada (D-75).
   final Map<String, LocalDate> missingFx;
@@ -355,6 +360,7 @@ class IrpfAnnualReport {
     Map<String, FixedIncomeTerms> fixedIncome = const {},
     TaxIds taxIds = const TaxIds(),
     FxTable? fx,
+    TaxSettings settings = const TaxSettings(),
   }) {
     final original = operations.toList();
     final endBefore = LocalDate(year - 1, 12, 31);
@@ -414,6 +420,7 @@ class IrpfAnnualReport {
       },
       originalCosts: originalCosts,
       purchases: conv.purchases,
+      settings: settings,
     );
     final declared = builder.declarations(
       before: taxpayer[endBefore]!,
@@ -433,6 +440,7 @@ class IrpfAnnualReport {
       months: months,
       stockMonths: stockMonths,
       missingFx: conv.missing,
+      dayTradeInLimit: settings.dayTradeInLimit,
       realized: realized,
       allRealized: taxpayer[end]!.realizations,
       operations: ops,
@@ -452,7 +460,10 @@ class _Builder {
     required this.foreignCurrency,
     required this.originalCosts,
     required this.purchases,
+    required this.settings,
   });
+
+  final TaxSettings settings;
 
   /// Ativo em moeda estrangeira → moeda original.
   final Map<String, String> foreignCurrency;
@@ -922,8 +933,11 @@ class _Builder {
       if (asset.assetClass == AssetClass.stockBr &&
           r.currency == 'BRL' &&
           !_isForeign(asset)) {
-        stockSales[r.date.month] =
-            (stockSales[r.date.month] ?? Decimal.zero) + sales;
+        // Day trade conta no limite só com a opção ligada (D-77).
+        if (!r.dayTrade || settings.dayTradeInLimit) {
+          stockSales[r.date.month] =
+              (stockSales[r.date.month] ?? Decimal.zero) + sales;
+        }
         if (!r.dayTrade) {
           stockResult[r.date.month] =
               (stockResult[r.date.month] ?? Decimal.zero) + r.result;

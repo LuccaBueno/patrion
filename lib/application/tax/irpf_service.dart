@@ -4,6 +4,7 @@ import '../../data/repositories/market_repository.dart';
 import '../../domain/tax/brl_conversion.dart';
 import '../../domain/tax/irpf_report.dart';
 import '../../domain/tax/irpf_rules.dart';
+import '../../domain/tax/tax_settings.dart';
 import '../portfolio/portfolio_query.dart';
 
 /// Monta o relatório para a declaração anual a partir do retrato da
@@ -31,8 +32,9 @@ class IrpfService {
   Future<IrpfAnnualReport?> load(
     PortfolioSnapshot snap,
     int year,
-    TaxIds taxIds,
-  ) async {
+    TaxIds taxIds, {
+    TaxSettings settings = const TaxSettings(),
+  }) async {
     final rules = IrpfRules.forYear(year);
     if (rules == null) return null;
     final fx = await fxFor(snap);
@@ -53,6 +55,7 @@ class IrpfService {
       fixedIncome: fixedIncome,
       taxIds: taxIds,
       fx: fx,
+      settings: settings,
     );
     return useIsolate ? Isolate.run(run) : run();
   }

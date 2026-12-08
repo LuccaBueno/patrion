@@ -946,3 +946,8 @@ Detalhes, testes e riscos em `FONTES_DE_DADOS.md`.
 - **Renda fixa:** o ganho do ETF de renda fixa é tributado na fonte, como aplicação de renda fixa (Perguntas e Respostas IRPF 2026, pergunta 736, item 2; Lei 13.043/2014, art. 2º). Por isso ele sai do resumo da renda variável e da apuração mensal.
 - **Onde fica:** em `shared_settings` (chave `tax.etf_kinds`, pela chave natural do ativo), como os CNPJs (D-74). Não muda o schema, e o outro PC na 1.8.0 continua lendo o save. A 1.8.0 ignora a chave e não mostra o campo.
 - Alternativa descartada: coluna nova em `assets`. Seria uma mudança de schema, e uma edição do ativo na 1.8.0 apagaria o tipo na mesclagem.
+
+### 2026-12-08 — D-77: Configurações do IR (ajuste 3 da parte A)
+
+- Decisão: o critério "vendas de day trade contam no limite de R$ 20 mil" (D-74) virou uma opção em **Configurações do IR** (engrenagem na tela Imposto), **ligada por padrão**, com uma explicação curta. Desligada, o limite soma só as vendas das operações comuns de ações. O lucro isento continua sendo só o das operações comuns.
+- As configurações ficam em `shared_settings`, chave `tax.settings` (JSON), e vão no save. Não muda o schema. A mesma chave guarda os prejuízos de antes do app, usados na parte B (D-78).
