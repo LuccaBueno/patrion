@@ -88,6 +88,7 @@ void main() {
   late _Downloads downloads;
   late List<String> events;
   late List<Uri> opened;
+  Completer<void>? backupGate;
 
   setUp(() async {
     t = await TestDb.open();
@@ -95,6 +96,7 @@ void main() {
     downloads = _Downloads();
     events = [];
     opened = [];
+    backupGate = null;
   });
   tearDown(() async {
     await t.close();
@@ -105,10 +107,17 @@ void main() {
     downloads: downloads,
     settings: DeviceSettingsRepository(t.db),
     current: Version.parse(current),
-    startInstaller: (_, arguments) async => events.add(
-      'instalador ${arguments.where((a) => !a.startsWith('/LOG')).join(' ')}',
-    ),
-    backup: () async => events.add('backup'),
+    startInstaller: (_, arguments) async {
+      events.add(
+        'instalador ${arguments.where((a) => !a.startsWith('/LOG')).join(' ')}',
+      );
+      return 77;
+    },
+    stopInstaller: (pid) async => events.add('encerrou $pid'),
+    backup: () async {
+      await backupGate?.future;
+      events.add('backup');
+    },
     repository: 'dono/patrion',
     cacheDir: dir.path,
     logsDir: dir.path,
@@ -116,10 +125,13 @@ void main() {
     clock: Clock.fixed(DateTime.utc(2026, 12, 8, 12)),
   );
 
-  List<Override> installed({String current = '1.0.0'}) => [
+  List<Override> installed({
+    String current = '1.0.0',
+    Future<void> Function()? quit,
+  }) => [
     selfUpdateAvailableProvider.overrideWithValue(true),
     updateInstallerProvider.overrideWithValue(installer(current)),
-    appQuitProvider.overrideWithValue(() async => events.add('fechou')),
+    appQuitProvider.overrideWithValue(quit ?? () async => events.add('fechou')),
     linkOpenerProvider.overrideWithValue((uri) async {
       opened.add(uri);
       return true;
@@ -281,6 +293,90 @@ void main() {
     });
   });
 
+  testWidgets('backup: mostra a etapa e "Cancelar"; cancelar não abre o '
+      'instalador e volta ao início', (tester) async {
+    backupGate = Completer<void>();
+    final app = AppHarness(tester, t);
+    await app.run(releaseFeed: _Feed(), overrides: installed(), () async {
+      await check(tester, app);
+      await tester.tap(find.byKey(const Key('update-now')).first);
+      for (var i = 0; i < 40; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+        if (find.byKey(const Key('update-step')).evaluate().isNotEmpty) break;
+      }
+      expect(
+        find.text('Etapa 1 de 3: Fazendo o backup dos dados.'),
+        findsOneWidget,
+      );
+      final cancel = find.byKey(const Key('update-cancel'));
+      expect(tester.widget<TextButton>(cancel).onPressed, isNotNull);
+      await tester.tap(cancel);
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+      expect(find.byKey(const Key('update-step')), findsNothing);
+      expect(find.byKey(const Key('update-error')), findsNothing);
+      backupGate!.complete();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await app.settle();
+      expect(events.where((e) => e.startsWith('instalador')), isEmpty);
+      expect(
+        await tester.runAsync(
+          () => DeviceSettingsRepository(t.db).get(UpdateInstaller.pendingKey),
+        ),
+        isNull,
+      );
+      // Dá para tentar de novo.
+      final button = find.byKey(const Key('update-now')).first;
+      expect(tester.widget<FilledButton>(button).onPressed, isNotNull);
+    });
+  });
+
+  testWidgets('o app não fecha: depois do tempo-limite, diz o que fazer e '
+      'mostra o log do instalador', (tester) async {
+    final never = Completer<void>();
+    final app = AppHarness(tester, t);
+    await app.run(
+      releaseFeed: _Feed(),
+      overrides: installed(
+        quit: () {
+          events.add('fechando');
+          return never.future;
+        },
+      ),
+      () async {
+        await check(tester, app);
+        await tester.tap(find.byKey(const Key('update-now')).first);
+        for (var i = 0; i < 40 && !events.contains('fechando'); i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)),
+          );
+          await tester.pump();
+        }
+        expect(find.textContaining('Etapa 3 de 3'), findsOneWidget);
+        // Fechando, o banco já está sendo fechado: não dá para voltar atrás.
+        final cancel = find.byKey(const Key('update-cancel'));
+        expect(tester.widget<TextButton>(cancel).onPressed, isNull);
+        await tester.pump(const Duration(seconds: 16));
+        expect(
+          find.textContaining('não conseguiu fechar sozinho'),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining('atualizacao-9.1.0-2026-12-08_12-00-00Z.log'),
+          findsOneWidget,
+        );
+        expect(find.text('Abrir página de download'), findsOneWidget);
+      },
+    );
+  });
+
   testWidgets('versão portátil: sem o botão, com a página de download', (
     tester,
   ) async {
@@ -343,7 +439,10 @@ void main() {
           find.text('A atualização para a versão 9.1.0 não foi concluída'),
           findsOneWidget,
         );
-        expect(find.textContaining('atualizacao-9.1.0.log'), findsOneWidget);
+        expect(
+          find.textContaining('atualizacao-9.1.0-2026-12-08_12-00-00Z.log'),
+          findsOneWidget,
+        );
         await app.tap(find.text('Abrir página de download'));
         expect(opened.single.toString(), contains('/releases'));
       });

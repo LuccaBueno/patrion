@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -32,15 +33,22 @@ class UpdateFailure implements Exception {
   String toString() => message;
 }
 
-/// Pedido de cancelamento de um download.
+/// Pedido de cancelamento: do download, do backup ou do início do
+/// instalador.
 class UpdateCancel {
   bool cancelled = false;
+  final _done = Completer<void>();
 
   /// Definido por quem baixa, para interromper a conexão.
   void Function()? onCancel;
 
+  /// Completa quando [cancel] é chamado.
+  Future<void> get whenCancelled => _done.future;
+
   void cancel() {
+    if (cancelled) return;
     cancelled = true;
+    _done.complete();
     onCancel?.call();
   }
 }
@@ -59,11 +67,27 @@ abstract interface class UpdateDownloads {
   });
 }
 
-/// Inicia o instalador sem esperar por ele.
-typedef InstallerStart = Future<void> Function(
+/// Inicia o instalador sem esperar por ele; devolve o PID.
+typedef InstallerStart = Future<int> Function(
   String installer,
   List<String> arguments,
 );
+
+/// Encerra o instalador e os processos que ele abriu.
+typedef InstallerStop = Future<void> Function(int pid);
+
+/// Etapas de [UpdateInstaller.install].
+enum UpdateStep { backup, starting }
+
+/// Instalador em execução, esperando o app fechar.
+class StartedInstaller {
+  const StartedInstaller({required this.pid, required this.log});
+
+  final int pid;
+
+  /// Log do instalador (`/LOG=`), na pasta de logs do app.
+  final String log;
+}
 
 /// Instalador baixado e conferido, pronto para rodar.
 class PreparedUpdate {
@@ -108,7 +132,8 @@ class UpdateOutcome {
 ///    algo falhar, apaga o que baixou e nada é instalado.
 /// 2. [install] confere o arquivo de novo, faz o backup, grava o pedido e
 ///    inicia o instalador em modo silencioso; ele espera o app fechar,
-///    instala e reabre o app.
+///    instala e reabre o app. Cada etapa tem tempo-limite e pode ser
+///    cancelada ([abort] encerra um instalador já iniciado; D-83).
 /// 3. Na abertura seguinte, [takeOutcome] diz se a versão mudou.
 ///
 /// Só baixa de `https://github.com/<repositório>/releases/download/…`.
@@ -123,7 +148,10 @@ class UpdateInstaller {
     required this.cacheDir,
     required this.logsDir,
     required this.relaunchArguments,
+    required this._stopInstaller,
     this._clock = const Clock(),
+    this.backupTimeout = const Duration(minutes: 3),
+    this.startTimeout = const Duration(seconds: 30),
   });
 
   static const pendingKey = 'updates.pending';
@@ -146,7 +174,14 @@ class UpdateInstaller {
   final DeviceSettingsRepository _settings;
   final Version _current;
   final InstallerStart _startInstaller;
+  final InstallerStop _stopInstaller;
   final Future<void> Function() _backup;
+
+  /// Tempo máximo do backup antes de instalar.
+  final Duration backupTimeout;
+
+  /// Tempo máximo para o Windows abrir o instalador.
+  final Duration startTimeout;
   final Clock _clock;
 
   /// Repositório no formato `dono/nome`: o único lugar de onde baixa.
@@ -268,10 +303,15 @@ class UpdateInstaller {
   static Future<String> hashOf(String path) async =>
       (await sha256.bind(File(path).openRead()).first).toString();
 
-  /// Faz o backup e inicia o instalador, que reabre o app no fim (tenha
-  /// instalado ou não). Depois disto, o app precisa fechar. Lança
-  /// [UpdateFailure] com o app ainda inteiro.
-  Future<void> install(PreparedUpdate update) async {
+  /// Faz o backup e inicia o instalador, que espera o app fechar e o reabre
+  /// no fim (tenha instalado ou não). Depois disto, o app precisa fechar.
+  /// Lança [UpdateFailure] com o app ainda inteiro; com [cancel], o tipo
+  /// [UpdateFailureKind.cancelled] (o instalador, se abriu, é encerrado).
+  Future<StartedInstaller> install(
+    PreparedUpdate update, {
+    UpdateCancel? cancel,
+    void Function(UpdateStep step)? onStep,
+  }) async {
     final file = File(update.installer);
     if (!file.existsSync() || await hashOf(file.path) != update.sha256) {
       throw const UpdateFailure(
@@ -279,8 +319,22 @@ class UpdateInstaller {
         'O instalador mudou depois do download. Nada foi instalado.',
       );
     }
+    if (cancel?.cancelled ?? false) throw _installCancelled;
+
+    onStep?.call(UpdateStep.backup);
     try {
-      await _backup();
+      await _limited(
+        _backup(),
+        backupTimeout,
+        cancel,
+        UpdateFailure(
+          UpdateFailureKind.install,
+          'O backup não terminou em ${_describe(backupTimeout)}. Nada foi '
+          'instalado; sua versão continua funcionando.',
+        ),
+      );
+    } on UpdateFailure {
+      rethrow;
     } on Object {
       throw const UpdateFailure(
         UpdateFailureKind.install,
@@ -288,8 +342,10 @@ class UpdateInstaller {
         'instalado.',
       );
     }
+
+    onStep?.call(UpdateStep.starting);
     final version = update.release.version;
-    final log = p.join(logsDir, 'atualizacao-$version.log');
+    final log = p.join(logsDir, logName(version, _clock.now()));
     await _settings.put(
       pendingKey,
       jsonEncode({
@@ -300,20 +356,95 @@ class UpdateInstaller {
         'at': formatInstant(_clock.now()),
       }),
     );
+    final starting = _startInstaller(file.path, [
+      ...silentArguments,
+      '/LOG=$log',
+      ...relaunchArguments,
+    ]);
+    final int pid;
     try {
-      await _startInstaller(file.path, [
-        ...silentArguments,
-        '/LOG=$log',
-        ...relaunchArguments,
-      ]);
-    } on Object {
+      pid = await _limited(
+        starting,
+        startTimeout,
+        cancel,
+        UpdateFailure(
+          UpdateFailureKind.install,
+          'O instalador não abriu em ${_describe(startTimeout)}. Nada foi '
+          'instalado; sua versão continua funcionando.',
+        ),
+      );
+    } on Object catch (error) {
+      // Se ele abrir depois do tempo ou do cancelamento, é encerrado.
+      unawaited(starting.then(_stopQuietly, onError: (Object _) {}));
       await _settings.put(pendingKey, 'null');
-      throw const UpdateFailure(
+      if (error is UpdateFailure) rethrow;
+      throw UpdateFailure(
         UpdateFailureKind.install,
-        'Não foi possível iniciar o instalador. Sua versão continua '
+        'Não foi possível iniciar o instalador ($error). Sua versão continua '
         'funcionando.',
       );
     }
+    return StartedInstaller(pid: pid, log: log);
+  }
+
+  /// Desiste de um instalador já iniciado (ele ainda espera o app fechar):
+  /// encerra o processo e apaga o pedido.
+  Future<void> abort(StartedInstaller started) async {
+    await _stopQuietly(started.pid);
+    await _settings.put(pendingKey, 'null');
+  }
+
+  Future<void> _stopQuietly(int pid) async {
+    try {
+      await _stopInstaller(pid).timeout(const Duration(seconds: 15));
+    } on Object {
+      // Sem o app fechar, o instalador desiste sozinho (patrion.iss).
+    }
+  }
+
+  /// [work] com tempo-limite e cancelamento. O trabalho em si não é
+  /// interrompido: o resultado dele só deixa de importar.
+  static Future<T> _limited<T>(
+    Future<T> work,
+    Duration limit,
+    UpdateCancel? cancel,
+    UpdateFailure onTimeout,
+  ) {
+    final result = Completer<T>();
+    work.then(
+      (value) {
+        if (!result.isCompleted) result.complete(value);
+      },
+      onError: (Object error, StackTrace stack) {
+        if (!result.isCompleted) result.completeError(error, stack);
+      },
+    );
+    final timer = Timer(limit, () {
+      if (!result.isCompleted) result.completeError(onTimeout);
+    });
+    cancel?.whenCancelled.then((_) {
+      if (!result.isCompleted) result.completeError(_installCancelled);
+    });
+    return result.future.whenComplete(timer.cancel);
+  }
+
+  static String _describe(Duration d) =>
+      d.inSeconds % 60 == 0 && d.inMinutes > 0
+      ? '${d.inMinutes} ${d.inMinutes == 1 ? 'minuto' : 'minutos'}'
+      : '${d.inSeconds} segundos';
+
+  static const _installCancelled = UpdateFailure(
+    UpdateFailureKind.cancelled,
+    'Atualização cancelada. Nada foi instalado.',
+  );
+
+  /// Log do instalador com a versão e o instante (UTC), para uma tentativa
+  /// não apagar o log da anterior.
+  static String logName(Version version, DateTime at) {
+    final t = at.toUtc();
+    String two(int n) => n.toString().padLeft(2, '0');
+    return 'atualizacao-$version-${t.year}-${two(t.month)}-${two(t.day)}_'
+        '${two(t.hour)}-${two(t.minute)}-${two(t.second)}Z.log';
   }
 
   /// Resultado do pedido anterior, uma única vez.

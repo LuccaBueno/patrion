@@ -83,6 +83,34 @@ void main() {
       expect(iss, contains("AppMutexes = '$declared';"));
     });
 
+    test('se o app não fechar, encerra só o processo dele e, se nem assim, '
+        'sai sem instalar e sem "reabrir" (D-83)', () {
+      expect(iss, contains('{param:APPPID|}'));
+      expect(iss, contains('if IsNumber(Pid) then'));
+      // Só o patrion.exe com aquele PID, nunca a árvore (o instalador é
+      // filho do app).
+      expect(iss, contains(r'''{sys}\taskkill.exe'''));
+      expect(
+        iss,
+        contains('''/F /PID ' + Pid + ' /FI "IMAGENAME eq {#AppExe}"'''),
+      );
+      expect(iss, isNot(contains('/T /PID')));
+      // Sem /APPPID (app da 1.9.1 e anteriores): só o patrion.exe que roda
+      // do caminho que vai ser substituído.
+      expect(iss, contains(r'Where-Object { $_.Path -eq '));
+      expect(iss, contains("StringChangeEx(Exe, '''', '''''', True);"));
+      expect(iss, contains('AppStillOpen := True;'));
+      expect(iss, contains('if AppStillOpen then'));
+      // 30 s de espera: o app desiste de fechar em 15 s e avisa.
+      expect(iss, contains('WaitAppTries = 150;'));
+    });
+
+    test('o app passa o próprio PID ao instalador', () {
+      final providers = File('lib/presentation/providers.dart')
+          .readAsStringSync();
+      expect(providers, contains(r"'/APPPID=$pid'"));
+    });
+
     test('a instalação continua por usuário, sem pedir administrador', () {
       expect(iss, contains('PrivilegesRequired=lowest'));
       expect(iss, isNot(contains('PrivilegesRequired=admin')));

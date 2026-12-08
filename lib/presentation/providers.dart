@@ -5,6 +5,7 @@ import 'package:clock/clock.dart';
 import 'package:decimal/decimal.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 import 'package:pub_semver/pub_semver.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -480,8 +481,21 @@ final updateInstallerProvider = Provider<UpdateInstaller>((ref) {
     downloads: GitHubReleaseDownloads(appVersion: env.appVersion),
     settings: ref.watch(deviceSettingsRepositoryProvider),
     current: Version.parse(env.appVersion),
-    startInstaller: (installer, arguments) =>
-        Process.start(installer, arguments, mode: ProcessStartMode.detached),
+    startInstaller: (installer, arguments) async => (await Process.start(
+      installer,
+      arguments,
+      mode: ProcessStartMode.detached,
+    )).pid,
+    // O instalador do Inno abre uma cópia de si numa pasta temporária: /T
+    // encerra as duas.
+    stopInstaller: (pid) => Process.run(
+      p.join(
+        Platform.environment['SystemRoot'] ?? r'C:\Windows',
+        'System32',
+        'taskkill.exe',
+      ),
+      ['/F', '/T', '/PID', '$pid'],
+    ),
     backup: () => backups.createAutomatic(BackupReason.preUpdate),
     repository: AppInfo.releasesRepository,
     cacheDir: env.paths.cacheDir,
@@ -491,11 +505,13 @@ final updateInstallerProvider = Provider<UpdateInstaller>((ref) {
   );
 });
 
-/// Parâmetros para o instalador reabrir este app, com as mesmas pastas
-/// (sobrescrito nos testes).
+/// Parâmetros para o instalador reabrir este app, com as mesmas pastas, e
+/// encerrá-lo se ele não fechar sozinho (`/APPPID`; D-83). Sobrescrito nos
+/// testes.
 final relaunchArgumentsProvider = Provider<List<String>>((ref) {
   final options = LaunchOptions.parse(ref.watch(launchArgumentsProvider));
   return [
+    '/APPPID=$pid',
     '/RELAUNCH=${Platform.resolvedExecutable}',
     if (options.dataDir case final dir?) '/DATADIR=$dir',
     if (options.cacheDir case final dir?) '/CACHEDIR=$dir',
@@ -513,11 +529,20 @@ final selfUpdateAvailableProvider = Provider<bool>(
           .existsSync(),
 );
 
-/// Fecha o banco com segurança e encerra o app (sobrescrito nos testes).
+/// Fecha o arquivo do banco e encerra o processo inteiro: janela, isolates
+/// e conexões (sobrescrito nos testes). O app não tem ícone na bandeja nem
+/// processos filhos; o instalador foi aberto à parte.
+///
+/// `db.close()` não serve aqui: espera as consultas observadas, e as das
+/// telas invisíveis estão pausadas (D-83). Se o arquivo não fechar em 5 s,
+/// encerra do mesmo jeito: o SQLite desfaz o que estiver pela metade na
+/// próxima abertura, e o backup acabou de ser feito.
 final appQuitProvider = Provider<Future<void> Function()>((ref) {
   final db = ref.watch(databaseProvider);
   return () async {
-    await db.close();
+    if (!await db.closeForExit()) {
+      Logger('updates').warning('O banco não fechou em 5 s; encerrando');
+    }
     exit(0);
   };
 });

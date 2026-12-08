@@ -277,16 +277,33 @@ class _UpdateProgress extends ConsumerWidget {
             ),
           ],
         );
-      case UpdatePhase.installing:
+      case UpdatePhase.backingUp ||
+          UpdatePhase.startingInstaller ||
+          UpdatePhase.closing:
+        final (step, text) = switch (task.phase) {
+          UpdatePhase.backingUp => (1, 'Fazendo o backup dos dados'),
+          UpdatePhase.startingInstaller => (2, 'Abrindo o instalador'),
+          _ => (
+            3,
+            'Fechando o Patrion para instalar. Ele reabre sozinho na versão '
+                '${release.version}',
+          ),
+        };
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const LinearProgressIndicator(),
-            const SizedBox(height: 4),
-            Text(
-              'Fazendo o backup e abrindo o instalador. O Patrion fecha e '
-              'reabre sozinho na versão ${release.version}.',
-              style: theme.textTheme.bodySmall,
+            const LinearProgressIndicator(key: Key('update-installing')),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Etapa $step de 3: $text.',
+                    key: const Key('update-step'),
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ),
+                _CancelButton(enabled: task.canCancel),
+              ],
             ),
           ],
         );
@@ -311,18 +328,35 @@ class _UpdateProgress extends ConsumerWidget {
                     style: theme.textTheme.bodySmall,
                   ),
                 ),
-                TextButton(
-                  key: const Key('update-cancel'),
-                  onPressed: () =>
-                      ref.read(updateTaskProvider.notifier).cancel(),
-                  child: const Text('Cancelar'),
-                ),
+                _CancelButton(enabled: task.canCancel),
               ],
             ),
           ],
         );
     }
   }
+}
+
+/// "Cancelar" em todas as etapas. Só fica desabilitado nos segundos em que
+/// o app já está fechando o banco (não há mais como voltar atrás).
+class _CancelButton extends ConsumerWidget {
+  const _CancelButton({required this.enabled});
+
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Tooltip(
+    message: enabled
+        ? 'Desistir: nada é instalado e o Patrion continua nesta versão'
+        : 'O Patrion já está fechando para instalar',
+    child: TextButton(
+      key: const Key('update-cancel'),
+      onPressed: enabled
+          ? () => ref.read(updateTaskProvider.notifier).cancel()
+          : null,
+      child: const Text('Cancelar'),
+    ),
+  );
 }
 
 /// Seção "Atualizações" das Configurações.

@@ -67,6 +67,25 @@ class AppDatabase extends _$AppDatabase {
   /// Banco em memória, para testes.
   factory AppDatabase.memory() => AppDatabase(NativeDatabase.memory());
 
+  /// Fecha só a conexão com o SQLite, para o app encerrar em seguida
+  /// (atualização pelo app; DECISIONS D-83). Devolve `false` se não fechou
+  /// em [timeout] ou falhou; quem chama encerra o processo do mesmo jeito.
+  ///
+  /// Não usa [close]: ele fecha antes cada consulta observada e espera os
+  /// ouvintes receberem o fim, o que nunca acontece com uma assinatura
+  /// pausada (o Riverpod pausa as das telas que não estão visíveis). Foi o
+  /// que deixou o "Atualizar agora" da 1.9.0 parado em "fechando".
+  Future<bool> closeForExit({
+    Duration timeout = const Duration(seconds: 5),
+  }) async {
+    try {
+      await executor.close().timeout(timeout);
+      return true;
+    } on Object {
+      return false;
+    }
+  }
+
   /// Versão atual do schema. Também é lida antes de abrir o banco, para
   /// decidir se é preciso o backup anterior à migração (SPEC §11).
   static const latestSchemaVersion = 5;

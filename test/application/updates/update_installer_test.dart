@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -74,23 +75,38 @@ void main() {
   late List<List<String>> started;
   Object? startError;
   Object? backupError;
+  late List<int> stopped;
+
+  /// Seguram o backup e o início do instalador (tempo-limite e cancelar).
+  Completer<void>? backupGate;
+  Completer<void>? startGate;
 
   String cache() => p.join(dir.path, 'cache');
   String updates() => p.join(cache(), 'updates');
 
-  UpdateInstaller installer({String current = '1.0.0'}) => UpdateInstaller(
+  UpdateInstaller installer({
+    String current = '1.0.0',
+    Duration backupTimeout = const Duration(minutes: 3),
+    Duration startTimeout = const Duration(seconds: 30),
+  }) => UpdateInstaller(
     downloads: release,
     settings: settings,
     current: Version.parse(current),
     startInstaller: (path, arguments) async {
+      await startGate?.future;
       if (startError != null) throw startError!;
       events.add('instalador');
       started.add([path, ...arguments]);
+      return 4242;
     },
+    stopInstaller: (pid) async => stopped.add(pid),
     backup: () async {
+      await backupGate?.future;
       if (backupError != null) throw backupError!;
       events.add('backup');
     },
+    backupTimeout: backupTimeout,
+    startTimeout: startTimeout,
     repository: 'dono/patrion',
     cacheDir: cache(),
     logsDir: p.join(dir.path, 'logs'),
@@ -118,6 +134,9 @@ void main() {
     started = [];
     startError = null;
     backupError = null;
+    stopped = [];
+    backupGate = null;
+    startGate = null;
   });
 
   tearDown(() async {
@@ -267,9 +286,18 @@ void main() {
         publish();
         final i = installer();
         final u = await i.prepare(_info('2.0.0'));
-        await i.install(u);
+        final steps = <UpdateStep>[];
+        final run = await i.install(u, onStep: steps.add);
+        expect(steps, [UpdateStep.backup, UpdateStep.starting]);
         expect(events, ['backup', 'instalador']);
-        final log = p.join(dir.path, 'logs', 'atualizacao-2.0.0.log');
+        expect(run.pid, 4242);
+        // Nome com o instante: uma tentativa não apaga o log da anterior.
+        final log = p.join(
+          dir.path,
+          'logs',
+          'atualizacao-2.0.0-2026-12-08_12-00-00Z.log',
+        );
+        expect(run.log, log);
         expect(started.single, [
           u.installer,
           '/VERYSILENT',
@@ -310,6 +338,75 @@ void main() {
       expect(await settings.get(UpdateInstaller.pendingKey), isNull);
     });
 
+    test('backup que não termina: para no tempo-limite, com a mensagem, e '
+        'não abre o instalador', () async {
+      publish();
+      backupGate = Completer<void>();
+      final i = installer(backupTimeout: const Duration(milliseconds: 50));
+      final u = await i.prepare(_info('2.0.0'));
+      await expectLater(
+        i.install(u),
+        throwsA(
+          isA<UpdateFailure>().having(
+            (e) => e.message,
+            'message',
+            contains('O backup não terminou'),
+          ),
+        ),
+      );
+      backupGate!.complete();
+      await Future<void>.delayed(Duration.zero);
+      expect(started, isEmpty);
+      expect(await settings.get(UpdateInstaller.pendingKey), isNull);
+    });
+
+    test('cancelar durante o backup: nada abre nem fica pendente', () async {
+      publish();
+      backupGate = Completer<void>();
+      final cancel = UpdateCancel();
+      final i = installer();
+      final u = await i.prepare(_info('2.0.0'));
+      final run = i.install(u, cancel: cancel);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      cancel.cancel();
+      await expectLater(run, failsWith(UpdateFailureKind.cancelled));
+      backupGate!.complete();
+      await Future<void>.delayed(Duration.zero);
+      expect(started, isEmpty);
+      expect(await settings.get(UpdateInstaller.pendingKey), isNull);
+    });
+
+    test('instalador que demora a abrir: tempo-limite, desfaz o pedido e o '
+        'encerra se ele abrir depois', () async {
+      publish();
+      startGate = Completer<void>();
+      final i = installer(startTimeout: const Duration(milliseconds: 50));
+      final u = await i.prepare(_info('2.0.0'));
+      await expectLater(
+        i.install(u),
+        throwsA(
+          isA<UpdateFailure>().having(
+            (e) => e.message,
+            'message',
+            contains('O instalador não abriu'),
+          ),
+        ),
+      );
+      expect(await i.takeOutcome(), isNull);
+      startGate!.complete();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(stopped, [4242]);
+    });
+
+    test('abort encerra o instalador aberto e apaga o pedido', () async {
+      publish();
+      final i = installer();
+      final run = await i.install(await i.prepare(_info('2.0.0')));
+      await i.abort(run);
+      expect(stopped, [4242]);
+      expect(await i.takeOutcome(), isNull);
+    });
+
     test('instalador que não inicia desfaz o pedido', () async {
       publish();
       startError = const ProcessException('x', []);
@@ -343,7 +440,7 @@ void main() {
       final o = await installer().takeOutcome();
       expect(o!.updated, isFalse);
       expect(o.from, Version.parse('1.0.0'));
-      expect(o.log, endsWith('atualizacao-2.0.0.log'));
+      expect(o.log, endsWith('atualizacao-2.0.0-2026-12-08_12-00-00Z.log'));
     });
 
     test('sem pedido, nada a mostrar', () async {

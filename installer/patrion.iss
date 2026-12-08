@@ -114,7 +114,13 @@ Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags
 [Code]
 const
   AppMutexes = 'PatrionAppMutex,Global\PatrionAppMutex';
-  WaitAppTries = 300; // 60 segundos, de 200 em 200 ms
+  WaitAppTries = 150; // 30 segundos, de 200 em 200 ms
+  WaitKillTries = 50; // mais 10 segundos depois de encerrar o processo
+
+var
+  // O app não fechou nem encerrado: não instala nem "reabre" (ele já está
+  // aberto).
+  AppStillOpen: Boolean;
 
 function HasParam(const Name: String): Boolean;
 var
@@ -126,24 +132,83 @@ begin
       Result := True;
 end;
 
-// Atualização pelo app ("Atualizar agora", /WAITAPP; DECISIONS D-80): o app
-// faz o backup, inicia este instalador em modo silencioso e fecha o banco e
-// a janela. Sem esta espera, o instalador encontraria o mutex do app ainda
-// aberto e sairia com erro.
+function IsNumber(const S: String): Boolean;
+var
+  I: Integer;
+begin
+  Result := Length(S) > 0;
+  for I := 1 to Length(S) do
+    if (S[I] < '0') or (S[I] > '9') then
+      Result := False;
+end;
+
+// Espera o mutex do app sumir; devolve quantas vezes esperou.
+function WaitAppClosed(MaxTries: Integer): Integer;
+begin
+  Result := 0;
+  while CheckForMutexes(AppMutexes) and (Result < MaxTries) do
+  begin
+    Sleep(200);
+    Result := Result + 1;
+  end;
+end;
+
+// Atualização pelo app ("Atualizar agora", /WAITAPP; DECISIONS D-80 e
+// D-83): o app faz o backup, inicia este instalador em modo silencioso e
+// fecha o banco e a janela. Sem esta espera, o instalador encontraria o
+// mutex do app ainda aberto e sairia com erro.
+//
+// Se o app não fechar em 30 s, encerra o processo dele: pelo /APPPID= (só se
+// for o patrion.exe) ou, sem ele (o app da 1.9.1 e anteriores não passa o
+// PID), o patrion.exe que roda do mesmo caminho do /RELAUNCH=, que é o
+// arquivo que esta instalação vai substituir. Se nem assim fechar, sai sem
+// instalar nada e registra o motivo no log (/LOG=, na pasta de logs do app).
 function InitializeSetup(): Boolean;
 var
-  Tries: Integer;
+  Pid, Exe: String;
+  Code: Integer;
 begin
   Result := True;
-  if HasParam('/WAITAPP') then
+  AppStillOpen := False;
+  if not HasParam('/WAITAPP') then
+    Exit;
+  Log('Esperou o app fechar por ' + IntToStr(WaitAppClosed(WaitAppTries) * 200) + ' ms');
+  if not CheckForMutexes(AppMutexes) then
+    Exit;
+  Pid := ExpandConstant('{param:APPPID|}');
+  Exe := ExpandConstant('{param:RELAUNCH|}');
+  if IsNumber(Pid) then
   begin
-    Tries := 0;
-    while CheckForMutexes(AppMutexes) and (Tries < WaitAppTries) do
-    begin
-      Sleep(200);
-      Tries := Tries + 1;
-    end;
-    Log('Esperou o app fechar por ' + IntToStr(Tries * 200) + ' ms');
+    Log('O app não fechou sozinho; encerrando o processo ' + Pid);
+    if Exec(ExpandConstant('{sys}\taskkill.exe'),
+      '/F /PID ' + Pid + ' /FI "IMAGENAME eq {#AppExe}"', '', SW_HIDE,
+      ewWaitUntilTerminated, Code) then
+      Log('taskkill terminou com o código ' + IntToStr(Code))
+    else
+      Log('taskkill não rodou: ' + SysErrorMessage(Code));
+  end
+  else if Exe <> '' then
+  begin
+    Log('O app não fechou sozinho; encerrando o ' + Exe);
+    // Aspas simples do caminho dobradas para o PowerShell.
+    StringChangeEx(Exe, '''', '''''', True);
+    if Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
+      '-NoProfile -NonInteractive -Command "Get-Process -Name patrion ' +
+      '-ErrorAction SilentlyContinue | Where-Object { $_.Path -eq ''' + Exe +
+      ''' } | Stop-Process -Force"', '', SW_HIDE, ewWaitUntilTerminated,
+      Code) then
+      Log('PowerShell terminou com o código ' + IntToStr(Code))
+    else
+      Log('PowerShell não rodou: ' + SysErrorMessage(Code));
+  end
+  else
+    Log('Sem /APPPID nem /RELAUNCH: não há processo para encerrar');
+  Log('Esperou mais ' + IntToStr(WaitAppClosed(WaitKillTries) * 200) + ' ms');
+  if CheckForMutexes(AppMutexes) then
+  begin
+    Log('O app continua aberto: atualização cancelada, nada foi instalado');
+    AppStillOpen := True;
+    Result := False;
   end;
 end;
 
@@ -158,6 +223,11 @@ begin
   Exe := ExpandConstant('{param:RELAUNCH|}');
   if Exe = '' then
     Exit;
+  if AppStillOpen then
+  begin
+    Log('Não reabre: o app continua aberto');
+    Exit;
+  end;
   if not FileExists(Exe) then
     Exe := ExpandConstant('{app}\{#AppExe}');
   Args := '';
