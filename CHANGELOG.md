@@ -4,8 +4,14 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 
 ## [Não lançado]
 
+## [1.9.0] - 2026-12-08
+
+Imposto de renda (declaração anual, apuração mensal e DARF) e atualização do app com um clique.
+
 ### Adicionado
 
+- **Atualizar agora**, em Configurações > Sobre e no aviso de versão nova do Início: o app baixa o instalador da página de Releases do Patrion no GitHub (com o progresso e a opção de cancelar), confere o SHA-256 com o `SHA256SUMS.txt` da mesma versão, faz um backup dos dados, fecha com segurança, instala em modo silencioso (só para o seu usuário, sem pedir administrador) e reabre sozinho. Na primeira abertura depois de atualizar, aparece "Atualizado para a versão X" com as novidades. Se algo falhar (sem internet, download incompleto ou arquivo que não confere), nada é instalado, a versão atual continua funcionando e a tela oferece "Abrir página de download". A versão portátil continua se atualizando pela página de download.
+- As notas da versão aparecem formatadas (títulos, listas e negrito), sem os sinais do Markdown.
 - Tela **Imposto (IR)**, um auxílio ao preenchimento da declaração anual a partir da apuração por CPF, com o aviso fixo "Confira com o informe da corretora e com a Receita". Ela não substitui o contador nem o programa da Receita.
   - **Bens e Direitos** em 31/12: grupo e código do programa da Receita, CNPJ da emissora, do fundo ou da custodiante (você informa uma vez e ele vale nos dois PCs), código de negociação, discriminação pronta para copiar (quantidade, ativo, corretoras e custo médio) e a situação em 31/12 do ano anterior e do ano escolhido, pelo custo de aquisição.
   - **Rendimentos** por fonte pagadora: dividendos e rendimentos de FII (isentos) e JCP (tributação exclusiva), com bruto, imposto retido e líquido, a partir dos proventos lançados.
@@ -18,6 +24,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
   - Campo "Tipo de ETF" (renda variável ou renda fixa) no cadastro do ativo: o ETF de renda variável vai para o código 07.06 e o de renda fixa para o 07.08, que também fica fora da renda variável.
   - Bens e rendimentos no exterior em reais, convertidos pela PTAX de venda do Banco Central na data de cada compra, venda ou recebimento, com o valor em US$ ao lado. Se faltar a cotação de alguma data, o botão "Baixar PTAX" busca o período no Banco Central.
   - Anos de 2025 (regras conferidas no programa IRPF2026 e no "Perguntas e Respostas IRPF 2026") e 2026 (códigos provisórios até a Receita publicar o programa de 2027, com o aviso do JCP a 17,5% e da retenção sobre dividendos acima de R$ 50 mil no mês).
+
+### Corrigido
+
+- O aviso de versão nova oferecia a 1.7.1 a quem tinha a 1.7.0, em vez da 1.8.0: o app seguia a Release marcada como "mais recente" no GitHub, que é a publicada por último (a 1.7.1 foi publicada depois da 1.8.0). Agora o app compara as versões pelo número (SemVer) e oferece sempre a maior versão publicada.
 
 ## [1.8.0] - 2026-12-06
 
@@ -361,6 +371,6 @@ Primeira versão utilizável: carteira real, motor financeiro, backup e sincroni
 ### Problemas conhecidos
 
 - O instalador e o app não são assinados digitalmente: o Windows SmartScreen mostra um aviso na primeira execução ("Mais informações" > "Executar assim mesmo").
-- Não há atualização automática: o verificador avisa e abre a página da versão; o instalador é baixado e executado à mão.
+- A atualização pelo app confere o SHA-256 publicado na própria Release: isso detecta um download corrompido ou incompleto, mas não protege contra uma Release adulterada por quem controlar a conta do GitHub (não há assinatura própria; DECISIONS D-80).
 - O desbloqueio pelo Windows Hello ainda não foi testado num computador com o Hello configurado.
 - Se outro programa já tiver sido escolhido no Windows para abrir arquivos `.invsave`, o Windows mantém essa escolha; use "Abrir com" > Patrion.
