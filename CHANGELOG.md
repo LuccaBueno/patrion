@@ -4,6 +4,20 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 
 ## [Não lançado]
 
+## [1.9.3] - 2026-12-08
+
+Atualização que conclui sozinha e página de apresentação.
+
+### Corrigido
+
+- **Atualizar agora** conclui sem nenhuma ação sua: o Patrion fecha, a janela do instalador aparece com a barra de progresso e o app reabre sozinho na versão nova, **na frente** das outras janelas. Antes, o instalador trabalhava sem janela e a janela reaberta podia ficar atrás das outras, parecendo que nada tinha acontecido. Vale a partir da atualização para a 1.9.3.
+- A etapa "Fechando o Patrion" avisa que o instalador vai aparecer e que o app reabre sozinho em alguns segundos.
+
+### Adicionado
+
+- Página de apresentação e download: https://luccabueno.github.io/patrion/ (capturas de tela só com dados fictícios).
+- README com a lista de funcionalidades e as capturas.
+
 ## [1.9.2] - 2026-12-08
 
 Correção do "Atualizar agora".
