@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:decimal/decimal.dart';
 
 import '../../domain/portfolio/entities.dart';
+import '../../domain/tax/monthly_tax.dart';
 import '../../domain/tax/cnpj.dart';
 import '../../domain/tax/irpf_report.dart';
 
@@ -25,9 +26,17 @@ class ExportTable {
 /// exportar. Os nomes vêm do retrato da carteira; os valores, de
 /// [TaxText] (sem o "olho" de ocultar valores).
 class IrpfExport {
-  IrpfExport(this.report, {required this.assets, required this.accountName});
+  IrpfExport(
+    this.report, {
+    required this.assets,
+    required this.accountName,
+    this.ledger,
+  });
 
   final IrpfAnnualReport report;
+
+  /// Apuração mensal (parte B), para o IRRF do ano; nula sem ela.
+  final TaxLedgerMonthly? ledger;
   final Map<String, Asset> assets;
 
   /// Nome da instituição da conta.
@@ -106,6 +115,15 @@ class IrpfExport {
 
   static String monthLabel(int month, int year) =>
       '${month.toString().padLeft(2, '0')}/$year';
+
+  /// Texto do IRRF do ano para copiar.
+  static String irrfText(IrrfYear y) => [
+    'IRRF (dedo-duro) de ${y.year}: ${TaxText.money(y.total, 'BRL')}',
+    'Compensado nos DARFs do ano: ${TaxText.money(y.used, 'BRL')}',
+    'Não compensado até dezembro: ${TaxText.money(y.leftover, 'BRL')}',
+    for (final (m, v, _) in y.months)
+      '${monthLabel(m, y.year)}: ${TaxText.money(v, 'BRL')}',
+  ].join('\n');
 
   List<ExportTable> tables() => [
     ExportTable(
@@ -201,6 +219,23 @@ class IrpfExport {
         ],
       ],
     ),
+    if (ledger case final l?)
+      if (IrrfYear.of(l, _year) case final y when y.total > Decimal.zero)
+        ExportTable(
+          'IRRF (dedo-duro) de $_year para a declaração',
+          ['Mês', 'IRRF', 'Origem'],
+          [
+            for (final (m, v, estimate) in y.months)
+              [
+                monthLabel(m, _year),
+                TaxText.amount(v),
+                estimate ? 'Calculado' : 'Lançado',
+              ],
+            ['Total do ano', TaxText.amount(y.total), ''],
+            ['Compensado nos DARFs', TaxText.amount(y.used), ''],
+            ['Não compensado até dezembro', TaxText.amount(y.leftover), ''],
+          ],
+        ),
     ExportTable(
       'Renda variável por mês em $_year',
       ['Mês', 'Categoria', 'Moeda', 'Vendas', 'Resultado', 'Resultados'],

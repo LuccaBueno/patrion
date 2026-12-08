@@ -160,6 +160,10 @@ class IrpfRules {
   final Decimal swingWithholdingRate;
   final Decimal dayTradeWithholdingRate;
 
+  /// Retenção igual ou menor que este valor é dispensada (por nota: dia e
+  /// corretora; IN RFB 1.585/2015, art. 63; D-82).
+  Decimal get withholdingMinimum => Decimal.one;
+
   /// Código do DARF de renda variável (ganhos em bolsa).
   final String darfCode;
 

@@ -134,7 +134,8 @@ class _TaxScreenState extends ConsumerState<TaxScreen> {
     required bool pdf,
   }) async {
     final messenger = ScaffoldMessenger.of(context);
-    final export = exportOf(report, snap);
+    final ledger = await ref.read(taxMonthlyProvider(report.year).future);
+    final export = exportOf(report, snap, ledger: ledger);
     try {
       final bytes = pdf
           ? await IrpfPdf.build(
@@ -163,13 +164,17 @@ class _TaxScreenState extends ConsumerState<TaxScreen> {
 }
 
 /// Textos e tabelas do relatório com os nomes do retrato.
-IrpfExport exportOf(IrpfAnnualReport report, PortfolioSnapshot snap) =>
-    IrpfExport(
-      report,
-      assets: snap.assets,
-      accountName: (id) =>
-          snap.institutionOfAccount(id)?.name ?? snap.accountLabel(id),
-    );
+IrpfExport exportOf(
+  IrpfAnnualReport report,
+  PortfolioSnapshot snap, {
+  TaxLedgerMonthly? ledger,
+}) => IrpfExport(
+  report,
+  ledger: ledger,
+  assets: snap.assets,
+  accountName: (id) =>
+      snap.institutionOfAccount(id)?.name ?? snap.accountLabel(id),
+);
 
 class _Disclaimer extends StatelessWidget {
   const _Disclaimer();
@@ -738,6 +743,24 @@ class _TaxSettingsDialogState extends ConsumerState<TaxSettingsDialog> {
   late TaxSettings _settings =
       ref.read(taxSettingsProvider).value ?? const TaxSettings();
   bool _saving = false;
+  late final Set<String> _countries = {..._settings.creditCountries};
+
+  /// Países mais comuns para quem investe lá fora; os já marcados também
+  /// aparecem.
+  static const _knownCountries = {
+    'US': 'Estados Unidos',
+    'IE': 'Irlanda',
+    'GB': 'Reino Unido',
+    'CA': 'Canadá',
+    'DE': 'Alemanha',
+    'FR': 'França',
+    'NL': 'Países Baixos',
+    'LU': 'Luxemburgo',
+    'CH': 'Suíça',
+    'ES': 'Espanha',
+    'PT': 'Portugal',
+    'JP': 'Japão',
+  };
   late final _losses = {
     for (final b in TaxBucket.values)
       b: TextEditingController(
@@ -767,7 +790,9 @@ class _TaxSettingsDialogState extends ConsumerState<TaxSettingsDialog> {
     setState(() => _saving = true);
     await ref
         .read(taxSettingsPreferencesProvider)
-        .save(_settings.copyWith(priorLosses: losses));
+        .save(
+          _settings.copyWith(priorLosses: losses, creditCountries: _countries),
+        );
     if (mounted) Navigator.pop(context);
   }
 
@@ -820,6 +845,39 @@ class _TaxSettingsDialogState extends ConsumerState<TaxSettingsDialog> {
                   controller: _losses[b],
                   decoration: InputDecoration(labelText: b.label),
                 ),
+              const Divider(height: 32),
+              Text(
+                'Exterior: países com acordo ou reciprocidade',
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              Text(
+                'O imposto pago lá fora só é deduzido no ajuste anual se o '
+                'país tiver acordo para evitar a dupla tributação com o '
+                'Brasil ou reciprocidade (Lei 14.754/2023, art. 4º). Os EUA '
+                'vêm marcados (reciprocidade, Ato Declaratório SRF nº '
+                '28/2000). Marque outros só depois de conferir na Receita.',
+                style: muted,
+              ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  for (final MapEntry(key: code, value: name) in {
+                    ..._knownCountries,
+                    for (final c in _countries)
+                      if (!_knownCountries.containsKey(c)) c: c,
+                  }.entries)
+                    FilterChip(
+                      key: Key('tax-credit-country-$code'),
+                      label: Text('$name ($code)'),
+                      selected: _countries.contains(code),
+                      onSelected: (v) => setState(
+                        () =>
+                            v ? _countries.add(code) : _countries.remove(code),
+                      ),
+                    ),
+                ],
+              ),
             ],
           ),
         ),
@@ -1053,14 +1111,101 @@ class _IncomeSection extends ConsumerWidget {
 
 // -- Renda variável -----------------------------------------------------------
 
-class _VariableTab extends StatelessWidget {
+/// IRRF ("dedo-duro") do ano para a declaração: o de cada mês e o saldo
+/// não compensado até dezembro (D-82).
+class _IrrfCard extends StatelessWidget {
+  const _IrrfCard({required this.ledger, required this.year});
+
+  final TaxLedgerMonthly ledger;
+  final int year;
+
+  @override
+  Widget build(BuildContext context) {
+    final summary = IrrfYear.of(ledger, year);
+    if (summary.total == Decimal.zero) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Card(
+        key: const Key('tax-irrf-annual'),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'IRRF ("dedo-duro") não compensado até dezembro',
+                          style: muted,
+                        ),
+                        Text(
+                          Fmt.money(summary.leftover, 'BRL'),
+                          key: const Key('tax-irrf-annual-leftover'),
+                          style: theme.textTheme.headlineSmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                  _CopyButton(
+                    key: const Key('tax-copy-irrf'),
+                    text: IrpfExport.irrfText(summary),
+                  ),
+                ],
+              ),
+              Text(
+                'IRRF de $year: ${Fmt.money(summary.total, 'BRL')}; '
+                'descontado dos DARFs no ano: '
+                '${Fmt.money(summary.used, 'BRL')}. Na ficha Renda Variável, '
+                'informe o IRRF de cada mês (tabela abaixo) no campo do '
+                'imposto retido na fonte (Lei 11.033/2004) de operações '
+                'comuns, day trade ou FII. O programa da Receita leva o '
+                'saldo não compensado para o imposto pago, que reduz o '
+                'imposto a pagar ou aumenta a restituição. Ele não passa '
+                'para o ano seguinte. Confira com o informe da corretora.',
+                style: muted,
+              ),
+              const SizedBox(height: 4),
+              Wrap(
+                spacing: 16,
+                children: [
+                  for (final (month, v, estimate) in summary.months)
+                    Text(
+                      '${IrpfExport.monthLabel(month, year)}: '
+                      '${Fmt.money(v, 'BRL')}${estimate ? ' *' : ''}',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                ],
+              ),
+              if (summary.months.any((m) => m.$3))
+                Text(
+                  '* Calculado pelas regras (sem retenção lançada no mês).',
+                  style: muted,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _VariableTab extends ConsumerWidget {
   const _VariableTab({required this.report, required this.export});
 
   final IrpfAnnualReport report;
   final IrpfExport export;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ledger = ref.watch(taxMonthlyProvider(report.year)).value;
     final theme = Theme.of(context);
     final muted = theme.textTheme.bodySmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
@@ -1110,6 +1255,7 @@ class _VariableTab extends StatelessWidget {
             ),
           ),
         ),
+        if (ledger != null) _IrrfCard(ledger: ledger, year: report.year),
         const SizedBox(height: 12),
         Text('Ações por mês', style: theme.textTheme.titleMedium),
         const SizedBox(height: 4),
@@ -1163,7 +1309,7 @@ class _VariableTab extends StatelessWidget {
         Text(
           'Vendas pelo valor bruto e resultado pelo custo médio por CPF. '
           'Cada categoria tem a sua regra; a apuração mensal, a compensação '
-          'de prejuízos e o DARF ficam para a próxima etapa.',
+          'de prejuízos e o DARF estão na aba "Apuração mensal e DARF".',
           style: muted,
         ),
         const SizedBox(height: 4),

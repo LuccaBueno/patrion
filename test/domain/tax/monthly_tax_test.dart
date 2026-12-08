@@ -12,7 +12,7 @@ import 'package:patrion/domain/tax/monthly_tax.dart';
 import 'package:patrion/domain/tax/tax_settings.dart';
 
 import 'irpf_report_test.dart'
-    show accA, accounts, assets, d, institutions, op, resetSeq;
+    show accA, accB, accounts, assets, d, institutions, op, resetSeq;
 
 /// Apuração mensal e DARF, cripto e exterior (IR parte B; D-78; FORMULAS
 /// §20). Dados fictícios, datas fixas.
@@ -318,5 +318,187 @@ void main() {
     // Agosto/2025 vence em setembro: 30/09 (terça).
     expect(TaxLedgerMonthly.dueDate(2025, 8, cal), LocalDate(2025, 9, 30));
     expect(accA, isNotEmpty);
+  });
+
+  group('ajustes do IR (D-82)', () {
+    test('IRRF de 0,005%: o mínimo de R\$ 1,00 vale por nota (dia e '
+        'corretora), não por venda', () {
+      final l = ledger([
+        op(OperationType.buy, '2024-01-02', qty: '10000', price: '10'),
+        op(
+          OperationType.buy,
+          '2024-01-02',
+          account: accB,
+          qty: '5000',
+          price: '10',
+        ),
+        // Jan: duas vendas de 12.000 na mesma nota (0,60 + 0,60 = 1,20).
+        op(OperationType.sell, '2025-01-10', qty: '1200', price: '10'),
+        op(OperationType.sell, '2025-01-10', qty: '1200', price: '10'),
+        // Fev: 12.000 em dois dias diferentes: 0,60 por nota, dispensado.
+        op(OperationType.sell, '2025-02-10', qty: '1200', price: '10'),
+        op(OperationType.sell, '2025-02-11', qty: '1200', price: '10'),
+        // Mar: 12.000 em cada corretora no mesmo dia: duas notas de 0,60.
+        op(OperationType.sell, '2025-03-10', qty: '1200', price: '10'),
+        op(
+          OperationType.sell,
+          '2025-03-10',
+          account: accB,
+          qty: '1200',
+          price: '10',
+        ),
+      ]);
+      expect(month(l, 2025, 1).irrfEstimated, d('1.2'));
+      expect(month(l, 2025, 2).irrfEstimated, Decimal.zero);
+      expect(month(l, 2025, 3).irrfEstimated, Decimal.zero);
+    });
+
+    test('isenção de R\$ 20 mil só para ações: ETF, BDR e FII não contam no '
+        'limite nem ficam isentos', () {
+      final l = ledger([
+        op(OperationType.buy, '2024-01-02', qty: '1000', price: '10'),
+        for (final a in ['etf1', 'bdr1', 'fii1'])
+          op(
+            OperationType.buy,
+            '2024-01-02',
+            asset: a,
+            qty: '1000',
+            price: '10',
+          ),
+        // Jun: ETF, BDR e FII com 3.000 de vendas cada (lucro de 1.000):
+        // bem abaixo de R$ 20 mil, mas nada isento.
+        for (final a in ['etf1', 'bdr1', 'fii1'])
+          op(
+            OperationType.sell,
+            '2025-06-10',
+            asset: a,
+            qty: '200',
+            price: '15',
+          ),
+        // Jul: ações com 15.000 (isento, lucro de 5.000) e mais 15.000 de
+        // ETF: o ETF não soma no limite e é tributado.
+        op(OperationType.sell, '2025-07-10', qty: '1000', price: '15'),
+        op(
+          OperationType.sell,
+          '2025-07-10',
+          asset: 'etf1',
+          qty: '800',
+          price: '18.75',
+        ),
+      ]);
+      final jun = month(l, 2025, 6);
+      expect(jun.stockSales, Decimal.zero);
+      expect(jun.stockExempt, isFalse);
+      expect(jun.exemptGain, Decimal.zero);
+      expect(jun.buckets[TaxBucket.common]!.base, d('2000'));
+      expect(jun.buckets[TaxBucket.fii]!.base, d('1000'));
+      expect(jun.tax, d('500'));
+      final jul = month(l, 2025, 7);
+      expect(jul.stockSales, d('15000'));
+      expect(jul.stockExempt, isTrue);
+      expect(jul.exemptGain, d('5000'));
+      // ETF: 800 × (18,75 − 10) = 7.000, a 15%.
+      expect(jul.buckets[TaxBucket.common]!.base, d('7000'));
+      expect(jul.tax, d('1050'));
+    });
+
+    test('exterior: só o imposto de países com acordo ou reciprocidade '
+        'marcados é deduzido (EUA marcado por padrão)', () {
+      final fx = FxTable({
+        'USD': [
+          PtaxRate(LocalDate(2024, 6, 3), buy: d('5'), sell: d('5')),
+          PtaxRate(LocalDate(2025, 3, 3), buy: d('6'), sell: d('6')),
+          PtaxRate(LocalDate(2025, 5, 2), buy: d('5'), sell: d('5')),
+        ],
+      });
+      List<Operation> ops() {
+        resetSeq();
+        return [
+          op(
+            OperationType.buy,
+            '2024-06-03',
+            account: 'conta-us',
+            asset: 'us1',
+            qty: '10',
+            price: '100',
+            currency: 'USD',
+          ),
+          // Ganho de 10 × 100 × (6 − 5) = 1.000.
+          op(
+            OperationType.sell,
+            '2025-03-03',
+            account: 'conta-us',
+            asset: 'us1',
+            qty: '10',
+            price: '100',
+            currency: 'USD',
+          ),
+          // Dividendo de US$ 20 (R$ 100), US$ 6 retidos (R$ 30).
+          op(
+            OperationType.dividend,
+            '2025-05-02',
+            account: 'conta-us',
+            asset: 'us1',
+            gross: '20',
+            taxes: '6',
+            currency: 'USD',
+          ),
+        ];
+      }
+
+      expect(const TaxSettings().creditCountries, {'US'});
+      final withUs = ledger(ops(), fx: fx).foreign.single;
+      expect(withUs.tax, d('165'));
+      expect(withUs.foreignTaxByCountry, {'US': d('30')});
+      expect(withUs.creditableTax, d('30'));
+      expect(withUs.credit, d('30'));
+      expect(withUs.due, d('135'));
+
+      final none = ledger(
+        ops(),
+        fx: fx,
+        settings: const TaxSettings(creditCountries: {}),
+      ).foreign.single;
+      expect(none.foreignTax, d('30'));
+      expect(none.nonCreditableTax, d('30'));
+      expect(none.credit, Decimal.zero);
+      expect(none.due, d('165'));
+    });
+
+    test(
+      'países marcados vão no JSON; configuração antiga fica com os EUA',
+      () {
+        expect(TaxSettings.fromJson(const {}).creditCountries, {'US'});
+        expect(
+          TaxSettings.fromJson(
+            const TaxSettings(creditCountries: {'us', 'IE'}).toJson(),
+          ).creditCountries,
+          {'IE', 'US'},
+        );
+        final json = const TaxSettings(creditCountries: {'IE', 'US'}).toJson();
+        expect(json['credit_countries'], ['IE', 'US']);
+        expect(
+          TaxSettings.fromJson(const TaxSettings(creditCountries: {}).toJson())
+              .creditCountries,
+          isEmpty,
+        );
+      },
+    );
+
+    test('saldo de IRRF não compensado para a declaração anual', () {
+      final l = ledger([
+        op(OperationType.buy, '2024-01-02', qty: '5000', price: '10'),
+        op(OperationType.sell, '2025-02-10', qty: '2500', price: '11.2'),
+        op(OperationType.sell, '2025-12-01', qty: '2500', price: '9'),
+        op(OperationType.withholding, '2025-12-01', gross: '50'),
+      ]);
+      final y = IrrfYear.of(l, 2025);
+      // Fev: 1,40 calculado e descontado do DARF; Dez: 50 lançado, sem
+      // imposto no mês.
+      expect(y.months, [(2, d('1.4'), true), (12, d('50'), false)]);
+      expect(y.total, d('51.4'));
+      expect(y.used, d('1.4'));
+      expect(y.leftover, d('50'));
+    });
   });
 }

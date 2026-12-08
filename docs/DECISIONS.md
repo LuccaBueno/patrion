@@ -996,3 +996,12 @@ Detalhes, testes e riscos em `FONTES_DE_DADOS.md`.
 - **Causa:** o verificador consultava `/releases/latest`. O GitHub marca como "Latest" a Release publicada por último (salvo escolha manual), não a de maior versão. A 1.8.0 foi publicada em 06/12/2026 e a 1.7.1 em 08/12/2026: a 1.7.1 virou "Latest", e o app oferecia a 1.7.1 a quem estava na 1.7.0 (e não oferecia a 1.8.0). O link fixo do README (`releases/latest/download/Patrion-instalador.exe`) também passou a baixar a 1.7.1.
 - **Decisão:** o app sempre consulta `/releases?per_page=30` e escolhe a **maior versão SemVer** (`pub_semver`, compara números: 1.10.0 > 1.9.0) entre as publicadas, sem rascunhos; pré-lançamentos (marcados no GitHub ou com sufixo `-beta`/`-rc` na tag) só com "Incluir versões de teste". A data de publicação e a marca "Latest" não contam.
 - **Link do README:** continua dependendo da "Latest" do GitHub. Ao publicar uma versão mais antiga depois de uma nova, desmarque "Set as the latest release" (ou rode `gh release edit vX.Y.Z --latest` na maior).
+
+### 2026-12-08 — D-82: Ajustes do IR (IRRF por nota, saldo na declaração, países com acordo)
+
+- **IRRF de 0,005% por nota:** o mínimo de R$ 1,00 vale para a soma das vendas comuns do mesmo dia na mesma corretora (a nota), não para cada venda (IN RFB 1.585/2015, art. 63). Antes, o app aplicava o mínimo venda a venda e deixava de contar retenções reais. O IRRF lançado continua valendo no lugar do calculado.
+- **Saldo de IRRF na declaração anual:** o IRRF de cada mês, o descontado nos DARFs e o saldo não compensado até dezembro aparecem na aba Renda variável (parte da declaração), com "Copiar" e uma tabela própria no CSV e no PDF. Antes, o saldo só aparecia como nota na aba "Apuração mensal e DARF". O texto orienta a informar o IRRF de cada mês na ficha Renda Variável; o programa da Receita leva o saldo ao imposto pago (P&R 715), a conferir com o informe da corretora.
+- **Acordo ou reciprocidade por país:** nova opção nas Configurações do IR (`credit_countries` em `tax.settings`, vai no save), com os EUA marcados por padrão (Ato Declaratório SRF nº 28/2000). No exterior, só o imposto pago em países marcados é deduzido; o de outros países aparece separado, sem dedução. Configuração salva antes desta versão fica com os EUA marcados. O país vem do cadastro do ativo.
+- **Teste da isenção:** teste novo garante que a isenção de R$ 20 mil é só para ações (ETF, BDR e FII não somam no limite nem ficam isentos). O código já fazia isso.
+- Sem mudança de schema.
+

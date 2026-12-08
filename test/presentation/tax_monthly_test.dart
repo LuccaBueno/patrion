@@ -110,4 +110,61 @@ void main() {
       );
     });
   });
+
+  testWidgets('declaração anual: saldo de IRRF não compensado, com copiar; '
+      'países com acordo nas configurações (EUA marcado)', (tester) async {
+    await tester.runAsync(() async {
+      await f.add(
+        f.draft(OperationType.buy, '2024-03-01', qty: '3000', price: '10'),
+      );
+      // Dez/2025: venda com prejuízo e R$ 50 de IRRF lançado.
+      await f.add(
+        f.draft(OperationType.sell, '2025-12-01', qty: '2500', price: '9'),
+      );
+      await f.add(
+        f.draft(OperationType.withholding, '2025-12-01', gross: '50'),
+      );
+    });
+    String? copied;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied = (call.arguments as Map)['text'] as String;
+          }
+          return null;
+        });
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    final app = AppHarness(tester, f.t);
+    await app.run(
+      location: '/imposto-de-renda',
+      size: const Size(1600, 2200),
+      () async {
+        await app.pumpUntil(find.byKey(const Key('tax-assets')));
+        await app.tap(find.byKey(const Key('tax-tab-variable')));
+        await app.pumpUntil(find.byKey(const Key('tax-irrf-annual')));
+        expect(
+          tester
+              .widget<Text>(find.byKey(const Key('tax-irrf-annual-leftover')))
+              .data,
+          'R\$ 50,00',
+        );
+        await app.tap(find.byKey(const Key('tax-copy-irrf')));
+        expect(copied, contains('Não compensado até dezembro: R\$ 50,00'));
+        expect(copied, contains('12/2025: R\$ 50,00'));
+
+        await app.tap(find.byKey(const Key('tax-settings')));
+        final us = tester.widget<FilterChip>(
+          find.byKey(const Key('tax-credit-country-US')),
+        );
+        expect(us.selected, isTrue);
+        final ie = tester.widget<FilterChip>(
+          find.byKey(const Key('tax-credit-country-IE')),
+        );
+        expect(ie.selected, isFalse);
+      },
+    );
+  });
 }

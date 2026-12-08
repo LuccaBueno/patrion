@@ -435,9 +435,21 @@ class TaxForeignTab extends ConsumerWidget {
                           'Imposto pago no exterior',
                           Fmt.money(y.foreignTax, 'BRL'),
                         ),
+                        if (y.nonCreditableTax > Decimal.zero) ...[
+                          line(
+                            '  De países com acordo ou reciprocidade',
+                            Fmt.money(y.creditableTax, 'BRL'),
+                          ),
+                          line(
+                            '  De outros países (sem dedução)',
+                            Fmt.money(y.nonCreditableTax, 'BRL'),
+                            'tax-foreign-noncreditable',
+                          ),
+                        ],
                         line(
                           'Dedução (até o imposto)',
                           Fmt.money(y.credit, 'BRL'),
+                          'tax-foreign-credit',
                         ),
                         const Divider(),
                         line(
@@ -451,10 +463,13 @@ class TaxForeignTab extends ConsumerWidget {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'A dedução do imposto pago lá fora depende de '
-                          'acordo ou reciprocidade com o país (art. 4º): '
-                          'confira. O valor é pago com o imposto da '
-                          'declaração, não por DARF mensal.',
+                          'Só o imposto pago em países com acordo ou '
+                          'reciprocidade é deduzido (art. 4º). Marcados nas '
+                          'Configurações do IR: '
+                          '${(y.creditCountries.toList()..sort()).join(', ')}'
+                          '${y.foreignTaxByCountry.keys.any((c) => !y.creditCountries.contains(c)) ? '. Sem dedução: ${(y.foreignTaxByCountry.keys.where((c) => !y.creditCountries.contains(c)).toList()..sort()).join(', ')}' : ''}. '
+                          'O valor é pago com o imposto da declaração, não '
+                          'por DARF mensal.',
                           style: muted,
                         ),
                       ],

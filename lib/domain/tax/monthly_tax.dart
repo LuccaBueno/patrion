@@ -187,6 +187,8 @@ class ForeignYear {
     required this.losses,
     required this.income,
     required this.foreignTax,
+    this.foreignTaxByCountry = const {},
+    this.creditCountries = TaxSettings.defaultCreditCountries,
     required this.lossBefore,
     required this.base,
     required this.lossAfter,
@@ -207,6 +209,20 @@ class ForeignYear {
   /// Imposto pago no exterior, em reais (PTAX de compra).
   final Decimal foreignTax;
 
+  /// O mesmo imposto por país da fonte (ISO 3166 alfa-2; `??` sem país).
+  final Map<String, Decimal> foreignTaxByCountry;
+
+  /// Países com acordo ou reciprocidade marcados nas Configurações do IR.
+  final Set<String> creditCountries;
+
+  /// Imposto pago em países marcados: o único que pode ser deduzido.
+  Decimal get creditableTax => foreignTaxByCountry.entries
+      .where((e) => creditCountries.contains(e.key))
+      .fold(Decimal.zero, (s, e) => s + e.value);
+
+  /// Imposto pago em países sem acordo nem reciprocidade marcados.
+  Decimal get nonCreditableTax => foreignTax - creditableTax;
+
   /// Perdas de anos anteriores a compensar.
   final Decimal lossBefore;
   final Decimal base;
@@ -218,11 +234,48 @@ class ForeignYear {
   /// Imposto antes da dedução do pago no exterior.
   Decimal get tax => base * rate;
 
-  /// Dedução do imposto pago no exterior, limitada ao imposto (art. 4º, §
-  /// 1º; só com acordo ou reciprocidade, a conferir).
-  Decimal get credit => DecimalMath.min(foreignTax, tax);
+  /// Dedução do imposto pago no exterior: só o dos países com acordo ou
+  /// reciprocidade marcados, limitada ao imposto (art. 4º; D-82).
+  Decimal get credit => DecimalMath.min(creditableTax, tax);
 
   Decimal get due => tax - credit;
+}
+
+/// IRRF ("dedo-duro") de um ano para a declaração anual (D-82).
+class IrrfYear {
+  const IrrfYear({
+    required this.year,
+    required this.months,
+    required this.used,
+    required this.leftover,
+  });
+
+  factory IrrfYear.of(TaxLedgerMonthly ledger, int year) {
+    final months = [
+      for (final m in ledger.ofYear(year))
+        if (m.irrfOfMonth > Decimal.zero)
+          (m.month, m.irrfOfMonth, m.irrfIsEstimate),
+    ];
+    return IrrfYear(
+      year: year,
+      months: months,
+      used: ledger.ofYear(year).fold(Decimal.zero, (s, m) => s + m.irrfUsed),
+      leftover: ledger.irrfLeftover[year] ?? Decimal.zero,
+    );
+  }
+
+  final int year;
+
+  /// Mês, IRRF do mês e se foi calculado (sem retenção lançada).
+  final List<(int, Decimal, bool)> months;
+
+  /// Descontado dos DARFs do ano.
+  final Decimal used;
+
+  /// Não compensado até dezembro (P&R 715).
+  final Decimal leftover;
+
+  Decimal get total => months.fold(Decimal.zero, (s, m) => s + m.$2);
 }
 
 /// Apuração mensal da renda variável e anual do exterior até 31/12 de
@@ -296,6 +349,7 @@ class TaxLedgerMonthly {
     }
     final withholdings = <(int, int), Decimal>{};
     final foreignIncome = <int, (Decimal, Decimal)>{};
+    final foreignTaxByCountry = <int, Map<String, Decimal>>{};
     for (final o in report.operations) {
       final asset = assets[o.assetId];
       if (asset == null || o.tradeDate.year > untilYear) continue;
@@ -304,6 +358,13 @@ class TaxLedgerMonthly {
           final (g, t) =
               foreignIncome[o.tradeDate.year] ?? (Decimal.zero, Decimal.zero);
           foreignIncome[o.tradeDate.year] = (g + o.amount, t + o.taxes);
+          if (o.taxes != Decimal.zero) {
+            final country = asset.country.trim().isEmpty
+                ? '??'
+                : asset.country.trim().toUpperCase();
+            final byCountry = foreignTaxByCountry[o.tradeDate.year] ??= {};
+            byCountry[country] = (byCountry[country] ?? Decimal.zero) + o.taxes;
+          }
         }
         continue;
       }
@@ -337,10 +398,16 @@ class TaxLedgerMonthly {
         final results = {for (final b in TaxBucket.monthly) b: Decimal.zero};
         var stockSales = Decimal.zero;
         var stockSwing = Decimal.zero;
-        final swingSalesForIrrf = <Decimal>[];
+        // Vendas comuns por nota (dia e conta): o 0,005% e o mínimo de
+        // R\$ 1,00 valem para a nota, não para cada venda (D-82).
+        final swingSalesForIrrf = <(String, LocalDate), Decimal>{};
         final dayTradeByDay = <(String, LocalDate), Decimal>{};
         var cryptoSales = Decimal.zero;
         final cryptoByAsset = <String, Decimal>{};
+        void addSwing(Realization r, Decimal sale) {
+          final k = (r.accountId, r.date);
+          swingSalesForIrrf[k] = (swingSalesForIrrf[k] ?? Decimal.zero) + sale;
+        }
 
         for (final r in list) {
           final asset = assets[r.assetId];
@@ -369,7 +436,7 @@ class TaxLedgerMonthly {
           }
           if (c == AssetClass.fii) {
             results[TaxBucket.fii] = results[TaxBucket.fii]! + r.result;
-            if (!r.dayTrade) swingSalesForIrrf.add(sale);
+            if (!r.dayTrade) addSwing(r, sale);
           } else if (r.dayTrade) {
             results[TaxBucket.dayTrade] =
                 results[TaxBucket.dayTrade]! + r.result;
@@ -377,10 +444,10 @@ class TaxLedgerMonthly {
             dayTradeByDay[k] = (dayTradeByDay[k] ?? Decimal.zero) + r.result;
           } else if (c == AssetClass.stockBr) {
             stockSwing += r.result;
-            swingSalesForIrrf.add(sale);
+            addSwing(r, sale);
           } else {
             results[TaxBucket.common] = results[TaxBucket.common]! + r.result;
-            swingSalesForIrrf.add(sale);
+            addSwing(r, sale);
           }
           if (c == AssetClass.stockBr &&
               (!r.dayTrade || settings.dayTradeInLimit)) {
@@ -434,9 +501,9 @@ class TaxLedgerMonthly {
         // IRRF: o lançado; sem lançamento, o calculado pelas regras.
         final registered = withholdings[(y, m)] ?? Decimal.zero;
         var estimated = Decimal.zero;
-        for (final s in swingSalesForIrrf) {
+        for (final s in swingSalesForIrrf.values) {
           final w = s * rules.swingWithholdingRate;
-          if (w > Decimal.one) estimated += w;
+          if (w > rules.withholdingMinimum) estimated += w;
         }
         for (final v in dayTradeByDay.values) {
           if (v > Decimal.zero) estimated += v * rules.dayTradeWithholdingRate;
@@ -548,6 +615,8 @@ class TaxLedgerMonthly {
           losses: losses,
           income: income,
           foreignTax: paid,
+          foreignTaxByCountry: foreignTaxByCountry[y] ?? const {},
+          creditCountries: settings.creditCountries,
           lossBefore: before,
           base: base,
           lossAfter: foreignLoss,
