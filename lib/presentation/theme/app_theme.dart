@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 
 /// Cores da marca (SPEC §16, DECISIONS D-18).
 ///
@@ -215,6 +216,15 @@ abstract final class AppTheme {
     NeutralPalette n,
     SemanticColors semantic,
   ) {
+    // Fonte do sistema (Segoe UI no Windows), explícita nos rótulos da barra
+    // lateral: o NavigationRail não herda a família do texto ao redor.
+    final typography = Typography.material2021(platform: defaultTargetPlatform);
+    final family =
+        (scheme.brightness == Brightness.dark
+                ? typography.white
+                : typography.black)
+            .bodyMedium
+            ?.fontFamily;
     return ThemeData(
       colorScheme: scheme,
       scaffoldBackgroundColor: n.background,
@@ -229,10 +239,14 @@ abstract final class AppTheme {
         selectedIconTheme: IconThemeData(color: scheme.onSecondaryContainer),
         unselectedIconTheme: IconThemeData(color: n.textSecondary),
         selectedLabelTextStyle: TextStyle(
+          fontFamily: family,
           color: n.text,
           fontWeight: FontWeight.w600,
         ),
-        unselectedLabelTextStyle: TextStyle(color: n.textSecondary),
+        unselectedLabelTextStyle: TextStyle(
+          fontFamily: family,
+          color: n.textSecondary,
+        ),
       ),
       cardTheme: CardThemeData(
         elevation: 0,

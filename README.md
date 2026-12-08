@@ -8,6 +8,8 @@
   </a>
 </p>
 
+Página de apresentação: **https://luccabueno.github.io/patrion/**
+
 1. Clique no botão acima para baixar o `Patrion-instalador.exe`.
 2. Abra o arquivo baixado. Se aparecer "O Windows protegeu o computador", clique em **Mais informações** > **Executar assim mesmo**.
 3. Siga o instalador e abra o Patrion pelo Menu Iniciar.
@@ -20,9 +22,31 @@ Outras versões e o ZIP portátil ficam em [Releases](https://github.com/LuccaBu
 
 Aplicativo desktop pessoal para Windows 10 e 11 que registra, acompanha, analisa e simula investimentos. Os dados ficam no computador e são sincronizados entre PCs por arquivo (`.invsave`), sem servidor.
 
-O app não é corretora, não executa ordens e não faz recomendações de investimento. Simulações e projeções são sempre hipotéticas.
+> Auxílio ao controle de investimentos; não é recomendação nem substitui contador. O app não é corretora e não executa ordens. Simulações e projeções são sempre hipotéticas.
 
-**Situação:** versão 1.4.2 publicada; 1.5.0 (importação da B3) e 1.6.0 (carteiras hipotéticas e backtest) em rascunho; 1.7.0 (projeções e simuladores) e 1.7.1 (correções da revisão) em rascunho; 1.8.0 (apuração por CPF, desempenho e sincronização) em preparação. A versão publicada tem carteira real com painel, rentabilidade, benchmarks, risco e renda passiva, criptomoedas, motor financeiro (juros, CDI, XIRR, TWR), backup, restauração e sincronização entre computadores pelo arquivo de save, bloqueio opcional do app, cotações e indicadores automáticos com fonte e data, instalador, versão portátil e verificador de atualizações. Veja `docs/PROGRESS.md`.
+### Funcionalidades
+
+- **Carteira:** ações, FIIs, ETFs, BDRs, renda fixa, Tesouro Direto, ativos no exterior e criptomoedas, em várias corretoras e contas. Preço médio, cotação com fonte, data e tipo, e importação das negociações e da movimentação da B3.
+- **Painel e evolução patrimonial:** patrimônio, total aplicado, ganho total e do dia, lucro realizado, rentabilidade (TIR/MWR e TWR), comparação com CDI, Ibovespa e IPCA, risco e distribuição por ativo, classe, setor e custodiante.
+- **Proventos:** dividendos, JCP, rendimentos de FII e juros por mês e por ano, renda sobre o patrimônio e próximos pagamentos anunciados.
+- **Imposto de Renda:** Bens e Direitos em 31/12 prontos para copiar, rendimentos por fonte pagadora, apuração mensal de renda variável com DARF, IRRF e prejuízos a compensar, e exterior. Exporta em CSV e PDF.
+- **Simulações:** carteiras hipotéticas, backtest, projeções e simuladores, separados da carteira real.
+- **Sincronização por arquivo:** use em dois ou mais PCs com o arquivo de save `.invsave` (pendrive, pasta na nuvem que você já usa), com senha opcional. Sem servidor.
+- **Dados só no seu PC:** sem cadastro; backups automáticos e manuais, restauração e bloqueio opcional (senha, Windows Hello e banco criptografado).
+- **Cotações automáticas** de fontes públicas (B3, Banco Central, Tesouro, CVM e outras), sempre com a fonte e a data. Sem dado, o app mostra "indisponível".
+- **Atualização com um clique:** "Atualizar agora" faz o backup, instala a versão nova e reabre o app sozinho.
+
+### Telas
+
+Capturas com dados fictícios (empresas, valores e proventos inventados).
+
+| Painel | Carteira |
+|---|---|
+| ![Painel com a evolução patrimonial](docs-site/img/painel.png) | ![Carteira](docs-site/img/carteira.png) |
+| **Proventos** | **Imposto de Renda** |
+| ![Proventos por mês](docs-site/img/proventos.png) | ![Bens e Direitos](docs-site/img/imposto-de-renda.png) |
+
+Estado atual do desenvolvimento em `docs/PROGRESS.md`; histórico em `CHANGELOG.md`.
 
 ## Documentação
 
@@ -41,11 +65,12 @@ O app não é corretora, não executa ordens e não faz recomendações de inves
 | `docs/DISTRIBUICAO.md` | Instalador, versão portátil, Releases, atualizações e testes de instalação |
 | `docs/SOLUCAO_DE_PROBLEMAS.md` | Problemas comuns de instalação, `.invsave`, atualizações e dados |
 | `docs/PROGRESS.md` | Estado atual |
+| `docs-site/` | Página de apresentação (GitHub Pages) |
 | `CHANGELOG.md` | Histórico de versões |
 
 ## Instalação
 
-Baixe o instalador (`Patrion-X.Y.Z-instalador.exe`) ou o ZIP portátil na página de [Releases](https://github.com/LuccaBueno/patrion/releases). Windows 10 ou 11, 64 bits. O app não é assinado: o SmartScreen pede "Mais informações" > "Executar assim mesmo". Para atualizar, feche o app e execute o instalador da versão nova; os dados ficam onde estão. Detalhes em `docs/DISTRIBUICAO.md`.
+Baixe o instalador (`Patrion-X.Y.Z-instalador.exe`) ou o ZIP portátil na página de [Releases](https://github.com/LuccaBueno/patrion/releases). Windows 10 ou 11, 64 bits. O app não é assinado: o SmartScreen pede "Mais informações" > "Executar assim mesmo". Para atualizar, use **Atualizar agora** (Configurações > Sobre ou o aviso de versão nova no Início); também dá para fechar o app e executar o instalador da versão nova. Os dados ficam onde estão. Detalhes em `docs/DISTRIBUICAO.md`.
 
 ## Desenvolvimento
 

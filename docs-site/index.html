@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patrion — controle de investimentos para Windows</title>
+<meta name="description" content="Patrion: carteira, evolução patrimonial, proventos e Imposto de Renda no seu PC, sem nuvem. Grátis para Windows 10 e 11.">
+<meta name="theme-color" content="#0F1113">
+<link rel="icon" href="img/patrion-simbolo.svg" type="image/svg+xml">
+<style>
+  :root {
+    --bg: #0F1113;
+    --surface: #171A1D;
+    --raised: #1E2226;
+    --border: #2A2F34;
+    --text: #E8EAEC;
+    --muted: #A3AAB1;
+    --emerald: #1F6B4F;
+    --emerald-hi: #2A8A64;
+    --gold: #C9A86A;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.6 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  }
+  a { color: #7FC8A9; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+  header.top { display: flex; align-items: center; gap: 12px; padding: 20px 0; }
+  header.top img { width: 40px; height: 40px; }
+  .brand { color: var(--gold); letter-spacing: .3em; font-weight: 600; font-size: 1.05rem; }
+  header.top nav { margin-left: auto; display: flex; gap: 20px; font-size: .95rem; }
+  header.top nav a { color: var(--muted); text-decoration: none; }
+  header.top nav a:hover { color: var(--text); }
+
+  .hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 40px; align-items: center; padding: 40px 0 56px; }
+  .hero h1 { font-size: clamp(2rem, 4.4vw, 3rem); line-height: 1.15; margin: 0 0 16px; font-weight: 600; }
+  .hero p.lead { color: var(--muted); font-size: 1.15rem; margin: 0 0 28px; }
+  .download {
+    display: inline-flex; align-items: center; gap: 12px;
+    background: var(--emerald); color: #fff; text-decoration: none;
+    font-size: 1.2rem; font-weight: 600; padding: 16px 28px; border-radius: 12px;
+    box-shadow: 0 6px 24px rgba(31, 107, 79, .35);
+  }
+  .download:hover { background: var(--emerald-hi); }
+  .download svg { width: 24px; height: 24px; flex: none; }
+  .meta { color: var(--muted); font-size: .92rem; margin-top: 14px; }
+  .meta strong { color: var(--text); font-weight: 600; }
+  .shot { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--border); box-shadow: 0 12px 40px rgba(0, 0, 0, .45); }
+
+  section { padding: 48px 0; border-top: 1px solid var(--border); }
+  h2 { font-size: 1.7rem; margin: 0 0 8px; font-weight: 600; }
+  .sub { color: var(--muted); margin: 0 0 28px; }
+  .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+  .card h3 { margin: 0 0 6px; font-size: 1.05rem; font-weight: 600; }
+  .card p { margin: 0; color: var(--muted); font-size: .95rem; }
+  .card .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--emerald-hi); margin-right: 8px; vertical-align: middle; }
+
+  .gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  figure { margin: 0; }
+  figcaption { color: var(--muted); font-size: .9rem; margin-top: 10px; }
+
+  .steps { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  ol { margin: 0; padding-left: 1.3em; }
+  ol li { margin-bottom: 10px; }
+  .smartscreen { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+  .smartscreen .fake { background: #0B3A66; color: #fff; border-radius: 8px; padding: 14px 16px; font-size: .9rem; margin-top: 12px; }
+  .smartscreen .fake b { display: block; font-size: 1.05rem; margin-bottom: 6px; }
+  .smartscreen .fake u { text-decoration: underline; }
+  kbd { background: var(--raised); border: 1px solid var(--border); border-radius: 6px; padding: 1px 7px; font: inherit; font-size: .92em; }
+
+  .notice { background: var(--raised); border-left: 4px solid var(--emerald); border-radius: 8px; padding: 14px 18px; color: var(--text); }
+  footer { color: var(--muted); font-size: .9rem; padding: 32px 0 48px; border-top: 1px solid var(--border); }
+  footer a { color: var(--muted); }
+
+  .hero > *, .steps > *, .gallery > *, .features > * { min-width: 0; }
+  p, li, h1, h2, h3 { overflow-wrap: anywhere; }
+  @media (max-width: 860px) {
+    .hero, .steps, .gallery { grid-template-columns: 1fr; }
+    .features { grid-template-columns: 1fr 1fr; }
+    header.top nav { display: none; }
+  }
+  @media (max-width: 560px) {
+    .features { grid-template-columns: 1fr; }
+    .download { width: 100%; justify-content: center; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <img src="img/patrion-simbolo.svg" alt="" width="40" height="40">
+    <span class="brand">PATRION</span>
+    <nav>
+      <a href="#recursos">Recursos</a>
+      <a href="#telas">Telas</a>
+      <a href="#instalar">Instalar</a>
+      <a href="https://github.com/LuccaBueno/patrion">GitHub</a>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <div>
+      <h1>Seus investimentos e seu patrimônio, organizados no seu PC.</h1>
+      <p class="lead">Carteira, evolução patrimonial, proventos e Imposto de Renda em um app para Windows. Sem conta, sem nuvem: os dados ficam no seu computador.</p>
+      <a class="download" id="download" href="https://github.com/LuccaBueno/patrion/releases/latest/download/Patrion-instalador.exe">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+        Baixar para Windows
+      </a>
+      <p class="meta"><span id="version">Versão mais recente</span> · Windows 10 e 11, 64 bits · grátis</p>
+    </div>
+    <img class="shot" src="img/painel.png" alt="Painel do Patrion com o patrimônio, o ganho total e o gráfico de evolução patrimonial (dados fictícios)" width="1280" height="800">
+  </div>
+</div>
+
+<section id="recursos">
+  <div class="wrap">
+    <h2>O que o Patrion faz</h2>
+    <p class="sub">Para quem investe por conta própria e quer tudo num lugar só.</p>
+    <div class="features">
+      <div class="card"><h3><span class="dot"></span>Carteira</h3><p>Ações, FIIs, ETFs, BDRs, renda fixa, Tesouro, exterior e cripto, com preço médio, cotação com fonte e data e importação das negociações da B3.</p></div>
+      <div class="card"><h3><span class="dot"></span>Evolução patrimonial</h3><p>Quanto você aportou e quanto ganhou, comparado com CDI, Ibovespa e IPCA, com rentabilidade (TIR), risco e lucro realizado.</p></div>
+      <div class="card"><h3><span class="dot"></span>Proventos</h3><p>Dividendos, JCP e rendimentos por mês e por ano, renda sobre o patrimônio e próximos pagamentos anunciados.</p></div>
+      <div class="card"><h3><span class="dot"></span>Imposto de Renda</h3><p>Bens e Direitos prontos para copiar, rendimentos isentos e tributáveis, apuração mensal e DARF de renda variável.</p></div>
+      <div class="card"><h3><span class="dot"></span>Sincronização por arquivo</h3><p>Use em dois ou mais PCs com um arquivo de save (pendrive, OneDrive, o que preferir). Sem servidor e sem nuvem do app.</p></div>
+      <div class="card"><h3><span class="dot"></span>Dados só no seu PC</h3><p>Nada de cadastro. Backups automáticos, bloqueio opcional com senha ou Windows Hello e banco criptografado.</p></div>
+      <div class="card"><h3><span class="dot"></span>Atualização com um clique</h3><p>"Atualizar agora" faz o backup, instala a versão nova e reabre o app sozinho.</p></div>
+      <div class="card"><h3><span class="dot"></span>Simulações</h3><p>Carteiras hipotéticas, backtest e simuladores, sempre separados da carteira real e marcados como hipotéticos.</p></div>
+      <div class="card"><h3><span class="dot"></span>Open source</h3><p>Código aberto no GitHub. Você pode ver tudo o que o app faz com os seus dados.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="telas">
+  <div class="wrap">
+    <h2>Telas</h2>
+    <p class="sub">Capturas com dados fictícios: as empresas, os valores e os proventos são inventados.</p>
+    <div class="gallery">
+      <figure><img class="shot" src="img/carteira.png" alt="Carteira com os ativos, preço médio, cotação atual e valorização (dados fictícios)" width="1280" height="800" loading="lazy"><figcaption>Carteira: posição, preço médio e cotação com a fonte e a data.</figcaption></figure>
+      <figure><img class="shot" src="img/proventos.png" alt="Renda passiva com os proventos recebidos por mês (dados fictícios)" width="1280" height="800" loading="lazy"><figcaption>Proventos: recebido, anunciado e média mensal.</figcaption></figure>
+      <figure><img class="shot" src="img/imposto-de-renda.png" alt="Imposto de Renda: Bens e Direitos com a discriminação pronta para copiar (dados fictícios)" width="1280" height="800" loading="lazy"><figcaption>Imposto de Renda: Bens e Direitos prontos para copiar.</figcaption></figure>
+      <figure><img class="shot" src="img/darf.png" alt="Apuração mensal de renda variável com o DARF do mês (dados fictícios)" width="1280" height="800" loading="lazy"><figcaption>Apuração mensal e DARF de renda variável.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="instalar">
+  <div class="wrap">
+    <h2>Como instalar</h2>
+    <p class="sub">Requisitos: Windows 10 ou 11, 64 bits. Cerca de 100 MB livres.</p>
+    <div class="steps">
+      <ol>
+        <li>Clique em <a href="https://github.com/LuccaBueno/patrion/releases/latest/download/Patrion-instalador.exe">Baixar para Windows</a> e abra o <kbd>Patrion-instalador.exe</kbd>.</li>
+        <li>Se aparecer "O Windows protegeu o computador", veja ao lado.</li>
+        <li>Siga o instalador. Não precisa de administrador.</li>
+        <li>Abra o Patrion pelo Menu Iniciar. As próximas versões chegam pelo botão <b>Atualizar agora</b>, dentro do app.</li>
+      </ol>
+      <div class="smartscreen">
+        <b>"O Windows protegeu o computador"</b>
+        <p style="margin:6px 0 0;color:var(--muted)">O instalador não tem assinatura digital paga, então o SmartScreen avisa na primeira vez. Para continuar:</p>
+        <ol style="margin-top:10px">
+          <li>Clique em <b>Mais informações</b>.</li>
+          <li>Clique em <b>Executar assim mesmo</b>.</li>
+        </ol>
+        <div class="fake" aria-hidden="true"><b>O Windows protegeu o computador</b>O Microsoft Defender SmartScreen impediu que um aplicativo desconhecido fosse iniciado. <u>Mais informações</u></div>
+      </div>
+    </div>
+    <p class="sub" style="margin-top:24px">Outras versões e a versão portátil (ZIP) ficam em <a href="https://github.com/LuccaBueno/patrion/releases">Releases</a>. Os arquivos "Source code" são o código-fonte, não o app.</p>
+  </div>
+</section>
+
+<div class="wrap">
+  <p class="notice">Auxílio ao controle de investimentos; não é recomendação nem substitui contador.</p>
+</div>
+
+<footer>
+  <div class="wrap">
+    Patrion · <a href="https://github.com/LuccaBueno/patrion">código no GitHub</a> · <a href="https://github.com/LuccaBueno/patrion/blob/main/CHANGELOG.md">novidades</a> · não é corretora, não executa ordens e não envia a sua carteira a lugar nenhum.
+  </div>
+</footer>
+
+<script>
+  // Versão atual pela API de Releases do GitHub; sem rede, fica o texto
+  // genérico e o botão continua funcionando (o link /latest/ não muda).
+  fetch('https://api.github.com/repos/LuccaBueno/patrion/releases/latest', { headers: { Accept: 'application/vnd.github+json' } })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (rel) {
+      if (!rel || !rel.tag_name) return;
+      var v = rel.tag_name.replace(/^v/, '');
+      var d = rel.published_at ? new Date(rel.published_at).toLocaleDateString('pt-BR') : '';
+      document.getElementById('version').innerHTML = 'Versão <strong>' + v.replace(/[^0-9A-Za-z.\-]/g, '') + '</strong>' + (d ? ' de ' + d : '');
+    })
+    .catch(function () {});
+</script>
+</body>
+</html>
