@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pub_semver/pub_semver.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../application/tax/darf_payments.dart';
 import '../application/tax/irpf_service.dart';
 import '../application/tax/tax_ids_preferences.dart';
 import '../application/tax/tax_settings_preferences.dart';
@@ -62,6 +63,7 @@ import '../domain/backup/backup_metadata.dart';
 import '../domain/imports/b3_import_plan.dart';
 import '../domain/security/key_file.dart';
 import '../domain/tax/irpf_report.dart';
+import '../domain/tax/monthly_tax.dart';
 import '../domain/tax/tax_settings.dart';
 import '../infrastructure/backup/local_backup_file_system.dart';
 import '../infrastructure/imports/xlsx_reader.dart';
@@ -696,6 +698,31 @@ final taxSettingsPreferencesProvider = Provider<TaxSettingsPreferences>(
 final taxSettingsProvider = StreamProvider<TaxSettings>(
   (ref) => ref.watch(taxSettingsPreferencesProvider).watch(),
 );
+
+final darfPaymentsProvider = Provider<DarfPayments>(
+  (ref) => DarfPayments(ref.watch(sharedSettingsRepositoryProvider)),
+);
+
+/// DARFs marcados como pagos (D-79; vão no save).
+final darfPaidProvider = StreamProvider<Map<String, DarfPayment>>(
+  (ref) => ref.watch(darfPaymentsProvider).watch(),
+);
+
+/// Apuração mensal, DARFs e exterior até dezembro do ano (IR parte B).
+final taxMonthlyProvider = FutureProvider.family<TaxLedgerMonthly?, int>((
+  ref,
+  year,
+) async {
+  final report = await ref.watch(irpfReportProvider(year).future);
+  if (report == null) return null;
+  final snap = await ref.watch(portfolioSnapshotProvider.future);
+  return IrpfService.monthly(
+    report,
+    snap,
+    taxIds: await ref.watch(taxIdsProvider.future),
+    settings: await ref.watch(taxSettingsProvider.future),
+  );
+});
 
 final irpfServiceProvider = Provider<IrpfService>(
   (ref) => IrpfService(

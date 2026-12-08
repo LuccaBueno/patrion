@@ -12,11 +12,13 @@ import '../../../domain/portfolio/entities.dart';
 import '../../../domain/tax/brl_conversion.dart';
 import '../../../domain/tax/cnpj.dart';
 import '../../../domain/tax/irpf_report.dart';
+import '../../../domain/tax/monthly_tax.dart';
 import '../../../domain/tax/tax_settings.dart';
 import '../../../infrastructure/reports/irpf_pdf.dart';
 import '../../format/formatters.dart';
 import '../../providers.dart';
 import '../../widgets/common.dart';
+import 'tax_monthly_tab.dart';
 
 /// Imposto de Renda (IR parte A; `docs/FORMULAS.md` §19; DECISIONS D-74):
 /// auxílio ao preenchimento da declaração anual a partir da apuração por
@@ -64,30 +66,47 @@ class _TaxScreenState extends ConsumerState<TaxScreen> {
         DropdownButton<int>(
           key: const Key('tax-year'),
           value: _year,
+          // Fechado, só o ano: o título da tela precisa de espaço.
+          selectedItemBuilder: (_) => [
+            for (final y in IrpfService.years) Center(child: Text('Ano $y')),
+          ],
           items: [
             for (final y in IrpfService.years)
               DropdownMenuItem(
                 value: y,
-                child: Text('$y (declaração ${y + 1})'),
+                child: Text('Ano-calendário $y (declaração ${y + 1})'),
               ),
           ],
           onChanged: (y) => setState(() => _year = y ?? _year),
         ),
-        OutlinedButton.icon(
-          key: const Key('tax-export-csv'),
-          onPressed: ready
-              ? () => _export(context, report.value!, snap, pdf: false)
-              : null,
-          icon: const Icon(Icons.table_view_outlined),
-          label: const Text('Exportar CSV'),
-        ),
-        OutlinedButton.icon(
-          key: const Key('tax-export-pdf'),
-          onPressed: ready
-              ? () => _export(context, report.value!, snap, pdf: true)
-              : null,
-          icon: const Icon(Icons.picture_as_pdf_outlined),
-          label: const Text('Exportar PDF'),
+        PopupMenuButton<bool>(
+          key: const Key('tax-export'),
+          enabled: ready,
+          tooltip: 'Exportar',
+          onSelected: (pdf) => _export(context, report.value!, snap!, pdf: pdf),
+          itemBuilder: (_) => const [
+            PopupMenuItem(
+              key: Key('tax-export-csv'),
+              value: false,
+              child: Text('Exportar CSV'),
+            ),
+            PopupMenuItem(
+              key: Key('tax-export-pdf'),
+              value: true,
+              child: Text('Exportar PDF'),
+            ),
+          ],
+          child: const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.download_outlined),
+                SizedBox(width: 6),
+                Text('Exportar'),
+              ],
+            ),
+          ),
         ),
       ],
       child: Column(
@@ -192,7 +211,7 @@ class _Body extends StatelessWidget {
     final rules = report.rules;
     final export = exportOf(report, snap);
     return DefaultTabController(
-      length: 3,
+      length: 5,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -208,6 +227,8 @@ class _Body extends StatelessWidget {
               Tab(key: Key('tax-tab-assets'), text: 'Bens e Direitos'),
               Tab(key: Key('tax-tab-income'), text: 'Rendimentos'),
               Tab(key: Key('tax-tab-variable'), text: 'Renda variável'),
+              Tab(key: Key('tax-tab-monthly'), text: 'Apuração mensal e DARF'),
+              Tab(key: Key('tax-tab-foreign'), text: 'Exterior'),
             ],
           ),
           const SizedBox(height: 8),
@@ -217,6 +238,8 @@ class _Body extends StatelessWidget {
                 _AssetsTab(report: report, snap: snap, export: export),
                 _IncomeTab(report: report, snap: snap, export: export),
                 _VariableTab(report: report, export: export),
+                TaxMonthlyTab(year: report.year),
+                TaxForeignTab(year: report.year),
               ],
             ),
           ),
@@ -715,10 +738,36 @@ class _TaxSettingsDialogState extends ConsumerState<TaxSettingsDialog> {
   late TaxSettings _settings =
       ref.read(taxSettingsProvider).value ?? const TaxSettings();
   bool _saving = false;
+  late final _losses = {
+    for (final b in TaxBucket.values)
+      b: TextEditingController(
+        text: _settings.priorLoss(b.code) > Decimal.zero
+            ? Fmt.number(_settings.priorLoss(b.code))
+            : '',
+      ),
+  };
+
+  @override
+  void dispose() {
+    for (final c in _losses.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
 
   Future<void> _save() async {
+    final losses = <String, Decimal>{};
+    for (final MapEntry(key: b, value: c) in _losses.entries) {
+      final text = c.text.trim();
+      if (text.isEmpty) continue;
+      final v = Fmt.parseDecimal(text);
+      if (v == null || v < Decimal.zero) return;
+      if (v > Decimal.zero) losses[b.code] = v;
+    }
     setState(() => _saving = true);
-    await ref.read(taxSettingsPreferencesProvider).save(_settings);
+    await ref
+        .read(taxSettingsPreferencesProvider)
+        .save(_settings.copyWith(priorLosses: losses));
     if (mounted) Navigator.pop(context);
   }
 
@@ -754,6 +803,23 @@ class _TaxSettingsDialogState extends ConsumerState<TaxSettingsDialog> {
                   () => _settings = _settings.copyWith(dayTradeInLimit: v),
                 ),
               ),
+              const Divider(),
+              Text(
+                'Prejuízos a compensar de antes das operações lançadas',
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              Text(
+                'Valores do último demonstrativo da declaração (ou do '
+                'contador), em reais. Entram antes do primeiro mês com '
+                'operações no app.',
+                style: muted,
+              ),
+              for (final b in TaxBucket.values)
+                TextField(
+                  key: Key('tax-prior-loss-${b.code}'),
+                  controller: _losses[b],
+                  decoration: InputDecoration(labelText: b.label),
+                ),
             ],
           ),
         ),

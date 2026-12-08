@@ -966,3 +966,10 @@ Detalhes, testes e riscos em `FONTES_DE_DADOS.md`.
 - **Exterior:** a dedução do imposto pago lá fora é limitada ao imposto do ano, sem checar acordo ou reciprocidade com o país (aviso na tela). Perdas de 2024 em diante.
 - **Anos sem regra na tabela** (antes de 2025): para levar os prejuízos, usam as regras do ano conferido mais recente, e o mês aparece como "regras não conferidas". Prejuízos de antes das operações lançadas entram pelas Configurações do IR (D-77).
 - **Vencimento:** calendário nacional (feriados nacionais). O 31/12 não conta. Feriados estaduais e municipais ficam de fora.
+
+### 2026-12-08 — D-79: DARF com histórico de pagamento e abas da parte B
+
+- Decisão: a tela Imposto ganha as abas **"Apuração mensal e DARF"** e **"Exterior"**. Cada DARF (6015 da bolsa e 4600 da cripto) mostra o período, o código, o vencimento, o valor e a situação: "Não pago", "Vencido: com multa e juros (Sicalc)" ou "Pago em dd/mm/aaaa". Há "Copiar" com os campos do DARF e "Marcar pago", com a data e o valor pago (com multa e juros, se houver), além de "Desmarcar".
+- **Onde fica:** `shared_settings`, **uma chave por DARF** (`tax.darf.6015-2025-03`). Marcações em DARFs diferentes feitas nos dois PCs não se sobrescrevem na sincronização. No mesmo DARF, vale a última. Sem mudança de schema.
+- O app não gera o DARF nem calcula multa e juros: o pagamento em atraso fica com o Sicalc da Receita.
+- **Cabeçalho da tela:** a exportação virou um menu "Exportar" (CSV ou PDF), e o ano fechado mostra só "Ano 2025". Em 1280 px, as ações espremiam o título num retângulo de 15 px de largura. Teste de tela em 1280 × 900 cobre todas as abas.

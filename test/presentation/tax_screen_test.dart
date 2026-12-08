@@ -98,7 +98,7 @@ void main() {
           ),
           findsOneWidget,
         );
-        expect(find.text('2025 (declaração 2026)'), findsOne);
+        expect(find.text('Ano 2025'), findsOne);
         // 2025 está confirmado: sem o aviso de regras provisórias.
         expect(find.byKey(const Key('tax-notes')), findsNothing);
 
@@ -161,6 +161,7 @@ void main() {
         await tester.tap(find.byKey(const Key('tax-settings-save')));
         await app.pumpUntil(find.textContaining('contam só as vendas'));
 
+        await app.tap(find.byKey(const Key('tax-export')));
         await app.tap(find.byKey(const Key('tax-export-csv')));
         final csv = utf8.decode(
           dialogs.saved['patrion-imposto-de-renda-2025.csv']!.sublist(3),
@@ -170,6 +171,8 @@ void main() {
         expect(csv, contains('Total (linha 20);;;;7.500,00'));
 
         await tester.runAsync(() async {
+          await tester.tap(find.byKey(const Key('tax-export')));
+          await tester.pumpAndSettle();
           await tester.tap(find.byKey(const Key('tax-export-pdf')));
           for (
             var i = 0;
@@ -185,9 +188,10 @@ void main() {
         expect(ascii.decode(pdf.sublist(0, 5)), '%PDF-');
 
         // 2026: regras provisórias com aviso.
+        await app.settle();
         await app.choose(
           find.byKey(const Key('tax-year')),
-          '2026 (declaração 2027)',
+          'Ano-calendário 2026 (declaração 2027)',
         );
         await app.pumpUntil(find.byKey(const Key('tax-notes')));
       },
