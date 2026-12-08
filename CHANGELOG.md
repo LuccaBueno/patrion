@@ -4,6 +4,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 
 ## [Não lançado]
 
+## [1.9.1] - 2026-12-08
+
+Ajustes do imposto de renda.
+
 ### Adicionado
 
 - Imposto (IR), Renda variável: o IRRF ("dedo-duro") de cada mês, o descontado nos DARFs e o **saldo não compensado até dezembro**, para pedir na declaração anual, com "Copiar" e na exportação em CSV e PDF.
@@ -11,7 +15,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 
 ### Corrigido
 
-- IRRF calculado de 0,005%: o mínimo de R$ 1,00 agora vale por nota (mesmo dia e mesma corretora), e não por venda. Várias vendas pequenas no mesmo dia passam a ter a retenção contada.
+- IRRF calculado de 0,005%: o mínimo de R$ 1,00 agora vale para a soma das vendas do mês em cada corretora (Lei 11.033/2004, art. 2º, §§ 4º e 5º), e não para cada venda. Várias vendas pequenas no mês passam a ter a retenção contada.
 
 ## [1.9.0] - 2026-12-08
 
