@@ -2,20 +2,34 @@
 ///
 /// - `--data-dir <pasta>`: troca a pasta de dados (banco, backups e logs).
 /// - `--cache-dir <pasta>`: troca a pasta de cache.
+/// - `--apos-atualizacao`: o instalador reabriu o app no fim de "Atualizar
+///   agora"; a janela vem para a frente (D-84).
 /// - Qualquer outro argumento que não comece com `-` é um arquivo para abrir
 ///   (o Windows passa o caminho do `.invsave` no duplo clique).
 ///
 /// Também aceita a forma `--data-dir=<pasta>`. Opções desconhecidas são
 /// ignoradas, para não impedir a abertura do app.
 class LaunchOptions {
-  const LaunchOptions({this.dataDir, this.cacheDir, this.files = const []});
+  const LaunchOptions({
+    this.dataDir,
+    this.cacheDir,
+    this.files = const [],
+    this.afterUpdate = false,
+  });
+
+  static const afterUpdateFlag = '--apos-atualizacao';
 
   factory LaunchOptions.parse(List<String> args) {
     String? dataDir;
     String? cacheDir;
     final files = <String>[];
+    var afterUpdate = false;
     for (var i = 0; i < args.length; i++) {
       final arg = args[i];
+      if (arg == afterUpdateFlag) {
+        afterUpdate = true;
+        continue;
+      }
       var matched = false;
       for (final name in const ['--data-dir', '--cache-dir']) {
         String? value;
@@ -46,6 +60,7 @@ class LaunchOptions {
       dataDir: dataDir,
       cacheDir: cacheDir,
       files: List.unmodifiable(files),
+      afterUpdate: afterUpdate,
     );
   }
 
@@ -54,4 +69,7 @@ class LaunchOptions {
 
   /// Arquivos para abrir, na ordem recebida.
   final List<String> files;
+
+  /// Aberto pelo instalador depois de "Atualizar agora".
+  final bool afterUpdate;
 }

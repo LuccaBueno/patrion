@@ -28,6 +28,18 @@ void main() {
       expect(o.files, isEmpty);
     });
 
+    test('--apos-atualizacao marca a reabertura pelo instalador (D-84)', () {
+      expect(LaunchOptions.parse([]).afterUpdate, isFalse);
+      final o = LaunchOptions.parse([
+        '--data-dir',
+        r'D:\PatrionB',
+        '--apos-atualizacao',
+      ]);
+      expect(o.afterUpdate, isTrue);
+      expect(o.dataDir, r'D:\PatrionB');
+      expect(o.files, isEmpty);
+    });
+
     test('argumentos soltos são arquivos para abrir (duplo clique)', () {
       final o = LaunchOptions.parse([
         '--data-dir',

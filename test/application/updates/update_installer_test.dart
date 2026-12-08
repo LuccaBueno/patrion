@@ -300,7 +300,7 @@ void main() {
         expect(run.log, log);
         expect(started.single, [
           u.installer,
-          '/VERYSILENT',
+          '/SILENT',
           '/SUPPRESSMSGBOXES',
           '/NORESTART',
           '/CLOSEAPPLICATIONS',

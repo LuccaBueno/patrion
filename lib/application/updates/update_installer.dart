@@ -160,10 +160,13 @@ class UpdateInstaller {
   /// Instalador com nome fixo, publicado em toda Release (D-64).
   static const installerFile = 'Patrion-instalador.exe';
 
-  /// Parâmetros do Inno Setup: silencioso, sem mensagens nem reinício.
-  /// `/WAITAPP` faz o instalador esperar este app fechar (`patrion.iss`).
+  /// Parâmetros do Inno Setup: sem perguntas, mensagens nem reinício.
+  /// `/SILENT` (e não `/VERYSILENT`) mostra a janela com a barra de progresso
+  /// entre o app fechar e reabrir, para não parecer que nada aconteceu
+  /// (D-84). `/WAITAPP` faz o instalador esperar este app fechar
+  /// (`patrion.iss`).
   static const silentArguments = [
-    '/VERYSILENT',
+    '/SILENT',
     '/SUPPRESSMSGBOXES',
     '/NORESTART',
     '/CLOSEAPPLICATIONS',

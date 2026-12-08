@@ -40,7 +40,7 @@ Future<void> main(List<String> args) async {
       await InstanceGate.forward(paths.instanceDir, options.files);
       exit(0);
     }
-    await setupMainWindow();
+    await setupMainWindow(toFront: options.afterUpdate);
     setupLogging(logsDir: paths.logsDir);
     FlutterError.onError = (details) {
       _log.severe('Erro do Flutter', details.exception, details.stack);
@@ -50,7 +50,10 @@ Future<void> main(List<String> args) async {
       _log.severe('Erro não tratado', error, stack);
       return true;
     };
-    _log.info('Iniciando ${AppInfo.name} ${AppInfo.version}');
+    _log.info(
+      'Iniciando ${AppInfo.name} ${AppInfo.version}'
+      '${options.afterUpdate ? ' (reaberto pelo instalador)' : ''}',
+    );
     // Só o nome do arquivo vai para o log, nunca o conteúdo.
     void logFiles(Iterable<String> files, String origin) {
       for (final f in files) {

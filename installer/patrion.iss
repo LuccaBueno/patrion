@@ -215,6 +215,10 @@ end;
 // Reabre o app no fim (/RELAUNCH=<patrion.exe>), também em modo silencioso,
 // tenha instalado ou não: se a instalação falhou, a versão anterior abre e
 // avisa. /DATADIR e /CACHEDIR repetem as pastas com que o app estava aberto.
+// Fica aqui, e não no [Run]: o [Run] só roda se a instalação der certo, e a
+// entrada de lá (postinstall, skipifsilent) é a do assistente normal.
+// --apos-atualizacao traz a janela para a frente (D-84); versões que não a
+// conhecem ignoram a opção.
 procedure DeinitializeSetup();
 var
   Exe, DataDir, CacheDir, Args: String;
@@ -230,7 +234,7 @@ begin
   end;
   if not FileExists(Exe) then
     Exe := ExpandConstant('{app}\{#AppExe}');
-  Args := '';
+  Args := ' --apos-atualizacao';
   DataDir := ExpandConstant('{param:DATADIR|}');
   if DataDir <> '' then
     Args := Args + ' --data-dir "' + DataDir + '"';
@@ -238,7 +242,9 @@ begin
   if CacheDir <> '' then
     Args := Args + ' --cache-dir "' + CacheDir + '"';
   Log('Reabrindo ' + Exe + Args);
-  if not ExecAsOriginalUser(Exe, Args, '', SW_SHOW, ewNoWait, Code) then
+  if ExecAsOriginalUser(Exe, Args, '', SW_SHOW, ewNoWait, Code) then
+    Log('App reaberto')
+  else
     Log('Não reabriu o app: ' + SysErrorMessage(Code));
 end;
 

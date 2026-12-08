@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:patrion/core/config/launch_options.dart';
 
 /// Regras do instalador (SPEC §19; DECISIONS D-38) que não podem regredir.
 void main() {
@@ -75,6 +76,12 @@ void main() {
       expect(iss, contains('{param:RELAUNCH|}'));
       expect(iss, contains('procedure DeinitializeSetup()'));
       expect(iss, contains('ExecAsOriginalUser(Exe'));
+      // Janela para a frente ao reabrir (D-84).
+      expect(iss, contains("Args := ' --apos-atualizacao';"));
+      expect(LaunchOptions.parse(['--apos-atualizacao']).afterUpdate, isTrue);
+      // O [Run] do assistente normal não roda em modo silencioso: quem
+      // reabre é o DeinitializeSetup, uma vez só.
+      expect(section('Run').join(' '), contains('skipifsilent'));
       // Mesmo mutex do AppMutex.
       final declared = RegExp(
         r'^AppMutex=(.+)$',

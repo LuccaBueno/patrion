@@ -285,8 +285,10 @@ class _UpdateProgress extends ConsumerWidget {
           UpdatePhase.startingInstaller => (2, 'Abrindo o instalador'),
           _ => (
             3,
-            'Fechando o Patrion para instalar. Ele reabre sozinho na versão '
-                '${release.version}',
+            'Fechando o Patrion para instalar. A janela do instalador '
+                'aparece e o Patrion reabre sozinho na versão '
+                '${release.version} em alguns segundos; não é preciso fazer '
+                'nada',
           ),
         };
         return Column(

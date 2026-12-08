@@ -179,7 +179,7 @@ void main() {
       await tapUpdate(tester, app, installs: true);
       expect(events, [
         'backup',
-        'instalador /VERYSILENT /SUPPRESSMSGBOXES /NORESTART '
+        'instalador /SILENT /SUPPRESSMSGBOXES /NORESTART '
             '/CLOSEAPPLICATIONS /WAITAPP /RELAUNCH=patrion.exe',
         'fechou',
       ]);
