@@ -7,7 +7,7 @@ Como o Patrion é empacotado, publicado, instalado, atualizado e removido (SPEC 
 | Arquivo | Conteúdo |
 |---|---|
 | `Patrion-X.Y.Z-instalador.exe` | Instalador do Inno Setup 6 |
-| `Patrion-instalador.exe` | Cópia idêntica do instalador com nome fixo, para o link [`releases/latest/download/Patrion-instalador.exe`](https://github.com/LuccaBueno/patrion/releases/latest/download/Patrion-instalador.exe) do README (feita pelo workflow; a soma é a da linha do nome com versão; D-64) |
+| `Patrion-instalador.exe` | Cópia idêntica do instalador com nome fixo, para o link [`releases/latest/download/Patrion-instalador.exe`](https://github.com/LuccaBueno/patrion/releases/latest/download/Patrion-instalador.exe) do README e para o "Atualizar agora" do app (feita pelo `build_release.ps1`, com a soma no `SHA256SUMS.txt`; D-64 e D-80) |
 | `Patrion-X.Y.Z-portatil.zip` | Pasta `Patrion\` com o app e um `LEIA-ME.txt` |
 | `SHA256SUMS.txt` | Somas SHA-256 dos dois arquivos |
 | Notas | Seção da versão no `CHANGELOG.md` + requisitos, instalação, atualização e desinstalação (`installer/RELEASE_TEMPLATE.md`) |
@@ -49,10 +49,12 @@ O ZIP tem a pasta `Patrion\` com o app e um `LEIA-ME.txt`. Não instala nada: se
 ## Verificador de atualizações
 
 - Configurações > Sobre > Atualizações: "Verificar ao abrir o app" (ligado; no máximo uma vez a cada 24 horas), "Incluir versões de teste (beta e rc)" (desligado) e "Verificar agora" (no máximo uma vez por minuto).
-- Consulta `https://api.github.com/repos/LuccaBueno/patrion/releases/latest` (ou `/releases`, com as versões de teste), sem token. A requisição leva só `User-Agent: Patrion/<versão>`; nada da carteira. O repositório fica só em `AppInfo.releasesRepository`.
-- Compara pelo SemVer (`pub_semver`). Uma versão mais nova aparece com as notas, a data e o botão "Abrir página de download" (só abre páginas do próprio repositório no GitHub); "Ignorar esta versão" tira o aviso do Painel até sair outra.
+- Consulta `https://api.github.com/repos/LuccaBueno/patrion/releases?per_page=30`, sem token, e escolhe a maior versão SemVer publicada (não a "Latest" do GitHub; D-81). A requisição leva só `User-Agent: Patrion/<versão>`; nada da carteira. O repositório fica só em `AppInfo.releasesRepository`.
+- Compara pelo SemVer (`pub_semver`). Uma versão mais nova aparece com as notas formatadas, a data e o botão "Atualizar agora" (na versão portátil, "Abrir página de download"); "Ignorar esta versão" tira o aviso do Painel até sair outra.
 - Sem internet, a consulta automática falha em silêncio e tenta na próxima abertura; "Verificar agora" mostra "Sem conexão".
-- **Não há atualização automática** (Fase 15, SPEC §19 e §21): o usuário baixa e executa o instalador.
+- **Atualizar agora** (D-80): baixa `SHA256SUMS.txt` e `Patrion-instalador.exe` só de `github.com/LuccaBueno/patrion/releases/download/…`, confere o SHA-256, faz o backup `pre-atualizacao`, fecha o banco e o app e roda o instalador com `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /WAITAPP /RELAUNCH=…`. O instalador espera o app fechar, instala por usuário e reabre o app; a abertura seguinte mostra "Atualizado para a versão X" com as novidades. Log do instalador em `%APPDATA%\Patrion\logs\atualizacao-X.log`.
+- Se algo falhar (sem internet, download incompleto, hash errado, instalador que não inicia), nada é instalado, a versão atual continua e a tela oferece "Abrir página de download".
+- Só a instalação pelo instalador tem o marcador `patrion.instalado`; a versão portátil não se atualiza sozinha.
 
 ## Assinatura de código e SmartScreen
 

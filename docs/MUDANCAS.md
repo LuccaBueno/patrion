@@ -12,7 +12,7 @@ Ao enviar ao Claude Code, cole esta lista no início do prompt da fase e peça: 
 | Fase 8 | **Feita** na versão 1.3.0 |
 | M-10 a M-12 | **Feitos** na versão 1.4.0 |
 | M-13 | **Feito** na versão 1.4.1 |
-| M-14 | **Cancelado** (decisão do usuário em 10/11/2026: sem chave de assinatura; o app continua só avisando e o usuário instala por cima) |
+| M-14 | **Feito** na versão 1.9.0, numa forma nova (reativado pelo usuário em 08/12/2026): "Atualizar agora" com conferência do SHA-256 do `SHA256SUMS.txt` da Release, **sem chave de assinatura** (D-80). A versão de 10/11/2026, com assinatura, tinha sido cancelada (D-64) |
 | M-15 | **Feito** na versão 1.4.2 |
 | Importação B3 (F11, parte) | **Feita** na versão 1.5.0 (extratos de Negociação, Movimentação e Posição; SPEC §17.1) |
 | Fase 9 | **Feita** na versão 1.6.0 (carteiras hipotéticas e backtest) |
@@ -278,6 +278,8 @@ Ao enviar ao Claude Code, cole esta lista no início do prompt da fase e peça: 
 ---
 
 ### M-14 — Atualizar o app por dentro, com um botão (sem sair do app)
+
+> **Reativado em 08/12/2026, sem assinatura (D-80).** O pedido novo substitui os itens 3 e 4 abaixo: baixar o `Patrion-instalador.exe` só de https://github.com/LuccaBueno/patrion/releases, com progresso e cancelar; baixar o `SHA256SUMS.txt` da mesma Release e conferir o hash (se não bater, apagar e mostrar erro, sem instalar); backup automático em `%APPDATA%\Patrion\backups`; fechar o banco, rodar o instalador com `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS` e fechar o app; o instalador reabre o Patrion também em modo silencioso; "Atualizado para a versão X" com as novidades; notas com o Markdown formatado; em qualquer falha, a versão atual continua e a tela oferece "Abrir página de download". A opção "instalar ao fechar o app" não foi pedida e ficou de fora. Junto, a correção da versão oferecida (1.7.1 em vez da 1.8.0; D-81).
 - **Onde:** Configurações → Sobre (nova área "Atualizações") e aviso de versão nova no Painel
 - **Problema:** hoje o app só avisa que há uma versão nova e abre a página do GitHub; o usuário precisa baixar o instalador, fechar o app, instalar e reabrir.
 - **Mudança:** (antecipa a atualização automática prevista na F15, seguindo as regras de segurança da SPEC §19)

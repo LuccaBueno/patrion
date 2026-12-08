@@ -57,4 +57,41 @@ void main() {
     expect(iss, contains('ChangesAssociations=yes'));
     expect(iss, contains('"%1"'));
   });
+
+  group('atualização pelo app (D-80)', () {
+    test('o marcador de instalação vai no instalador, não no ZIP', () {
+      expect(
+        section('Files').join(' '),
+        contains('Source: "patrion.instalado"; DestDir: "{app}"'),
+      );
+      expect(File('installer/patrion.instalado').existsSync(), isTrue);
+      final build = File('tool/release/build_release.ps1').readAsStringSync();
+      expect(build, isNot(contains('patrion.instalado')));
+    });
+
+    test('em modo silencioso, espera o app fechar e reabre no fim', () {
+      expect(iss, contains("HasParam('/WAITAPP')"));
+      expect(iss, contains('CheckForMutexes(AppMutexes)'));
+      expect(iss, contains('{param:RELAUNCH|}'));
+      expect(iss, contains('procedure DeinitializeSetup()'));
+      expect(iss, contains('ExecAsOriginalUser(Exe'));
+      // Mesmo mutex do AppMutex.
+      final declared = RegExp(
+        r'^AppMutex=(.+)$',
+        multiLine: true,
+      ).firstMatch(iss)!.group(1)!;
+      expect(iss, contains("AppMutexes = '$declared';"));
+    });
+
+    test('a instalação continua por usuário, sem pedir administrador', () {
+      expect(iss, contains('PrivilegesRequired=lowest'));
+      expect(iss, isNot(contains('PrivilegesRequired=admin')));
+    });
+
+    test('o nome fixo do instalador entra no SHA256SUMS.txt', () {
+      final build = File('tool/release/build_release.ps1').readAsStringSync();
+      expect(build, contains("'Patrion-instalador.exe'"));
+      expect(build, contains(r'@($installer, $fixed, $zip)'));
+    });
+  });
 }

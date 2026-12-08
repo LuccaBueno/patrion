@@ -830,7 +830,7 @@ Sem assinatura, o Windows SmartScreen mostra um aviso na instalação; isso deve
 
 ### Verificador de atualizações
 
-- Consulta a última Release estável e compara as versões no padrão SemVer.
+- Consulta as Releases publicadas e escolhe a maior versão no padrão SemVer (não a "Latest" do GitHub nem a data; D-81).
 - Mostra as notas da versão e o link de download.
 - Não bloqueia o uso quando não há internet.
 - Limita a frequência das consultas.
@@ -849,6 +849,8 @@ Só pode ser implementada com:
 - modelo de confiança documentado.
 
 Um hash publicado no mesmo lugar do arquivo não protege contra adulteração.
+
+**Atualização com um clique (M-14, DECISIONS D-80):** por decisão do usuário, o app atualiza por dentro sem assinatura própria: baixa o `Patrion-instalador.exe` e o `SHA256SUMS.txt` só das Releases do repositório, confere o SHA-256 (download corrompido ou incompleto é recusado e apagado), faz backup, instala em modo silencioso e reabre. A autenticidade fica com o HTTPS e a conta do GitHub; a limitação acima está registrada e aceita.
 
 ### Testes de distribuição
 

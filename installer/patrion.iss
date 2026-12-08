@@ -87,6 +87,9 @@ Type: filesandordirs; Name: "{app}\data"
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "AVISOS_DE_TERCEIROS.txt"; DestDir: "{app}"; Flags: ignoreversion
+; Marca a instalação: sem este arquivo (versão portátil, build de
+; desenvolvimento), o app não atualiza por dentro (DECISIONS D-80).
+Source: "patrion.instalado"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"
@@ -109,6 +112,66 @@ Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; Val
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
 
 [Code]
+const
+  AppMutexes = 'PatrionAppMutex,Global\PatrionAppMutex';
+  WaitAppTries = 300; // 60 segundos, de 200 em 200 ms
+
+function HasParam(const Name: String): Boolean;
+var
+  I: Integer;
+begin
+  Result := False;
+  for I := 1 to ParamCount do
+    if CompareText(ParamStr(I), Name) = 0 then
+      Result := True;
+end;
+
+// Atualização pelo app ("Atualizar agora", /WAITAPP; DECISIONS D-80): o app
+// faz o backup, inicia este instalador em modo silencioso e fecha o banco e
+// a janela. Sem esta espera, o instalador encontraria o mutex do app ainda
+// aberto e sairia com erro.
+function InitializeSetup(): Boolean;
+var
+  Tries: Integer;
+begin
+  Result := True;
+  if HasParam('/WAITAPP') then
+  begin
+    Tries := 0;
+    while CheckForMutexes(AppMutexes) and (Tries < WaitAppTries) do
+    begin
+      Sleep(200);
+      Tries := Tries + 1;
+    end;
+    Log('Esperou o app fechar por ' + IntToStr(Tries * 200) + ' ms');
+  end;
+end;
+
+// Reabre o app no fim (/RELAUNCH=<patrion.exe>), também em modo silencioso,
+// tenha instalado ou não: se a instalação falhou, a versão anterior abre e
+// avisa. /DATADIR e /CACHEDIR repetem as pastas com que o app estava aberto.
+procedure DeinitializeSetup();
+var
+  Exe, DataDir, CacheDir, Args: String;
+  Code: Integer;
+begin
+  Exe := ExpandConstant('{param:RELAUNCH|}');
+  if Exe = '' then
+    Exit;
+  if not FileExists(Exe) then
+    Exe := ExpandConstant('{app}\{#AppExe}');
+  Args := '';
+  DataDir := ExpandConstant('{param:DATADIR|}');
+  if DataDir <> '' then
+    Args := Args + ' --data-dir "' + DataDir + '"';
+  CacheDir := ExpandConstant('{param:CACHEDIR|}');
+  if CacheDir <> '' then
+    Args := Args + ' --cache-dir "' + CacheDir + '"';
+  Log('Reabrindo ' + Exe + Args);
+  if not ExecAsOriginalUser(Exe, Args, '', SW_SHOW, ewNoWait, Code) then
+    Log('Não reabriu o app: ' + SysErrorMessage(Code));
+end;
+
 // Ao terminar a desinstalação, lembra onde os dados ficaram (não são
 // apagados; SPEC §19).
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);

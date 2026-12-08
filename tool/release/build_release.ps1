@@ -5,8 +5,9 @@
 .DESCRIPTION
   Em dist\ (ou -OutDir):
     Patrion-<versão>-instalador.exe   instalador (Inno Setup 6)
+    Patrion-instalador.exe            cópia idêntica com nome fixo (D-64 e D-80)
     Patrion-<versão>-portatil.zip     versão portátil
-    SHA256SUMS.txt                    somas SHA-256 dos dois
+    SHA256SUMS.txt                    somas SHA-256 dos três
     RELEASE_NOTES.md                  notas da Release (do CHANGELOG.md)
 
   A versão vem do pubspec.yaml. O mesmo script roda no PC e no workflow de
@@ -89,9 +90,14 @@ $zip = Join-Path $out "Patrion-$Version-portatil.zip"
 Compress-Archive -Path $appDir -DestinationPath $zip -CompressionLevel Optimal
 Remove-Item $stage -Recurse -Force
 
+# Cópia com nome fixo: o link releases/latest/download do README (D-64) e o
+# "Atualizar agora" do app (D-80), que confere a soma dela neste arquivo.
+$fixed = Join-Path $out 'Patrion-instalador.exe'
+Copy-Item $installer $fixed -Force
+
 # Somas SHA-256 (conferência de download corrompido; não protegem contra
 # adulteração, ver docs/DISTRIBUICAO.md).
-$sums = foreach ($f in @($installer, $zip)) {
+$sums = foreach ($f in @($installer, $fixed, $zip)) {
   $h = (Get-FileHash $f -Algorithm SHA256).Hash.ToLower()
   "$h  $(Split-Path $f -Leaf)"
 }

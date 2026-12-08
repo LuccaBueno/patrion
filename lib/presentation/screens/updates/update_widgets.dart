@@ -6,10 +6,14 @@ import 'package:go_router/go_router.dart';
 import 'package:logging/logging.dart';
 
 import '../../../application/updates/update_checker.dart';
+import '../../../application/updates/update_installer.dart';
+import '../../../core/config/app_info.dart';
 import '../../../core/time/instant_format.dart';
 import '../../format/sync_labels.dart';
 import '../../providers.dart';
 import '../../router/app_router.dart';
+import '../../services/update_task.dart';
+import '../../widgets/markdown_text.dart';
 
 final _log = Logger('updates');
 
@@ -57,37 +61,267 @@ class _UpdateAutoCheckState extends ConsumerState<UpdateAutoCheck> {
   Widget build(BuildContext context) => widget.child;
 }
 
-/// Aviso no Início quando há uma versão nova não ignorada.
+/// Aviso no Início: o resultado da última atualização ("Atualizado para a
+/// versão X", com as novidades) e a versão nova não ignorada, com
+/// "Atualizar agora".
 class UpdateReminder extends ConsumerWidget {
   const UpdateReminder({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final outcome = ref.watch(updateOutcomeProvider).value;
     final release = ref.watch(updateSnapshotProvider).value?.available;
-    if (release == null) return const SizedBox.shrink();
+    final task = ref.watch(updateTaskProvider);
     final theme = Theme.of(context);
+    if (outcome == null && release == null) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (outcome != null) _OutcomeCard(outcome),
+        if (release != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Card(
+              key: const Key('update-reminder'),
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: Icon(
+                      Icons.system_update_alt,
+                      color: theme.colorScheme.primary,
+                      semanticLabel: 'Atualização disponível',
+                    ),
+                    title: Text(
+                      'Nova versão disponível: ${release.version}'
+                      '${release.prerelease ? ' (versão de teste)' : ''}.',
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                    trailing: Wrap(
+                      spacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        if (ref.watch(selfUpdateAvailableProvider))
+                          _UpdateNowButton(release),
+                        TextButton(
+                          onPressed: () =>
+                              GoRouter.of(context).go(Routes.about),
+                          child: const Text('Ver detalhes'),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (task.phase != UpdatePhase.idle)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                      child: _UpdateProgress(release),
+                    ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Resultado da atualização: versão nova com as novidades, ou o que fazer.
+class _OutcomeCard extends ConsumerWidget {
+  const _OutcomeCard(this.outcome);
+
+  final UpdateOutcome outcome;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final notes = Markdown.releaseHighlights(outcome.notes);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Card(
-        key: const Key('update-reminder'),
-        child: ListTile(
-          leading: Icon(
-            Icons.system_update_alt,
-            color: theme.colorScheme.primary,
-            semanticLabel: 'Atualização disponível',
-          ),
-          title: Text(
-            'Nova versão disponível: ${release.version}'
-            '${release.prerelease ? ' (versão de teste)' : ''}.',
-            style: theme.textTheme.bodyMedium,
-          ),
-          trailing: TextButton(
-            onPressed: () => GoRouter.of(context).go(Routes.about),
-            child: const Text('Ver detalhes'),
+        key: const Key('update-outcome'),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 8, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    outcome.updated ? Icons.check_circle : Icons.error_outline,
+                    color: outcome.updated
+                        ? theme.colorScheme.primary
+                        : theme.colorScheme.error,
+                    semanticLabel: outcome.updated
+                        ? 'Atualizado'
+                        : 'Atualização não concluída',
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      outcome.updated
+                          ? 'Atualizado para a versão ${outcome.to}'
+                          : 'A atualização para a versão ${outcome.to} não '
+                                'foi concluída',
+                      style: theme.textTheme.titleSmall,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Fechar',
+                    icon: const Icon(Icons.close),
+                    onPressed: () =>
+                        ref.read(updateOutcomeProvider.notifier).dismiss(),
+                  ),
+                ],
+              ),
+              if (!outcome.updated) ...[
+                SelectableText(
+                  'Sua versão (${outcome.from}) continua funcionando, com os '
+                  'dados como estavam. O backup feito antes de atualizar '
+                  'está em Backup. Detalhes: ${outcome.log ?? 'sem log'}.',
+                  style: theme.textTheme.bodySmall,
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: () =>
+                      _openLink(context, ref, Uri.parse(AppInfo.releasesPage)),
+                  icon: const Icon(Icons.open_in_new),
+                  label: const Text('Abrir página de download'),
+                ),
+              ] else if (notes.isNotEmpty) ...[
+                Text('Novidades', style: theme.textTheme.labelLarge),
+                const SizedBox(height: 4),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 260),
+                  child: SingleChildScrollView(
+                    child: MarkdownText(notes, key: const Key('update-notes')),
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
       ),
     );
+  }
+}
+
+Future<void> _openLink(BuildContext context, WidgetRef ref, Uri uri) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final ok = await ref.read(linkOpenerProvider)(uri);
+  if (!ok) {
+    messenger.showSnackBar(
+      SnackBar(content: Text('Não foi possível abrir o navegador: $uri')),
+    );
+  }
+}
+
+/// "Atualizar agora": desabilitado enquanto a atualização anda.
+class _UpdateNowButton extends ConsumerWidget {
+  const _UpdateNowButton(this.release);
+
+  final ReleaseInfo release;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final busy = ref.watch(updateTaskProvider).busy;
+    return FilledButton.icon(
+      key: const Key('update-now'),
+      onPressed: busy
+          ? null
+          : () => ref.read(updateTaskProvider.notifier).updateNow(release),
+      icon: const Icon(Icons.system_update_alt),
+      label: const Text('Atualizar agora'),
+    );
+  }
+}
+
+/// Progresso do download, com "Cancelar", e a falha com a alternativa de
+/// abrir a página de download.
+class _UpdateProgress extends ConsumerWidget {
+  const _UpdateProgress(this.release);
+
+  final ReleaseInfo release;
+
+  static String _megabytes(int bytes) =>
+      (bytes / (1024 * 1024)).toStringAsFixed(1).replaceAll('.', ',');
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final task = ref.watch(updateTaskProvider);
+    final theme = Theme.of(context);
+    switch (task.phase) {
+      case UpdatePhase.idle:
+        return const SizedBox.shrink();
+      case UpdatePhase.failed:
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              task.message ?? 'Não foi possível atualizar.',
+              key: const Key('update-error'),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.error,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Sua versão continua funcionando. Você pode tentar de novo ou '
+              'baixar o instalador pela página da versão.',
+              style: theme.textTheme.bodySmall,
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              key: const Key('update-open-page'),
+              onPressed: () => _openLink(context, ref, release.page),
+              icon: const Icon(Icons.open_in_new),
+              label: const Text('Abrir página de download'),
+            ),
+          ],
+        );
+      case UpdatePhase.installing:
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const LinearProgressIndicator(),
+            const SizedBox(height: 4),
+            Text(
+              'Fazendo o backup e abrindo o instalador. O Patrion fecha e '
+              'reabre sozinho na versão ${release.version}.',
+              style: theme.textTheme.bodySmall,
+            ),
+          ],
+        );
+      case UpdatePhase.downloading:
+        final total = task.total;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            LinearProgressIndicator(
+              key: const Key('update-progress'),
+              value: task.fraction,
+            ),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    total == null
+                        ? 'Baixando: ${_megabytes(task.received)} MB'
+                        : 'Baixando: ${_megabytes(task.received)} de '
+                              '${_megabytes(total)} MB '
+                              '(${(task.fraction! * 100).floor()}%)',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ),
+                TextButton(
+                  key: const Key('update-cancel'),
+                  onPressed: () =>
+                      ref.read(updateTaskProvider.notifier).cancel(),
+                  child: const Text('Cancelar'),
+                ),
+              ],
+            ),
+          ],
+        );
+    }
   }
 }
 
@@ -121,15 +355,6 @@ class _UpdateSettingsSectionState extends ConsumerState<UpdateSettingsSection> {
     }
   }
 
-  Future<void> _open(Uri uri) async {
-    final ok = await ref.read(linkOpenerProvider)(uri);
-    if (!ok && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Não foi possível abrir o navegador: $uri')),
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -151,9 +376,28 @@ class _UpdateSettingsSectionState extends ConsumerState<UpdateSettingsSection> {
           : 'Verificado em $when.';
     }
 
+    final selfUpdate = ref.watch(selfUpdateAvailableProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Text(
+          'Versão instalada: ${snapshot?.current ?? AppInfo.version}'
+          '${snapshot?.latest == null ? '' : ' · Mais recente publicada: '
+                    '${snapshot!.latest!.version}'}',
+          key: const Key('updates-versions'),
+          style: theme.textTheme.bodyMedium,
+        ),
+        if (!selfUpdate)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              'Esta cópia não veio do instalador (versão portátil ou de '
+              'desenvolvimento), então não se atualiza sozinha: baixe a versão '
+              'nova na página de download.',
+              key: const Key('updates-portable'),
+              style: muted,
+            ),
+          ),
         SwitchListTile(
           key: const Key('updates-automatic'),
           contentPadding: EdgeInsets.zero,
@@ -207,7 +451,7 @@ class _UpdateSettingsSectionState extends ConsumerState<UpdateSettingsSection> {
           _ReleaseCard(
             release: newer,
             skipped: skipped,
-            onOpen: () => _open(newer.page),
+            selfUpdate: selfUpdate,
             onSkip: () => checker.skip(skipped ? null : newer.version),
           ),
         ],
@@ -216,26 +460,28 @@ class _UpdateSettingsSectionState extends ConsumerState<UpdateSettingsSection> {
   }
 }
 
-class _ReleaseCard extends StatelessWidget {
+class _ReleaseCard extends ConsumerWidget {
   const _ReleaseCard({
     required this.release,
     required this.skipped,
-    required this.onOpen,
+    required this.selfUpdate,
     required this.onSkip,
   });
 
   final ReleaseInfo release;
   final bool skipped;
-  final VoidCallback onOpen;
+  final bool selfUpdate;
   final VoidCallback onSkip;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final task = ref.watch(updateTaskProvider);
     final published = release.publishedAt == null
         ? ''
         : ', publicada em '
               '${SyncLabels.instant(formatInstant(release.publishedAt!))}';
+    final notes = Markdown.releaseHighlights(release.notes);
     return Container(
       key: const Key('update-release'),
       width: double.infinity,
@@ -259,32 +505,44 @@ class _ReleaseCard extends StatelessWidget {
             ),
           const SizedBox(height: 8),
           ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: 220),
+            constraints: const BoxConstraints(maxHeight: 260),
             child: SingleChildScrollView(
-              child: SelectableText(
-                release.notes.trim().isEmpty
-                    ? 'Sem notas publicadas.'
-                    : release.notes.trim(),
-                style: theme.textTheme.bodySmall,
-              ),
+              child: notes.isEmpty
+                  ? Text(
+                      'Sem notas publicadas.',
+                      style: theme.textTheme.bodySmall,
+                    )
+                  : MarkdownText(notes, key: const Key('release-notes')),
             ),
           ),
           const SizedBox(height: 12),
           Text(
-            'Para atualizar, baixe o instalador na página da versão e '
-            'execute-o com o Patrion fechado. Os dados ficam onde estão.',
+            selfUpdate
+                ? 'O app baixa o instalador da página de Releases do '
+                      'Patrion, confere o SHA-256, faz um backup dos dados, '
+                      'fecha e reabre atualizado. Os dados ficam onde estão.'
+                : 'Para atualizar, baixe a versão nova na página de '
+                      'download. Os dados ficam onde estão.',
             style: theme.textTheme.bodySmall,
           ),
           const SizedBox(height: 8),
+          if (selfUpdate && task.phase != UpdatePhase.idle) ...[
+            _UpdateProgress(release),
+            const SizedBox(height: 8),
+          ],
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
-              FilledButton.icon(
-                onPressed: onOpen,
-                icon: const Icon(Icons.open_in_new),
-                label: const Text('Abrir página de download'),
-              ),
+              if (selfUpdate)
+                _UpdateNowButton(release)
+              else
+                FilledButton.icon(
+                  key: const Key('update-open-page'),
+                  onPressed: () => _openLink(context, ref, release.page),
+                  icon: const Icon(Icons.open_in_new),
+                  label: const Text('Abrir página de download'),
+                ),
               TextButton(
                 onPressed: onSkip,
                 child: Text(

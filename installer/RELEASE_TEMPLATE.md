@@ -15,6 +15,7 @@ Lançada em {{DATA}}.
 | Arquivo | Para quê |
 |---|---|
 | `Patrion-{{VERSAO}}-instalador.exe` | Instalador (recomendado). Instala só para o seu usuário, sem pedir administrador. |
+| `Patrion-instalador.exe` | O mesmo instalador, com nome fixo (link do README e "Atualizar agora" do app). |
 | `Patrion-{{VERSAO}}-portatil.zip` | Versão portátil, sem instalar. Veja o `LEIA-ME.txt` dentro do ZIP. |
 | `SHA256SUMS.txt` | Somas SHA-256 dos arquivos, para conferir o download. |
 
@@ -26,7 +27,9 @@ Lançada em {{DATA}}.
 
 ## Atualização
 
-Feche o Patrion e execute o instalador da nova versão: ele instala por cima da anterior, na mesma pasta. Os dados (`%APPDATA%\Patrion`) não são tocados. Se o banco precisar de migração, o app faz um backup automático antes, ao abrir.
+Pelo app (a partir da 1.9.0): **Configurações > Sobre > Atualizar agora**, ou o botão do aviso no Início. O app baixa o instalador desta página, confere o SHA-256, faz um backup, fecha, instala e reabre sozinho.
+
+Ou, manualmente: feche o Patrion e execute o instalador da nova versão: ele instala por cima da anterior, na mesma pasta. Os dados (`%APPDATA%\Patrion`) não são tocados. Se o banco precisar de migração, o app faz um backup automático antes, ao abrir.
 
 ## Desinstalação
 
