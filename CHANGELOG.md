@@ -4,6 +4,16 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 
 ## [Não lançado]
 
+## [1.9.2] - 2026-12-08
+
+Correção do "Atualizar agora".
+
+### Corrigido
+
+- **Atualizar agora** podia ficar parado em "Fazendo o backup e abrindo o instalador", sem saída: o backup era feito e o instalador abria, mas o Patrion não fechava (o fechamento do banco esperava telas que não estavam visíveis). Agora o app fecha em poucos segundos, e o instalador, se o app não fechar em 30 s, fecha-o e instala. Isso vale também para a atualização a partir da 1.9.1.
+- A tela mostra cada etapa ("Etapa 1 de 3: Fazendo o backup dos dados", "Abrindo o instalador", "Fechando o Patrion"), cada uma com tempo-limite e mensagem clara, e o **Cancelar** em todas (até o momento em que o app já está fechando).
+- O log do instalador tem a data e a hora no nome (`atualizacao-<versão>-<data>_<hora>Z.log`, em `%APPDATA%\Patrion\logs`), para uma tentativa não apagar o log da anterior, e o caminho aparece na tela quando algo falha.
+
 ## [1.9.1] - 2026-12-08
 
 Ajustes do imposto de renda.

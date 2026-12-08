@@ -3,7 +3,7 @@ description: "Patrion - Investimentos e Patrimônio"
 publish_to: 'none'
 
 # SemVer (DECISIONS D-38). A tag da Release é "v" + esta versão, sem o "+build".
-version: 1.9.1+14
+version: 1.9.2+15
 
 environment:
   sdk: ^3.13.5
