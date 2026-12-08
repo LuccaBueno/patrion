@@ -31,21 +31,26 @@ class GitHubReleaseFeed implements ReleaseFeed {
 
   String get _api => 'https://api.github.com/repos/$repository/releases';
 
+  /// Quantas Releases a consulta traz (as mais recentes por data de
+  /// criação). Basta para achar a maior versão: uma versão nova é sempre
+  /// uma das últimas criadas.
+  static const pageSize = 30;
+
+  /// A maior versão pelo SemVer entre as Releases publicadas (D-81).
+  ///
+  /// Não usa `/releases/latest`: o GitHub marca como "Latest" a Release
+  /// publicada por último, não a maior. Em 08/12/2026, a 1.7.1 foi publicada
+  /// depois da 1.8.0 e o app passou a oferecer a 1.7.1 a quem tinha a 1.7.0.
   @override
   Future<ReleaseInfo?> latest({required bool includePrerelease}) async {
-    if (!includePrerelease) {
-      // O GitHub já exclui rascunhos e pré-lançamentos de `/latest`.
-      final json = await _get('$_api/latest');
-      if (json == null) return null;
-      return _parse(json as Map<String, Object?>);
-    }
-    final json = await _get('$_api?per_page=30');
+    final json = await _get('$_api?per_page=$pageSize');
     ReleaseInfo? best;
     for (final item in (json as List?) ?? const []) {
-      final release = item as Map<String, Object?>;
-      if (release['draft'] == true) continue;
-      final info = _parse(release);
+      if (item is! Map<String, Object?>) continue;
+      if (item['draft'] == true) continue;
+      final info = _parse(item);
       if (info == null) continue;
+      if (info.prerelease && !includePrerelease) continue;
       if (best == null || info.version > best.version) best = info;
     }
     return best;
